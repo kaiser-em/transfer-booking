@@ -1354,6 +1354,9 @@
                     const footer      = card.querySelector('.etb-quick-card-footer');
                     const priceBoxEl  = card.querySelector('.etb-quick-price-box');
                     if (footer) footer.classList.add('etb-quick-card-footer--hourly');
+                    // En mode horaire, il n'y a pas de majoration surge : on retire la classe
+                    // pour éviter qu'une carte ne la conserve d'un calcul précédent (mode transfer)
+                    if (footer) footer.classList.remove('etb-quick-card-footer--surged');
                     // Sorte le bloc détail du price-box pour en faire une colonne indépendante
                     if (detailEl && priceBoxEl && detailEl.parentNode === priceBoxEl && selBtn) {
                         try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
