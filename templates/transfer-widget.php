@@ -258,7 +258,6 @@ $now_time = '';
                     
                     <!-- 1. ZONE EN-TÊTE : Photo & GIF bord-à-bord + Badges flottants 👑 -->
                     <div class="etb-quick-card-hero">
-                        <span class="etb-quick-badge-vip"><?php echo esc_html( ETB_I18n::t( 'Premium' ) ); ?></span>
                         <!-- Coche de sélection flottante avec SVG natif -->
                         <span class="etb-quick-card-check">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
