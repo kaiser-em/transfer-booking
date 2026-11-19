@@ -1053,6 +1053,28 @@
     display: none !important;
 }
 
+/* Surge : le détail du prix (base + majoration) occupe la pleine largeur de la carte */
+.etb-quick-card-footer--kymark.etb-quick-card-footer--surged {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--surged .etb-quick-price-breakdown {
+    width: 100% !important;
+    align-self: stretch !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--surged .etb-quick-price-box {
+    width: 100% !important;
+    align-self: stretch !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--surged .etb-quick-price-display {
+    width: 100% !important;
+    justify-content: flex-end !important;
+}
+
 .etb-quick-price-display .etb-quick-hourly-allinclusive{
     font-size: 10px !important;
     font-weight: 700 !important;
