@@ -341,7 +341,7 @@ class ETB_Kymark {
             'pickup_date'             => $pickup_iso,
             'passenger_count'         => $total_passengers,
             'price'                   => (float) round( (float) ( $data['pricing']['base_fare'] ?? $grand_total ) + $child_seat_fee_trip, 2 ),
-            'status'                  => $is_standard ? 'confirmed' : ( $is_urgent_booking ? 'pending' : 'quote' ),
+            'status'                  => $is_standard ? 'confirmed' : 'quote',
             'payment_status'          => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
             'pricing_model'           => 'flat_rate',
             'quiet_customer_messages' => false,
@@ -367,9 +367,15 @@ class ETB_Kymark {
         if ( ! $is_standard ) {
             $trip_payload['shuttle_payment_mode'] = 'reserve';
         }
-        // L'urgent booking nécessite une confirmation explicite côté Kymark
+
+        // trip_type pour différencier les 3 types de devis dans le dashboard Kymark
+        // (statuts possibles : Confirmed, Quote, Canceled — pas de "Pending")
         if ( $is_urgent_booking ) {
-            $trip_payload['trip_type'] = 'Needs Confirmation';
+            $trip_payload['trip_type'] = 'Urgent (Needs Confirmation)';
+        } elseif ( $is_custom_quote ) {
+            $trip_payload['trip_type'] = 'Custom Quote';
+        } elseif ( $is_upon_request ) {
+            $trip_payload['trip_type'] = 'Upon Request';
         }
 
         // 8bis. Customer Kymark rattaché au passager (pour que le nom apparaisse sur le trip)
@@ -408,8 +414,8 @@ class ETB_Kymark {
             'seat_count'     => $total_passengers,
             'seat_price'     => (float) round( $base_ride_price, 2 ),
             'total_price'    => (float) round( $grand_total, 2 ),
-            'status'         => $is_standard ? 'confirmed' : 'pending',
-            'payment_status' => $is_standard ? ( $is_paid ? 'paid' : 'pending' ) : 'unpaid',
+            'status'         => $is_standard ? 'confirmed' : 'quote',
+            'payment_status' => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
             'notes'          => $notes,
         );
         if ( ! empty( $data['payment_intent_id'] ) ) {
