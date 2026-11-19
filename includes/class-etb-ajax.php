@@ -844,6 +844,9 @@ class ETB_Ajax {
             'payment_logs'       => $is_quote_ride ? array() : $payment_logs,
             'payment_intent_id'  => $intent_id,
             'is_quote'           => $is_quote_ride,
+            'is_urgent_booking'    => $is_urgent,
+            'is_upon_request'      => $is_upon_request,
+            'is_custom_quote'      => $is_quote_ride,
             'client_note'        => $clean_driver_note, // La note brute du client
             'dispatcher_alert'   => $dispatcher_alert,  // Les infos de paiement
             'note'               => $dispatcher_alert . "\n" . $clean_driver_note,

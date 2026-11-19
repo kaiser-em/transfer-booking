@@ -4226,6 +4226,11 @@
                         const rightCol = checkoutRoot.querySelector('.etb-checkout-right-col');
                         if (rightCol) rightCol.style.setProperty('display', 'none', 'important');
 
+                        // Masquage de l'en-tête de checkout (bouton "Edit Ride Details" + titre de page)
+                        // car l'écran de succès possède déjà son propre titre (Quote Request / Urgent Booking / Reservation)
+                        const topNav = checkoutRoot.querySelector('.etb-checkout-top-nav');
+                        if (topNav) topNav.style.setProperty('display', 'none', 'important');
+
                         const layoutGrid = checkoutRoot.querySelector('.etb-checkout-layout');
                         if (layoutGrid) {
                             layoutGrid.style.setProperty('grid-template-columns', '1fr', 'important');

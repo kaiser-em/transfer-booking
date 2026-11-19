@@ -168,16 +168,7 @@ if ( ! empty( $cancel_vehicle_ids ) ) {
                 <span class="dashicons dashicons-arrow-left-alt2"></span>
                 <span><?php echo esc_html( ETB_I18n::t( 'Edit Ride Details' ) ); ?></span>
             </a>
-            <?php
-            // Titre de page adapté au type de réservation (quote / urgent / standard)
-            $etb_page_title = 'Finalize Your VIP Reservation';
-            if ($is_custom_quote || $is_upon_request) {
-                $etb_page_title = 'Demande de devis';
-            } elseif ($is_urgent_booking) {
-                $etb_page_title = 'Réservation urgente';
-            }
-            ?>
-            <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( $etb_page_title ) ); ?></h1>
+            <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( 'Finalize Your VIP Reservation' ) ); ?></h1>
         </div>
 
         <!-- BOUTON SWITCHER THÈME (PILULE COULISSANTE VIP) -->

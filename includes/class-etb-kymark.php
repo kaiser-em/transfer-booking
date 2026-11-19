@@ -336,14 +336,16 @@ class ETB_Kymark {
         //    (urgent / upon request / custom quote) sont envoyés en statut pending ou quote
         //    sans paiement immédiat.
         $trip_payload = array(
-            'pickup_address'  => $pickup_address,
-            'dropoff_address' => $dropoff_address,
-            'pickup_date'     => $pickup_iso,
-            'passenger_count' => $total_passengers,
-            'price'           => (float) round( (float) ( $data['pricing']['base_fare'] ?? $grand_total ) + $child_seat_fee_trip, 2 ),
-            'status'          => $is_standard ? 'confirmed' : ( $is_urgent_booking ? 'pending' : 'quote' ),
-            'payment_status'  => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
-            'notes'           => $notes,
+            'pickup_address'          => $pickup_address,
+            'dropoff_address'         => $dropoff_address,
+            'pickup_date'             => $pickup_iso,
+            'passenger_count'         => $total_passengers,
+            'price'                   => (float) round( (float) ( $data['pricing']['base_fare'] ?? $grand_total ) + $child_seat_fee_trip, 2 ),
+            'status'                  => $is_standard ? 'confirmed' : ( $is_urgent_booking ? 'pending' : 'quote' ),
+            'payment_status'          => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
+            'pricing_model'           => 'flat_rate',
+            'quiet_customer_messages' => false,
+            'notes'                   => $notes,
         );
         if ( ! empty( $vehicle_type ) ) {
             $trip_payload['vehicle_type'] = $vehicle_type;
