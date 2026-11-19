@@ -1071,8 +1071,12 @@
 }
 
 .etb-quick-card-footer--kymark.etb-quick-card-footer--surged .etb-quick-price-display {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
     width: 100% !important;
-    justify-content: flex-end !important;
 }
 
 .etb-quick-price-display .etb-quick-hourly-allinclusive{
