@@ -1333,7 +1333,7 @@
                     card.dataset.isQuote = '0';
 
                     if (priceBox) {
-                        priceBox.classList.add('is-upon-request');
+                        priceBox.classList.remove('is-upon-request');
                         priceBox.innerHTML = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + calculatedPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span><span class="etb-quick-hourly-allinclusive">' + etbT('All inclusive') + '</span>';
                     }
 
@@ -2095,7 +2095,7 @@
                     name: carName,
                     price: carPrice,
                     isQuote: isCarQuote,
-                    isUponRequest: this.dataset.isUponRequest === '1', // <-- AJOUTER CETTE LIGN
+                    isUponRequest: this.dataset.isUponRequest === '1', // <-- AJOUTER CETTE LIGNE
                     img: carImgSrc,
                     maxPax: maxPax,
                     maxBag: maxBag
@@ -2280,7 +2280,7 @@
                         vehicle_img: selectedCar.img || '',
                         price: selectedCar.price,
                         isQuote: selectedCar.isQuote,
-                        isUponRequest: selectedCar.isUponRequest || false, // <-- AJOUTER CETTE LIGN
+                        isUponRequest: selectedCar.isUponRequest || false, // <-- AJOUTER CETTE LIGNE
 
                         maxPax: selectedCar.maxPax || '1',
                         maxBag: selectedCar.maxBag || '0'
@@ -2672,7 +2672,7 @@
                         vehicle_img: selectedCar.img || '',
                         price: selectedCar.price,
                         isQuote: selectedCar.isQuote,
-                        isUponRequest: selectedCar.isUponRequest || false, // <-- AJOUTER CETTE LIGN
+                        isUponRequest: selectedCar.isUponRequest || false, // <-- AJOUTER CETTE LIGNE
                         maxPax: selectedCar.maxPax || '1',
                         maxBag: selectedCar.maxBag || '0'
                     });

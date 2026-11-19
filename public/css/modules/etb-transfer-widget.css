@@ -515,7 +515,7 @@
 
 .etb-quick-car-item:hover {
     transform: translateY(-5px) !important;
-   border-color: var(--etb-accent-gold, #fbac18) !important;*
+    border-color: var(--etb-accent-gold, #fbac18) !important;
     /*box-shadow: 0 16px 35px var(--etb-accent-gold, #fbac18) !important;*/
 }
 
@@ -892,7 +892,7 @@
 }
 
 .etb-quick-card-footer--kymark .etb-quick-price-box {
-    width: auto !important;
+    width: 100% !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
     align-items: stretch !important;
@@ -2623,7 +2623,7 @@
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-end !important;
-    gap: 6px !important;
+    gap: 2px !important;
 }
 
 /* Message « Select to ask custom quote » / « Indicative info » au-dessus du bouton */
@@ -2631,7 +2631,7 @@
 .etb-quick-car-item[data-is-quote="1"] .etb-quick-price-detail {
     display: block !important;
     width: 100% !important;
-    text-align: right !important;
+    text-align: left !important;
     margin-bottom: 0 !important;
     font-size: 11px !important;
     color: var(--etb-text-secondary, #94a3b8) !important;
@@ -2684,6 +2684,7 @@
     white-space: nowrap !important;
     user-select: none !important;
     margin-left: 8px !important;
+    display: none !important;
 }
 
 /* État sélectionné pour bouton Upon Request : orange, SANS box-shadow */
