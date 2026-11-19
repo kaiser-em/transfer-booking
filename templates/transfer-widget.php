@@ -387,8 +387,10 @@ $now_time = '';
                         <div class="etb-quick-card-footer">
                             <div class="etb-quick-price-box">
                                 <div class="etb-quick-price-display">
-                                    <span class="etb-quick-amount">0</span>
-                                    <span class="etb-quick-currency"><?php echo esc_html( $currency ); ?></span>
+                                    <span class="etb-quick-price-value">
+                                        <span class="etb-quick-amount">0</span>
+                                        <span class="etb-quick-currency"><?php echo esc_html( $currency ); ?></span>
+                                    </span>
                                     <span class="etb-quick-all-inclusive"><?php echo esc_html( ETB_I18n::t( 'All inclusive' ) ); ?></span>
                                 </div>
                                 <div class="etb-quick-price-detail" style="display: none;"></div>

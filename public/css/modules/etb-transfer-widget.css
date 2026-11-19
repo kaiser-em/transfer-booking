@@ -898,6 +898,10 @@
     align-items: stretch !important;
 }
 
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple .etb-quick-price-box {
+    justify-content: flex-end !important;
+}
+
 .etb-quick-card-footer--kymark .etb-quick-price-display {
     justify-content: flex-end !important;
     align-items: center !important;
@@ -965,16 +969,16 @@
 }
 
 /* Sans majoration : « All inclusive » au-dessus du prix, prix à gauche,
-   bouton Select à droite, centrés verticalement */
+   bouton Select à droite, tout aligné en bas de la carte */
 .etb-quick-card-footer--kymark.etb-quick-card-footer--simple {
-    align-items: center !important;
+    align-items: flex-end !important;
     justify-content: space-between !important;
 }
 
 .etb-quick-card-footer--kymark.etb-quick-card-footer--simple .etb-quick-price-display {
     flex-direction: column !important;
     align-items: flex-start !important;
-    justify-content: flex-start !important;
+    justify-content: flex-end !important;
     gap: 2px !important;
 }
 
@@ -985,7 +989,62 @@
 }
 
 .etb-quick-card-footer--kymark.etb-quick-card-footer--simple .etb-quick-select-btn {
-    align-self: center !important;
+    align-self: flex-end !important;
+}
+
+/* By the hour : pied de carte en 3 colonnes | Prix € | All inclusive + détails | Select |
+   La colonne détails est poussée en bas de la carte pour rester alignée avec le prix et le bouton. */
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly .etb-quick-price-box {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    max-width: 95px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly .etb-quick-price-display {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    width: auto !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly .etb-quick-price-detail {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-self: flex-start !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    margin-top: 0 !important;
+    gap: 2px !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly .etb-quick-hourly-allinclusive {
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.04em !important;
+    color: var(--etb-text-secondary, #5d5d5d) !important;
+    line-height: 1 !important;
+    margin-top: 2px !important;
+    margin-bottom: 0 !important;
+    display: block !important;
+}
+
+.etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly .etb-quick-select-btn {
+    flex: 0 0 auto !important;
+    align-self: flex-end !important;
 }
 
 /* Période de majoration : le bouton disparaît, le détail du prix occupe
@@ -1015,6 +1074,15 @@
     font-size: 18px !important;
     font-weight: 700 !important;
     color: var(--etb-text-primary, #0f172a) !important;
+}
+
+/* Montant + devise restent solidaires : le symbole € ne passe jamais à la ligne */
+.etb-quick-price-display .etb-quick-price-value {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
 }
 
 .etb-quick-price-detail {

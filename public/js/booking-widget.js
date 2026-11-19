@@ -67,7 +67,12 @@
         const detailBox = card.querySelector('.etb-quick-price-detail');
 
         // Layout dédié aux cartes Kymark.
-        if (footer) footer.classList.add('etb-quick-card-footer--kymark');
+        if (footer) {
+            footer.classList.add('etb-quick-card-footer--kymark');
+            // La classe --hourly ne s'applique qu'au mode "by the hour" : on la retire
+            // pour éviter qu'une carte affichée précédemment en hourly ne la garde en transfert.
+            footer.classList.remove('etb-quick-card-footer--hourly');
+        }
 
         const total     = Number(item.price) || 0;
         const base      = (item.base_price !== undefined && item.base_price !== null)
@@ -1266,18 +1271,18 @@
                 if (effectiveDuration < 10) {
                     calculatedPrice = hourlyRate > 0 ? Math.round(effectiveDuration * hourlyRate) : pack10h;
                     if (hourlyRate > 0) {
-                        priceDetailHtml += `${etbT('Price for %s hours').replace('%s', effectiveDuration)} <br> <strong>${hourlyRate} ${currency}</strong> ${etbT('per hour')}`;
+                        priceDetailHtml += `${etbT('Price for %s hours').replace('%s', effectiveDuration)} <br> <span style="white-space: nowrap"><strong>${hourlyRate} ${currency}</strong> ${etbT('per hour')}</span>`;
                     }
                 } else if (effectiveDuration === 10) {
                     calculatedPrice = pack10h > 0 ? pack10h : Math.round(effectiveDuration * hourlyRate);
                     const hourlyEquivalent = pack10h > 0 ? Math.round(pack10h / 10) : hourlyRate;
-                    priceDetailHtml += `${etbT('Price for %s hours').replace('%s', 10)} <br> <strong>${hourlyEquivalent} ${currency}</strong> ${etbT('per hour')}`;
+                    priceDetailHtml += `${etbT('Price for %s hours').replace('%s', 10)} <br> <span style="white-space: nowrap"><strong>${hourlyEquivalent} ${currency}</strong> ${etbT('per hour')}</span>`;
                 } else {
                     const extraHours = effectiveDuration - 10;
                     const basePack   = pack10h > 0 ? pack10h : Math.round(10 * hourlyRate);
                     calculatedPrice  = Math.round(basePack + (extraHours * supHourRate));
                     if (pack10h > 0 && supHourRate > 0) {
-                        priceDetailHtml += `${etbT('10h Package')} + ${extraHours} ${etbT('extra hour(s)')} <br> <strong>${supHourRate} ${currency}</strong> ${etbT('per extra hour')}`;
+                        priceDetailHtml += `${etbT('10h Package')} + ${extraHours} ${etbT('extra hour(s)')} <br> <span style="white-space: nowrap"><strong>${supHourRate} ${currency}</strong> ${etbT('per extra hour')}</span>`;
                     }
                 }
 
@@ -1308,7 +1313,7 @@
                     if (priceBox) {
                         let priceHtml = '';
                         if (calculatedPrice > 0) {
-                            priceHtml = `<span class="etb-quick-amount">${calculatedPrice}</span> <span class="etb-quick-currency">${currency}</span>`;
+                            priceHtml = `<span class="etb-quick-price-value"><span class="etb-quick-amount">${calculatedPrice}</span><span class="etb-quick-currency">${currency}</span></span>`;
                         }
                         priceHtml += ` <span class="etb-quick-quote-badge" style="vertical-align: middle;">${etbT('Upon Request')}</span>`;
                         priceBox.innerHTML = priceHtml;
@@ -1329,20 +1334,30 @@
 
                     if (priceBox) {
                         priceBox.classList.add('is-upon-request');
-                        priceBox.innerHTML = '<span class="etb-quick-amount">' + calculatedPrice + '</span> <span class="etb-quick-currency">' + currency + '</span> <span class="etb-quick-all-inclusive">' + etbT('All inclusive') + '</span>';
+                        priceBox.innerHTML = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + calculatedPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span><span class="etb-quick-hourly-allinclusive">' + etbT('All inclusive') + '</span>';
                     }
 
                     if (detailEl) {
                         if (priceDetailHtml) {
                             detailEl.innerHTML = priceDetailHtml;
-                            detailEl.style.display = 'block';
+                            // En mode "by the hour" le bloc détail est une colonne flex du footer
+                            detailEl.style.display = (card.querySelector('.etb-quick-card-footer') && card.querySelector('.etb-quick-card-footer').classList.contains('etb-quick-card-footer--hourly')) ? 'flex' : 'block';
                         } else {
                             detailEl.style.display = 'none';
                         }
                     }
 
                     if (selBtn) selBtn.textContent = etbT('Select');
-                    if (allIncl) allIncl.style.display = 'flex';
+                    if (allIncl) allIncl.style.display = 'none';
+
+                    // Pied de carte "by the hour" : 3 colonnes | Prix € | All inclusive + détails | Select |
+                    const footer      = card.querySelector('.etb-quick-card-footer');
+                    const priceBoxEl  = card.querySelector('.etb-quick-price-box');
+                    if (footer) footer.classList.add('etb-quick-card-footer--hourly');
+                    // Sorte le bloc détail du price-box pour en faire une colonne indépendante
+                    if (detailEl && priceBoxEl && detailEl.parentNode === priceBoxEl && selBtn) {
+                        try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
+                    }
                 }
 
                 // Applique le flag upon request (forçage admin ou quote-only)
@@ -1515,7 +1530,7 @@
                                 targetCard.dataset.isQuote = '0';
 
                                 if (priceBox) {
-                                    priceBox.innerHTML = `<span class="etb-quick-amount">${limoPrice}</span> <span class="etb-quick-currency">${currency}</span> <span class="etb-quick-all-inclusive">${etbT('All inclusive')}</span>`;
+                                    priceBox.innerHTML = `<span class="etb-quick-price-value"><span class="etb-quick-amount">${limoPrice}</span><span class="etb-quick-currency">${currency}</span></span> <span class="etb-quick-all-inclusive">${etbT('All inclusive')}</span>`;
                                 }
                                 if (detailBox) {
                                     detailBox.style.display = 'none';
@@ -1802,7 +1817,7 @@
                                         priceBox.classList.add('is-upon-request');
                                         var priceHtml = '';
                                         if (limoPrice > 0) {
-                                            priceHtml = '<span class="etb-quick-amount">' + limoPrice + '</span> <span class="etb-quick-currency">' + currency + '</span>';
+                                            priceHtml = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + limoPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span>';
                                         }
                                         priceHtml += ' <span class="etb-quick-quote-badge" style="vertical-align: middle; margin-left: 6px;">' + etbT('Upon Request') + '</span>';
                                         priceBox.innerHTML = priceHtml;
@@ -1845,7 +1860,7 @@
                                     var priceBox = targetCard.querySelector('.etb-quick-price-display');
                                     if (priceBox) {
                                         priceBox.classList.remove('is-upon-request');
-                                        priceBox.innerHTML = '<span class="etb-quick-amount">' + limoPrice + '</span> <span class="etb-quick-currency">' + currency + '</span> <span class="etb-quick-all-inclusive">' + etbT('All inclusive') + '</span>';
+                                        priceBox.innerHTML = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + limoPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span> <span class="etb-quick-all-inclusive">' + etbT('All inclusive') + '</span>';
                                     }
                                     var priceDetailEl = targetCard.querySelector('.etb-quick-price-detail');
                                     if (priceDetailEl) {
