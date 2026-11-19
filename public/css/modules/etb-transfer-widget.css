@@ -1293,11 +1293,12 @@
     max-height: none !important;
     justify-content: space-between !important;
     align-items: flex-start !important;
-    gap: 14px !important;
+    gap: 8px !important;
     box-sizing: border-box !important;
     overflow: visible !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     clear: both !important;
+    flex-direction: row !important;
 }
 
 
@@ -1506,6 +1507,7 @@
     flex-shrink: 1 !important;
     width: 100%;
      flex-basis: content;
+     margin-left: auto !important;
 }
 
 /* Boîte de suggestions (Priorité absolue et capture totale des événements souris) */
@@ -2271,10 +2273,11 @@
 
 /* ── Colonne 1 : Véhicule & Équipements ── */
 .etb-bar-col1 {
-    flex: 1 !important;
+    /*flex: 1 !important;*/
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
+    margin-right: 20px !important;
 }
 
 .etb-bar-v-title {
@@ -2352,7 +2355,7 @@
     display: flex !important;
     flex-direction: column !important;
     gap: 5px !important;
-    flex: 1 !important;
+    /*flex: 1 !important;*/
     min-width: 0 !important;
     padding: 0 16px !important;
     border-left: 1px solid var(--etb-border-light, rgba(255, 255, 255, 0.1)) !important;
@@ -2528,7 +2531,7 @@
 }
 
 
-@media (max-width: 1100px) and (min-width: 901px) {
+@media (max-width: 1200px) and (min-width: 901px) {
     /* Sur les petits laptops, on empile le contenu de la barre pour laisser de la place */
     .etb-quick-confirm-bar.is-visible {
         flex-direction: column !important;
@@ -2613,28 +2616,46 @@
 }
 
 /* Pied de carte dédié aux véhicules Upon Request / Custom Quote :
-   prix + badge à gauche, bouton « Request Quote » à droite, alignés verticalement.
+   prix + badge à gauche, message au-dessus du bouton « Request Quote ».
    Remplace le display:none forcé qui rendait le pied de carte incomplet (aspect ugly). */
-.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-card-footer {
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-card-footer,
+.etb-quick-car-item[data-is-quote="1"] .etb-quick-card-footer {
     display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    gap: 6px !important;
 }
 
-.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-price-display {
+/* Message « Select to ask custom quote » / « Indicative info » au-dessus du bouton */
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-price-detail,
+.etb-quick-car-item[data-is-quote="1"] .etb-quick-price-detail {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
+    margin-bottom: 0 !important;
+    font-size: 11px !important;
+    color: var(--etb-text-secondary, #94a3b8) !important;
+    line-height: 1.4 !important;
+}
+
+/* Prix + badge sur une ligne au-dessus du message */
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-price-display,
+.etb-quick-car-item[data-is-quote="1"] .etb-quick-price-display {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
     gap: 6px !important;
-    margin-bottom: 0 !important;
-    flex: 1 1 auto !important;
+    margin-bottom: 4px !important;
+    flex: 0 0 auto !important;
     min-width: 0 !important;
+    width: 100% !important;
+    justify-content: flex-end !important;
 }
 
-.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-quote-badge {
+/* Badge compact */
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-quote-badge,
+.etb-quick-car-item[data-is-quote="1"] .etb-quick-quote-badge {
     font-size: 9px !important;
     padding: 2px 6px !important;
     white-space: nowrap !important;
@@ -2643,12 +2664,14 @@
     margin-right: auto !important;
 }
 
-.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-select-btn {
+/* Bouton Request Quote aligné à droite */
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-select-btn,
+.etb-quick-car-item[data-is-quote="1"] .etb-quick-select-btn {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
-    align-self: center !important;
+    align-self: flex-end !important;
     background: var(--etb-bg-input, #1e2638) !important;
     border: 1px solid var(--etb-border-input, #333f57) !important;
     color: var(--etb-text-primary, #ffffff) !important;
@@ -2661,7 +2684,6 @@
     white-space: nowrap !important;
     user-select: none !important;
     margin-left: 8px !important;
-    align-self: flex-end !important;
 }
 
 /* État sélectionné pour bouton Upon Request : orange, SANS box-shadow */

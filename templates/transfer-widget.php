@@ -393,8 +393,10 @@ $now_time = '';
                                     </span>
                                     <span class="etb-quick-all-inclusive"><?php echo esc_html( ETB_I18n::t( 'All inclusive' ) ); ?></span>
                                 </div>
-                                <div class="etb-quick-price-detail" style="display: none;"></div>
                             </div>
+
+                            <!-- Message personnalisé (Upon Request / Custom Quote) affiché au-dessus du bouton -->
+                            <div class="etb-quick-price-detail" style="display: none;"></div>
 
                             <button type="button" class="etb-quick-select-btn">
                                 <span class="etb-btn-text"><?php echo esc_html( ETB_I18n::t( 'Select' ) ); ?></span>
