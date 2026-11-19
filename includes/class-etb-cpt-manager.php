@@ -8,6 +8,10 @@ class ETB_CPT_Manager {
         add_action( 'manage_tour_booking_posts_custom_column', array( $this, 'render_booking_columns' ), 10, 2 );
         add_action( 'admin_menu', array( $this, 'cleanup_admin_submenus' ), 999 );
         add_action( 'admin_init', array( $this, 'ensure_booking_capabilities' ) );
+
+        // Meta boxes pour le CPT tour_vehicle (noms/étiquettes admin)
+        add_action( 'add_meta_boxes_tour_vehicle', array( $this, 'add_vehicle_meta_boxes' ) );
+        add_action( 'save_post_tour_vehicle', array( $this, 'save_vehicle_meta' ), 10, 2 );
     }
 
     /**
@@ -167,5 +171,98 @@ class ETB_CPT_Manager {
         remove_submenu_page( 'edit.php?post_type=tour_booking', 'post-new.php?post_type=tour_booking' );
     }
 
+    /**
+     * Ajoute la méta box « Libellés d'affichage » sur l'écran d'édition du véhicule.
+     */
+    public function add_vehicle_meta_boxes() {
+        add_meta_box(
+            'etb_vehicle_labels',
+            'Libellés d\'affichage (Front)',
+            array( $this, 'render_vehicle_meta_box' ),
+            'tour_vehicle',
+            'normal',
+            'default'
+        );
+    }
+
+    /**
+     * Affiche les champs de la méta box véhicule.
+     */
+    public function render_vehicle_meta_box( $post ) {
+        wp_nonce_field( 'etb_vehicle_labels_save', 'etb_vehicle_labels_nonce' );
+
+        $display_name = get_post_meta( $post->ID, '_etb_vehicle_display_name', true );
+        $vehicle_type = get_post_meta( $post->ID, '_etb_vehicle_type', true );
+
+        // Valeurs par défaut suggérées basées sur le mapping hardcodé
+        $default_labels = class_exists( 'ETB_Vehicle_Labels' )
+            ? ETB_Vehicle_Labels::get( $post->post_title )
+            : array( 'name' => '', 'type' => '' );
+        ?>
+        <table class="form-table" style="width: 100%;">
+            <tr>
+                <th scope="row" style="width: 200px;">
+                    <label for="etb_vehicle_display_name">Nom commercial affiché</label>
+                </th>
+                <td>
+                    <input type="text" id="etb_vehicle_display_name" name="etb_vehicle_display_name"
+                           value="<?php echo esc_attr( $display_name ); ?>"
+                           class="regular-text"
+                           placeholder="<?php echo esc_attr( $default_labels['name'] ); ?>">
+                    <p class="description">
+                        Nom affiché côté client (ex: <em>Mercedes V-Class</em>).
+                        Laissé vide = calculé automatiquement depuis le titre.
+                    </p>
+                </td>
+            </tr>
+            <tr>
+                <th scope="row">
+                    <label for="etb_vehicle_type">Type de véhicule</label>
+                </th>
+                <td>
+                    <input type="text" id="etb_vehicle_type" name="etb_vehicle_type"
+                           value="<?php echo esc_attr( $vehicle_type ); ?>"
+                           class="regular-text"
+                           placeholder="<?php echo esc_attr( $default_labels['type'] ); ?>">
+                    <p class="description">
+                        Type affiché sous le nom (ex: <em>Luxury Van</em>).
+                        Laissé vide = calculé automatiquement depuis le titre.
+                    </p>
+                </td>
+            </tr>
+        </table>
+        <?php
+    }
+
+    /**
+     * Sauvegarde les méta du véhicule.
+     */
+    public function save_vehicle_meta( $post_id, $post ) {
+        // Vérification nonce
+        if ( ! isset( $_POST['etb_vehicle_labels_nonce'] )
+             || ! wp_verify_nonce( $_POST['etb_vehicle_labels_nonce'], 'etb_vehicle_labels_save' ) ) {
+            return;
+        }
+
+        // Vérification autosave
+        if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+            return;
+        }
+
+        // Vérification permissions
+        if ( ! current_user_can( 'edit_post', $post_id ) ) {
+            return;
+        }
+
+        // Sauvegarde des champs
+        if ( isset( $_POST['etb_vehicle_display_name'] ) ) {
+            $val = sanitize_text_field( wp_unslash( $_POST['etb_vehicle_display_name'] ) );
+            update_post_meta( $post_id, '_etb_vehicle_display_name', $val );
+        }
+        if ( isset( $_POST['etb_vehicle_type'] ) ) {
+            $val = sanitize_text_field( wp_unslash( $_POST['etb_vehicle_type'] ) );
+            update_post_meta( $post_id, '_etb_vehicle_type', $val );
+        }
+    }
 
 }

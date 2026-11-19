@@ -234,7 +234,7 @@ $now_time = '';
                 $transfer_quote_only = get_post_meta( $v->ID, '_etb_transfer_quote_only', true );
                 $upon_request        = get_post_meta( $v->ID, '_etb_upon_request', true );
                 $vehicle_label       = class_exists( 'ETB_Vehicle_Labels' )
-                    ? ETB_Vehicle_Labels::get( $v->post_title )
+                    ? ETB_Vehicle_Labels::get_by_id( $v->ID )
                     : array( 'name' => $v->post_title, 'type' => '' );
             ?>
                 <div class="etb-quick-car-item" 

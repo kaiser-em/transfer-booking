@@ -77,4 +77,34 @@ class ETB_Vehicle_Labels {
 		$key = preg_replace( '/[^a-z0-9]+/', ' ', $key );
 		return trim( preg_replace( '/\s+/', ' ', (string) $key ) );
 	}
+
+	/**
+	 * Retourne le nom d'affichage et le type d'un véhicule à partir de son ID.
+	 * Lit d'abord les méta admin `_etb_vehicle_display_name` et `_etb_vehicle_type`.
+	 * Fallback sur le mapping hardcodé via `get($title)` si méta absentes.
+	 *
+	 * @param int $post_id ID du post `tour_vehicle`.
+	 * @return array{name:string,type:string}
+	 */
+	public static function get_by_id( $post_id ) {
+		$post_id = absint( $post_id );
+		if ( ! $post_id ) {
+			return array( 'name' => '', 'type' => '' );
+		}
+
+		$display_name = get_post_meta( $post_id, '_etb_vehicle_display_name', true );
+		$vehicle_type = get_post_meta( $post_id, '_etb_vehicle_type', true );
+
+		// Si les deux méta sont renseignées, on les utilise (priorité admin)
+		if ( '' !== $display_name && '' !== $vehicle_type ) {
+			return array(
+				'name' => sanitize_text_field( $display_name ),
+				'type' => sanitize_text_field( $vehicle_type ),
+			);
+		}
+
+		// Fallback : mapping hardcodé basé sur le titre WP
+		$title = get_the_title( $post_id );
+		return self::get( $title );
+	}
 }
