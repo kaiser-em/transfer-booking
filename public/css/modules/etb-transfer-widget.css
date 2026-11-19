@@ -2142,8 +2142,11 @@
     }
 
     .etb-quick-book-trip-btn {
-        width: 100% !important;
-        justify-content: center !important;
+        width: auto !important;
+        max-width: 100% !important;
+        align-self: flex-end !important;
+        justify-content: flex-end !important;
+        margin-left: auto !important;
     }
 
     .wp-block-post-content.has-global-padding,
