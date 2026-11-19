@@ -368,15 +368,22 @@ class ETB_Kymark {
             $trip_payload['shuttle_payment_mode'] = 'reserve';
         }
 
-        // trip_type pour différencier les 3 types de devis dans le dashboard Kymark
-        // (statuts possibles : Confirmed, Quote, Canceled — pas de "Pending")
+        // trip_type = Mode de trajet • Type de demande
+        // Mode : 'transfer' -> 'One Way', 'hourly' -> 'By the hour'
+        // Type : Standard, Urgent (Needs Confirmation), Upon Request, Custom Quote
+        $trip_mode      = isset( $data['trip_mode'] ) ? $data['trip_mode'] : 'transfer';
+        $mode_label     = ( 'hourly' === $trip_mode ) ? 'By the hour' : 'One Way';
+        $type_label     = '';
         if ( $is_urgent_booking ) {
-            $trip_payload['trip_type'] = 'Urgent (Needs Confirmation)';
+            $type_label = 'Urgent (Needs Confirmation)';
         } elseif ( $is_custom_quote ) {
-            $trip_payload['trip_type'] = 'Custom Quote';
+            $type_label = 'Custom Quote';
         } elseif ( $is_upon_request ) {
-            $trip_payload['trip_type'] = 'Upon Request';
+            $type_label = 'Upon Request';
+        } else {
+            $type_label = 'Standard';
         }
+        $trip_payload['trip_type'] = $mode_label . ' • ' . $type_label;
 
         // 8bis. Customer Kymark rattaché au passager (pour que le nom apparaisse sur le trip)
         $customer_record_id = self::get_or_create_customer( $data, $settings );
