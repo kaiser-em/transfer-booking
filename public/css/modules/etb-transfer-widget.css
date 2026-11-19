@@ -2611,6 +2611,15 @@
     margin-left: 8px !important;
 }
 
+/* État sélectionné pour bouton Upon Request : orange, SANS box-shadow */
+.etb-quick-car-item[data-is-upon-request="1"].selected .etb-quick-select-btn {
+    background: #fbac18 !important;
+    border-color: #fbac18 !important;
+    color: #0f172a !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+}
+
 /*
 etb-chk-upon-request-notice
     background: rgba(251, 172, 24, 0.15) !important;
