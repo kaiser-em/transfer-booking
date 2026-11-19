@@ -2560,8 +2560,55 @@
     margin-left: auto !important;
 }
 
-.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-select-btn{
-    display: none !important;
+/* Pied de carte dédié aux véhicules Upon Request / Custom Quote :
+   prix + badge à gauche, bouton « Request Quote » à droite, alignés verticalement.
+   Remplace le display:none forcé qui rendait le pied de carte incomplet (aspect ugly). */
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-card-footer {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+}
+
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-price-display {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    margin-bottom: 0 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-quote-badge {
+    font-size: 9px !important;
+    padding: 4px 8px !important;
+    white-space: nowrap !important;
+    margin-top: 0 !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+}
+
+.etb-quick-car-item[data-is-upon-request="1"] .etb-quick-select-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    align-self: center !important;
+    background: var(--etb-bg-input, #1e2638) !important;
+    border: 1px solid var(--etb-border-input, #333f57) !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    padding: 9px 20px !important;
+    border-radius: 50px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    white-space: nowrap !important;
+    user-select: none !important;
+    margin-left: 8px !important;
 }
 
 /*

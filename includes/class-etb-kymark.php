@@ -312,6 +312,12 @@ class ETB_Kymark {
 
         $is_paid = ! empty( $data['paid'] ) || ! empty( $data['payment_intent_id'] );
 
+        // Détection du type de demande (sans toucher au flux Booking standard)
+        $is_urgent_booking = ! empty( $data['is_urgent_booking'] );
+        $is_upon_request   = ! empty( $data['is_upon_request'] );
+        $is_custom_quote   = ! empty( $data['is_custom_quote'] );
+        $is_standard       = ! $is_urgent_booking && ! $is_upon_request && ! $is_custom_quote;
+
         // Extraction du siège bébé depuis les extra_fees pour l'inclure dans le prix du trip
         $child_seat_fee_trip = 0.0;
         $extra_fees_trip = (array) ( $data['extra_fees'] ?? array() );
@@ -326,14 +332,17 @@ class ETB_Kymark {
         //    Le 'price' inclut le tarif de transport + siège bébé (facturés comme prix de course).
         //    Le tip est envoyé séparément via 'gratuity'. Le total client reste
         //    dans le shuttle_booking (total_price).
+        //    Le flux Booking standard est inchangé (status confirmed). Les autres types
+        //    (urgent / upon request / custom quote) sont envoyés en statut pending ou quote
+        //    sans paiement immédiat.
         $trip_payload = array(
             'pickup_address'  => $pickup_address,
             'dropoff_address' => $dropoff_address,
             'pickup_date'     => $pickup_iso,
             'passenger_count' => $total_passengers,
             'price'           => (float) round( (float) ( $data['pricing']['base_fare'] ?? $grand_total ) + $child_seat_fee_trip, 2 ),
-            'status'          => 'confirmed',
-            'payment_status'  => $is_paid ? 'paid' : 'unpaid',
+            'status'          => $is_standard ? 'confirmed' : ( $is_urgent_booking ? 'pending' : 'quote' ),
+            'payment_status'  => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
             'notes'           => $notes,
         );
         if ( ! empty( $vehicle_type ) ) {
@@ -350,6 +359,15 @@ class ETB_Kymark {
         $tip_amount_val = ! empty( $data['tip_amount'] ) ? floatval( $data['tip_amount'] ) : 0.0;
         if ( $tip_amount_val > 0 ) {
             $trip_payload['gratuity'] = (float) round( $tip_amount_val, 2 );
+        }
+
+        // Paiement réservé (pas de paiement immédiat) pour les types non standards
+        if ( ! $is_standard ) {
+            $trip_payload['shuttle_payment_mode'] = 'reserve';
+        }
+        // L'urgent booking nécessite une confirmation explicite côté Kymark
+        if ( $is_urgent_booking ) {
+            $trip_payload['trip_type'] = 'Needs Confirmation';
         }
 
         // 8bis. Customer Kymark rattaché au passager (pour que le nom apparaisse sur le trip)
@@ -378,6 +396,8 @@ class ETB_Kymark {
 
         // 9. ÉTAPE 2 — Réservation des sièges rattachée au trip : POST /v1/shuttle_bookings
         //    Champs validés : trip_id, rider_*, seat_*, total_price obligatoires
+        //    Le flux Booking standard est inchangé (status confirmed). Les autres types
+        //    sont en statut pending, validation manuelle côté Kymark.
         $payload = array(
             'trip_id'        => $trip_uuid,
             'rider_name'     => $rider_name,
@@ -386,8 +406,8 @@ class ETB_Kymark {
             'seat_count'     => $total_passengers,
             'seat_price'     => (float) round( $base_ride_price, 2 ),
             'total_price'    => (float) round( $grand_total, 2 ),
-            'status'         => 'confirmed',
-            'payment_status' => $is_paid ? 'paid' : 'pending',
+            'status'         => $is_standard ? 'confirmed' : 'pending',
+            'payment_status' => $is_standard ? ( $is_paid ? 'paid' : 'pending' ) : 'unpaid',
             'notes'          => $notes,
         );
         if ( ! empty( $data['payment_intent_id'] ) ) {
