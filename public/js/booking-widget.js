@@ -1271,7 +1271,7 @@
                 if (effectiveDuration < 10) {
                     calculatedPrice = hourlyRate > 0 ? Math.round(effectiveDuration * hourlyRate) : pack10h;
                     if (hourlyRate > 0) {
-                        priceDetailHtml += `${etbT('Price for %s hours').replace('%s', effectiveDuration)} <br> <span style="white-space: nowrap"><strong>${hourlyRate} ${currency}</strong> ${etbT('per hour')}</span>`;
+                        priceDetailHtml += `${etbT('Price for %s hours').replace('%s', effectiveDuration)} </br> <strong>${hourlyRate} ${currency}</strong> ${etbT('per hour')}`;
                     }
                 } else if (effectiveDuration === 10) {
                     calculatedPrice = pack10h > 0 ? pack10h : Math.round(effectiveDuration * hourlyRate);
@@ -1340,8 +1340,8 @@
                     if (detailEl) {
                         if (priceDetailHtml) {
                             detailEl.innerHTML = priceDetailHtml;
-                            // En mode "by the hour" le bloc détail est une colonne flex du footer
-                            detailEl.style.display = (card.querySelector('.etb-quick-card-footer') && card.querySelector('.etb-quick-card-footer').classList.contains('etb-quick-card-footer--hourly')) ? 'flex' : 'block';
+                            detailEl.style.display = 'block';
+                            detailEl.style.width = '100%';
                         } else {
                             detailEl.style.display = 'none';
                         }
