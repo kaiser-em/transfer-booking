@@ -694,10 +694,10 @@
     display: block !important;
     background: none !important;
     border: 0 !important;
-    color: var(--etb-brand-ink, #b45309) !important;
+    color: var(--etb-text-secondary, #b45309) !important;
     font-family: 'Inter', sans-serif !important;
     font-size: 11px !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     line-height: 1.3 !important;
     text-transform: none !important;
     letter-spacing: 0.01em !important;
@@ -1021,7 +1021,7 @@
 .etb-quick-card-footer--kymark.etb-quick-card-footer--simple.etb-quick-card-footer--hourly .etb-quick-price-detail {
     flex: 1 1 0 !important;
     min-width: 0 !important;
-    display: flex !important;
+    width: 100% !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-self: flex-start !important;
@@ -1053,10 +1053,10 @@
     display: none !important;
 }
 
-.etb-quick-price-display {
-    font-size: 24px !important;
-    font-weight: 900 !important;
-    color: var(--etb-text-primary, #0f172a) !important;
+.etb-quick-price-display .etb-quick-hourly-allinclusive{
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    color: var(--etb-text-secondary, #0f172a) !important;
     display: flex !important;
     align-items: baseline !important;
     flex-wrap: wrap !important;
@@ -1401,7 +1401,7 @@
 [data-etb-theme="light"] .etb-quick-quote-badge {
     background: var(--etb-brand-soft, rgba(251, 172, 24, 0.08)) !important;
     color: var(--etb-brand-ink, #fbac18) !important;
-    border: 1px solid var(--etb-border-main, #e5e5e5) !important;
+    
 }
 
 .etb-bar-route-info .etb-route-line strong{
@@ -2584,7 +2584,7 @@
 
 .etb-quick-car-item[data-is-upon-request="1"] .etb-quick-quote-badge {
     font-size: 9px !important;
-    padding: 4px 8px !important;
+    padding: 2px 6px !important;
     white-space: nowrap !important;
     margin-top: 0 !important;
     margin-left: 0 !important;
@@ -2609,6 +2609,7 @@
     white-space: nowrap !important;
     user-select: none !important;
     margin-left: 8px !important;
+    align-self: flex-end !important;
 }
 
 /* État sélectionné pour bouton Upon Request : orange, SANS box-shadow */
