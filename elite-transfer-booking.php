@@ -189,6 +189,7 @@ class Elite_Transfer_Booking {
             'google_key'        => $google_key,
             'mapbox_token'      => $mapbox_token,
             'checkout_url'      => ! empty( $gen_settings['checkout_page_url'] ) ? esc_url( $gen_settings['checkout_page_url'] ) : '',
+            'transfer_url'      => ! empty( $gen_settings['transfer_page_url'] ) ? esc_url( $gen_settings['transfer_page_url'] ) : Elite_Transfer_Booking::get_transfer_page_url(),
             // Contexte d'édition transmis de page en page (paiement → checkout → transfert)
             // afin de mettre à jour la réservation existante au lieu d'en créer une nouvelle.
             'edit_ref'          => ! empty( $_GET['edit_ref'] ) ? sanitize_key( wp_unslash( $_GET['edit_ref'] ) ) : '',
