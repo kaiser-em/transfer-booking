@@ -193,6 +193,11 @@ if ( ! empty( $booking_date ) ) {
 }
 
 $formatted_amount = number_format_i18n( $settled_amount, 2 ) . ' ' . $currency_symbol;
+
+// Lien de retour vers le checkout depuis la page de paiement.
+// L'URL contient le jeton de devis (?ref=...) : le checkout se recharge en lecture
+// depuis le transient serveur, sans resoumettre ni dupliquer la réservation.
+$pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'] ) ) ? $pay_data['checkout_url'] : '';
 ?>
 
 <div class="etb-checkout-wrapper etb-standalone-payment-wrapper" id="etb-payment-page-app">
@@ -211,6 +216,16 @@ $formatted_amount = number_format_i18n( $settled_amount, 2 ) . ' ' . $currency_s
             </span>
         </button>
     </div>
+
+    <!-- Lien de modification vers le checkout (réservation existante, pas de doublon) -->
+    <?php if ( ! empty( $pay_checkout_url ) ) : ?>
+    <div style="display: flex; gap: 10px; margin-bottom: 18px;">
+        <a href="<?php echo esc_url( $pay_checkout_url ); ?>" class="etb-pay-back-link" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Modify Reservation' ) ); ?>">
+            <span class="dashicons dashicons-edit"></span>
+            <span><?php echo esc_html( ETB_I18n::t( 'Modify Reservation' ) ); ?></span>
+        </a>
+    </div>
+    <?php endif; ?>
 
     <?php if ( $is_tampered ) : ?>
         <!-- Alerte de sécurité si lien falsifié ou altéré -->

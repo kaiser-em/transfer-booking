@@ -100,6 +100,7 @@ class ETB_I18n {
 
             // ── Checkout ──
             'Edit Ride Details'               => 'Modifier les détails du trajet',
+            'Back to Vehicle Selection'       => 'Retour à la sélection du véhicule',
             'Finalize Your VIP Reservation'   => 'Finalisez votre réservation VIP',
             'Airport Arrival'                 => 'Arrivée à l\'aéroport',
             'Real-time flight tracking included.' => 'Suivi de vol en temps réel inclus.',
@@ -182,6 +183,7 @@ class ETB_I18n {
             'Submit Premium Request'          => 'Envoyer la demande Premium',
             'Request Urgent Booking'          => 'Demander une réservation urgente',
             'Continue to Payment'             => 'Continuer vers le paiement',
+            'Modify Reservation'            => 'Modifier la réservation',
             'Custom Quote'                    => 'Devis personnalisé',
             'Max:'                            => 'Max :',
             '15 min complimentary wait time included' => '15 min d\'attente gratuite incluses',

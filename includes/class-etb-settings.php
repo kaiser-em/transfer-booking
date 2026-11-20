@@ -74,6 +74,7 @@ class ETB_Settings {
         $new_input['mapbox_token']         = ! empty( $input['mapbox_token'] ) ? sanitize_text_field( trim( $input['mapbox_token'] ) ) : '';
         $new_input['checkout_page_url']    = ! empty( $input['checkout_page_url'] ) ? esc_url_raw( trim( $input['checkout_page_url'] ) ) : '';
         $new_input['payment_page_url']     = ! empty( $input['payment_page_url'] ) ? esc_url_raw( trim( $input['payment_page_url'] ) ) : '';
+        $new_input['transfer_page_url']    = ! empty( $input['transfer_page_url'] ) ? esc_url_raw( trim( $input['transfer_page_url'] ) ) : '';
 
         // Coordonnées & Mentions Légales de l'Entreprise (Zéro Hardcode)
         $new_input['company_legal_name']    = ! empty( $input['company_legal_name'] ) ? sanitize_text_field( trim( $input['company_legal_name'] ) ) : get_bloginfo( 'name' );
@@ -390,6 +391,24 @@ class ETB_Settings {
                                         <td>
                                             <input type="url" name="etb_general_settings[payment_page_url]" value="<?php echo esc_url( $options['payment_page_url'] ?? home_url( '/payment/' ) ); ?>" class="regular-text">
                                             <p class="description">URL de la page contenant le shortcode <code>[etb_payment]</code>.</p>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">Page de Transfert (Véhicules)</th>
+                                        <td>
+                                            <?php
+                                            $etb_detected_transfer_url = class_exists( 'Elite_Transfer_Booking' )
+                                                ? Elite_Transfer_Booking::get_transfer_page_url()
+                                                : '';
+                                            ?>
+                                            <input type="url" name="etb_general_settings[transfer_page_url]" value="<?php echo esc_url( $options['transfer_page_url'] ?? '' ); ?>" class="regular-text" placeholder="<?php echo esc_attr( $etb_detected_transfer_url ); ?>">
+                                            <p class="description">
+                                                URL de la page contenant le shortcode <code>[etb_transfer]</code> (sélection des véhicules).<br>
+                                                Utilisée par le bouton « Modifier les détails du trajet » du checkout. <strong>Laissez vide pour la détection automatique.</strong>
+                                                <?php if ( ! empty( $etb_detected_transfer_url ) ) : ?>
+                                                    <br><em>Détectée automatiquement : <?php echo esc_html( $etb_detected_transfer_url ); ?></em>
+                                                <?php endif; ?>
+                                            </p>
                                         </td>
                                     </tr>
                                 </table>

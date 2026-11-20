@@ -297,3 +297,44 @@
  {
     background-color: #ffffff00;
 }
+
+/* Lien "Retour au checkout" (header de la page de paiement) */
+.etb-pay-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--etb-accent-gold, #fbac18);
+    text-decoration: none;
+    padding: 6px 10px;
+    border: 1px solid var(--etb-border-light, rgba(255,255,255,0.12));
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    background: rgba(255,255,255,0.03);
+    cursor: pointer;
+}
+.etb-pay-back-link:hover,
+.etb-pay-back-link:focus {
+    color: #ffffff;
+    border-color: var(--etb-accent-gold, #fbac18);
+    background: rgba(251,172,24,0.15);
+    outline: none;
+}
+.etb-pay-back-link .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+[data-etb-theme="light"] .etb-pay-back-link {
+    color: var(--etb-brand-ink, #b45309);
+    border-color: rgba(0,0,0,0.12);
+    background: rgba(0,0,0,0.03);
+}
+[data-etb-theme="light"] .etb-pay-back-link:hover,
+[data-etb-theme="light"] .etb-pay-back-link:focus {
+    color: var(--etb-brand-ink, #b45309);
+    border-color: var(--etb-brand-ink, #b45309);
+    background: rgba(180,83,9,0.10);
+}

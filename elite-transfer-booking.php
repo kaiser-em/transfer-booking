@@ -26,6 +26,52 @@ class Elite_Transfer_Booking {
 
     private static $instance = null;
 
+    /**
+     * Retourne l'URL de la page contenant le shortcode [etb_transfer].
+     * Priorité : réglage explicite > détection automatique (cache 1h) > accueil.
+     */
+    public static function get_transfer_page_url() {
+        $settings = get_option( 'etb_general_settings', array() );
+
+        if ( ! empty( $settings['transfer_page_url'] ) ) {
+            return $settings['transfer_page_url'];
+        }
+
+        $cached = get_transient( 'etb_transfer_page_url' );
+        if ( ! empty( $cached ) ) {
+            return $cached;
+        }
+
+        $candidates = get_posts( array(
+            'post_type'      => 'page',
+            'post_status'    => 'publish',
+            'posts_per_page' => 100,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+        ) );
+
+        foreach ( $candidates as $page_id ) {
+            $content = (string) get_post_field( 'post_content', $page_id );
+
+            // Shortcode classique / Gutenberg
+            if ( false !== strpos( $content, 'etb_transfer' ) ) {
+                $url = get_permalink( $page_id );
+                set_transient( 'etb_transfer_page_url', $url, HOUR_IN_SECONDS );
+                return $url;
+            }
+
+            // Elementor stocke le contenu dans une métadonnée
+            $elementor = get_post_meta( $page_id, '_elementor_data', true );
+            if ( ! empty( $elementor ) && false !== strpos( (string) $elementor, 'etb_transfer' ) ) {
+                $url = get_permalink( $page_id );
+                set_transient( 'etb_transfer_page_url', $url, HOUR_IN_SECONDS );
+                return $url;
+            }
+        }
+
+        return home_url( '/' );
+    }
+
     public static function get_instance() {
         if ( null === self::$instance ) {
             self::$instance = new self();
@@ -141,6 +187,10 @@ class Elite_Transfer_Booking {
             'google_key'        => $google_key,
             'mapbox_token'      => $mapbox_token,
             'checkout_url'      => ! empty( $gen_settings['checkout_page_url'] ) ? esc_url( $gen_settings['checkout_page_url'] ) : '',
+            // Contexte d'édition transmis de page en page (paiement → checkout → transfert)
+            // afin de mettre à jour la réservation existante au lieu d'en créer une nouvelle.
+            'edit_ref'          => ! empty( $_GET['edit_ref'] ) ? sanitize_key( wp_unslash( $_GET['edit_ref'] ) ) : '',
+            'edit_nonce'        => ! empty( $_GET['edit_nonce'] ) ? sanitize_key( wp_unslash( $_GET['edit_nonce'] ) ) : '',
             'home_url'          => esc_url( home_url( '/' ) ),
             'company_whatsapp'  => ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9]/', '', $gen_settings['company_whatsapp'] ) : '',
             'admin_email'       => ! empty( $gen_settings['admin_email'] ) && is_email( $gen_settings['admin_email'] ) ? sanitize_email( $gen_settings['admin_email'] ) : get_option( 'admin_email' ),

@@ -21,6 +21,28 @@ $tomorrow_display = class_exists( 'ETB_I18n' ) ? ETB_I18n::date( 'd M Y', $tomor
 
 // L'heure n'est PAS pré-remplie par défaut (doit être choisie par le client)
 $now_time = '';
+
+// ── PRÉ-REMPLISSAGE depuis un devis existant (retour checkout → transfert) ──
+$etb_tf_ref      = ! empty( $_GET['ref'] ) ? sanitize_key( $_GET['ref'] ) : '';
+$etb_tf_quote    = ! empty( $etb_tf_ref ) ? get_transient( 'etb_quote_' . $etb_tf_ref ) : false;
+$etb_tf_is_edit  = ( is_array( $etb_tf_quote ) && ! empty( $etb_tf_quote['pickup'] ) );
+
+// Données de secours (premier trajet si multi-trajets)
+$etb_tf_pickup   = $etb_tf_is_edit ? ( $etb_tf_quote['pickup'] ?? '' ) : '';
+$etb_tf_dropoff  = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff'] ?? '' ) : '';
+$etb_tf_date     = $etb_tf_is_edit ? ( $etb_tf_quote['date'] ?? '' ) : '';
+$etb_tf_time     = $etb_tf_is_edit ? ( $etb_tf_quote['time'] ?? '' ) : '';
+$etb_tf_duration = $etb_tf_is_edit ? ( $etb_tf_quote['duration'] ?? 4 ) : 4;
+$etb_tf_mode     = $etb_tf_is_edit ? ( $etb_tf_quote['mode'] ?? 'transfer' ) : 'transfer';
+$etb_tf_pax      = $etb_tf_is_edit ? ( $etb_tf_quote['pax'] ?? 1 ) : 1;
+$etb_tf_bag      = $etb_tf_is_edit ? ( $etb_tf_quote['bag'] ?? 0 ) : 0;
+$etb_tf_vehicle_id = $etb_tf_is_edit ? absint( $etb_tf_quote['vehicle_id'] ?? 0 ) : 0;
+$etb_tf_is_multi = $etb_tf_is_edit ? ( ! empty( $etb_tf_quote['is_multi_trip'] ) ) : false;
+$etb_tf_is_hourly = ( 'hourly' === $etb_tf_mode );
+$etb_tf_pickup_lat  = $etb_tf_is_edit ? ( $etb_tf_quote['pickup_lat'] ?? '' ) : '';
+$etb_tf_pickup_lng  = $etb_tf_is_edit ? ( $etb_tf_quote['pickup_lng'] ?? '' ) : '';
+$etb_tf_dropoff_lat = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lat'] ?? '' ) : '';
+$etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) : '';
 ?>
 
 <div class="etb-quick-widget" id="etb-quick-widget-app">
@@ -90,7 +112,7 @@ $now_time = '';
         <div class="etb-quick-col" id="etb-quick-pickup-col">
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Pickup location' ) ); ?></span>
             <div class="etb-quick-input-wrap">
-                <input type="text" name="etb_quick_pickup" id="etb-quick-pickup" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Address, airport, hotel...' ) ); ?>" autocomplete="off" class="etb-quick-input">
+                <input type="text" name="etb_quick_pickup" id="etb-quick-pickup" value="<?php echo esc_attr( $etb_tf_pickup ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Address, airport, hotel...' ) ); ?>" autocomplete="off" class="etb-quick-input">
                 <span class="etb-quick-input-loader" style="display: none;"></span>
                 <button type="button" class="etb-quick-clear-btn" id="etb-quick-clear-pickup" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Clear' ) ); ?>" style="display: none;">
                     <svg viewBox="0 0 24 24" width="11" height="11" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -99,8 +121,11 @@ $now_time = '';
                     </svg>
                 </button>
             </div>
-            <input type="hidden" name="etb_quick_pickup_lat" id="etb-quick-pickup-lat" value="">
-            <input type="hidden" name="etb_quick_pickup_lng" id="etb-quick-pickup-lng" value="">
+            <input type="hidden" name="etb_quick_pickup_lat" id="etb-quick-pickup-lat" value="<?php echo esc_attr( $etb_tf_pickup_lat ); ?>">
+            <input type="hidden" name="etb_quick_pickup_lng" id="etb-quick-pickup-lng" value="<?php echo esc_attr( $etb_tf_pickup_lng ); ?>">
+            <?php if ( ! empty( $etb_tf_ref ) ) : ?>
+            <input type="hidden" name="etb_quick_ref" id="etb-quick-ref" value="<?php echo esc_attr( $etb_tf_ref ); ?>">
+            <?php endif; ?>
             <div class="etb-quick-suggestions-box" id="etb-quick-pickup-suggestions" style="display: none;"></div>
         </div>
 
@@ -108,7 +133,7 @@ $now_time = '';
         <div class="etb-quick-col" id="etb-quick-dropoff-col">
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Drop-off location' ) ); ?></span>
             <div class="etb-quick-input-wrap">
-                <input type="text" name="etb_quick_dropoff" id="etb-quick-dropoff" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Address, airport, hotel...' ) ); ?>" autocomplete="off" class="etb-quick-input">
+                <input type="text" name="etb_quick_dropoff" id="etb-quick-dropoff" value="<?php echo esc_attr( $etb_tf_dropoff ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Address, airport, hotel...' ) ); ?>" autocomplete="off" class="etb-quick-input">
                 <span class="etb-quick-input-loader" style="display: none;"></span>
                 <button type="button" class="etb-quick-clear-btn" id="etb-quick-clear-dropoff" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Clear' ) ); ?>" style="display: none;">
                     <svg viewBox="0 0 24 24" width="11" height="11" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -117,8 +142,8 @@ $now_time = '';
                     </svg>
                 </button>
             </div>
-            <input type="hidden" name="etb_quick_dropoff_lat" id="etb-quick-dropoff-lat" value="">
-            <input type="hidden" name="etb_quick_dropoff_lng" id="etb-quick-dropoff-lng" value="">
+            <input type="hidden" name="etb_quick_dropoff_lat" id="etb-quick-dropoff-lat" value="<?php echo esc_attr( $etb_tf_dropoff_lat ); ?>">
+            <input type="hidden" name="etb_quick_dropoff_lng" id="etb-quick-dropoff-lng" value="<?php echo esc_attr( $etb_tf_dropoff_lng ); ?>">
             <div class="etb-quick-suggestions-box" id="etb-quick-dropoff-suggestions" style="display: none;"></div>
         </div>
 
@@ -131,14 +156,14 @@ $now_time = '';
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Date' ) ); ?></span>
             <div class="etb-quick-date-wrapper">
                 <span class="etb-quick-date-display" id="etb-quick-date-text"><?php echo esc_html( $tomorrow_display ); ?></span>
-                <input type="date" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( $tomorrow_str ); ?>" min="<?php echo esc_attr( $today_str ); ?>">
+                <input type="date" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( ! empty( $etb_tf_date ) ? $etb_tf_date : $tomorrow_str ); ?>" min="<?php echo esc_attr( $today_str ); ?>">
             </div>
         </div>
 
         <!-- Colonne 4 : Heure format 12h (AM / PM) avec crans de 5 min -->
         <div class="etb-quick-col etb-col-time" id="etb-quick-time-col" style="cursor: pointer; position: relative;">
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Pickup time' ) ); ?></span>
-            <input type="text" name="etb_quick_time" id="etb-quick-time" value="" placeholder="-- : --" readonly style="cursor: pointer;">
+            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="-- : --" readonly style="cursor: pointer;">
             
             <!-- Menu déroulant 12h complet avec AM/PM en haut et deux colonnes distinctes -->
             <div class="etb-quick-time-picker-popup" id="etb-quick-time-popup" style="display: none;">
@@ -174,7 +199,7 @@ $now_time = '';
         <!-- Colonne 2bis : Durée (Choix dynamique de 3h à 24h) -->
         <div class="etb-quick-col" id="etb-quick-duration-col" style="display: none; position: relative;">
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Duration' ) ); ?></span>
-            <input type="hidden" name="etb_quick_duration" id="etb-quick-duration" value="4">
+            <input type="hidden" name="etb_quick_duration" id="etb-quick-duration" value="<?php echo esc_attr( $etb_tf_duration ); ?>">
             
             <div class="etb-custom-select" id="etb-duration-custom-select">
                 <div class="etb-custom-select-trigger">
@@ -483,7 +508,80 @@ $now_time = '';
         </div>
 
     </div>
-
+   
    
 
 </div>
+
+<?php if ( $etb_tf_is_edit ) : ?>
+<script>
+(function(){
+    var vehicleId = '<?php echo absint( $etb_tf_vehicle_id ); ?>';
+    var mode      = '<?php echo esc_js( $etb_tf_mode ); ?>';
+    var isMulti   = <?php echo $etb_tf_is_multi ? 'true' : 'false'; ?>;
+    var duration  = '<?php echo absint( $etb_tf_duration ); ?>';
+    var dateVal   = '<?php echo esc_js( $etb_tf_date ); ?>';
+    var timeVal   = '<?php echo esc_js( $etb_tf_time ); ?>';
+
+    // 1. Restauration du mode (One way / By the hour) via le vrai gestionnaire du widget
+    function restoreMode() {
+        var target = document.querySelector('.etb-quick-mode-btn[data-mode="' + mode + '"]');
+        if ( target && ! target.classList.contains('active') ) {
+            target.click();
+        }
+    }
+
+    // 2. Restauration de la durée (custom select)
+    function restoreDuration() {
+        var durInput = document.getElementById('etb-quick-duration');
+        if ( durInput ) durInput.value = duration;
+
+        var trigger = document.querySelector('#etb-duration-custom-select .etb-custom-select-trigger span');
+        if ( trigger ) trigger.textContent = duration + ' <?php echo esc_js( ETB_I18n::t( 'Hours' ) ); ?>';
+
+        var opts = document.querySelectorAll('#etb-duration-custom-select .etb-custom-option');
+        opts.forEach(function(o){
+            o.classList.toggle('selected', o.getAttribute('data-val') === String(duration));
+        });
+    }
+
+    // 3. Restauration de la date affichée
+    function restoreDate() {
+        var dateDisplay = document.getElementById('etb-quick-date-text');
+        if ( dateVal && dateDisplay ) {
+            var d = new Date(dateVal + 'T00:00:00');
+            if ( ! isNaN(d) ) {
+                try {
+                    dateDisplay.textContent = d.toLocaleDateString(document.documentElement.lang || 'en-GB', {
+                        day: '2-digit', month: 'short', year: 'numeric'
+                    });
+                } catch (e) { dateDisplay.textContent = dateVal; }
+            }
+        }
+    }
+
+    // 4. Relance du calcul des prix puis sélection du véhicule d'origine
+    function recalcAndSelect() {
+        var priceBtn = document.getElementById('etb-quick-get-price-btn');
+        if ( priceBtn ) priceBtn.click();
+
+        setTimeout(function(){
+            if ( ! vehicleId ) return;
+            var card = document.querySelector('.etb-quick-car-item[data-id="' + vehicleId + '"]');
+            if ( card ) card.click();
+        }, 1200);
+    }
+
+    window.addEventListener('load', function(){
+        setTimeout(function(){
+            restoreMode();
+            restoreDuration();
+            restoreDate();
+
+            // Laisse le widget terminer son initialisation avant de relancer les prix.
+            setTimeout(recalcAndSelect, 350);
+        }, 250);
+    });
+})();
+</script>
+<?php endif; ?>

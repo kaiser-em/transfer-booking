@@ -443,6 +443,49 @@ class ETB_Ajax {
         $raw_price       = sanitize_text_field( $_POST['etb_calculated_price'] ?? '0' );
         $quote_ref       = sanitize_key( $_POST['etb_quote_ref'] ?? '' );
 
+        // Quand on revient modifier une réservation existante depuis le paiement,
+        // identification sécurisée : edit_ref (pay_token) + edit_nonce + email + téléphone.
+        $edit_ref    = sanitize_key( $_POST['etb_edit_ref'] ?? '' );
+        $edit_nonce  = sanitize_key( $_POST['etb_edit_nonce'] ?? '' );
+        $is_editing  = false;
+        $edit_booking_id = 0;
+
+        if ( ! empty( $edit_ref ) && ! empty( $edit_nonce ) ) {
+            $pay_data = get_transient( 'etb_pay_' . $edit_ref );
+
+            if ( is_array( $pay_data ) 
+                 && ! empty( $pay_data['edit_nonce'] ) 
+                 && hash_equals( $pay_data['edit_nonce'], $edit_nonce ) ) {
+
+                $candidate_id   = absint( $pay_data['booking_id'] );
+                $stored_email   = $pay_data['client_email'] ?? '';
+                $stored_phone   = $pay_data['client_phone'] ?? '';
+                $form_email     = sanitize_email( $_POST['etb_email'] ?? '' );
+                $form_phone     = sanitize_text_field( $_POST['etb_phone'] ?? '' );
+
+                // Normalisation du téléphone : intl-tel-input peut renvoyer un format
+                // légèrement différent (indicatif, espaces, 0 initial). On compare les
+                // 9 derniers chiffres, ce qui reste unique en pratique et évite qu'un
+                // simple changement de format bloque la modification.
+                $norm_phone = function ( $p ) {
+                    $digits = preg_replace( '/\D+/', '', (string) $p );
+                    return strlen( $digits ) > 9 ? substr( $digits, -9 ) : $digits;
+                };
+
+                $email_ok = ( '' !== $form_email && '' !== $stored_email && 0 === strcasecmp( $form_email, $stored_email ) );
+                $phone_ok = ( '' !== $norm_phone( $form_phone ) && $norm_phone( $form_phone ) === $norm_phone( $stored_phone ) );
+
+                // Vérification double : email ET téléphone doivent correspondre au booking
+                if ( $candidate_id > 0 
+                     && 'tour_booking' === get_post_type( $candidate_id ) 
+                     && 'pending' === get_post_status( $candidate_id )
+                     && $email_ok
+                     && $phone_ok ) {
+                    $edit_booking_id = $candidate_id;
+                    $is_editing      = true;
+                }
+            }
+        }
 
         $flight_number   = sanitize_text_field( $_POST['etb_flight_number'] ?? '' );
         $pickup_sign     = sanitize_text_field( $_POST['etb_pickup_sign'] ?? '' );
@@ -635,14 +678,25 @@ class ETB_Ajax {
             ? sprintf( 'Commande Multi-Trajets (%d) #%s - %s', count( $order_trips ), $full_name, $date )
             : sprintf( 'Réservation #%s - %s', $full_name, $date );
 
-        $booking_id = wp_insert_post( array(
-            'post_title'  => $post_title,
-            'post_type'   => 'tour_booking',
-            'post_status' => 'pending',
-        ) );
+        if ( $is_editing ) {
+            // Modification d'une réservation existante : on met à jour ce même booking,
+            // aucune nouvelle réservation n'est créée (pas de doublon).
+            $booking_id = $edit_booking_id;
+            wp_update_post( array(
+                'ID'          => $booking_id,
+                'post_title'  => $post_title,
+                'post_status' => 'pending',
+            ) );
+        } else {
+            $booking_id = wp_insert_post( array(
+                'post_title'  => $post_title,
+                'post_type'   => 'tour_booking',
+                'post_status' => 'pending',
+            ) );
 
-        if ( is_wp_error( $booking_id ) || ! $booking_id ) {
-            wp_send_json_error( array( 'message' => 'Could not save reservation in database.' ) );
+            if ( is_wp_error( $booking_id ) || ! $booking_id ) {
+                wp_send_json_error( array( 'message' => 'Could not save reservation in database.' ) );
+            }
         }
 
         update_post_meta( $booking_id, '_etb_is_multi_trip', $is_multi_trip_order ? '1' : '0' );
@@ -734,21 +788,38 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Server entropy unavailable. Please retry.' ) );
             return;
         }
+
+        $gen_settings = get_option( 'etb_general_settings', array() );
+        $checkout_base_url = ! empty( $gen_settings['checkout_page_url'] ) ? esc_url( $gen_settings['checkout_page_url'] ) : home_url( '/checkout/' );
+
+        // Jeton de modification à usage unique (nonce), non prévisible, lié à cette réservation
+        $edit_nonce = wp_create_nonce( 'etb_edit_booking' );
+
+        $checkout_url = ! empty( $quote_ref )
+            ? add_query_arg( array(
+                'ref'       => $quote_ref,
+                'edit_ref'  => $pay_token,
+                'edit_nonce'=> $edit_nonce,
+            ), $checkout_base_url )
+            : $checkout_base_url;
+
         $pay_transient_data = array(
-            'booking_id'   => $booking_id,
-            'client_name'  => $full_name,
-            'client_email' => $email,
-            'client_phone' => $phone,
-            'pickup'       => $pickup,
-            'dropoff'      => ( 'hourly' === $mode ) ? sprintf( 'By the hour (%sh)', $duration ) : $dropoff,
-            'date'         => $date,
-            'time'         => $time,
-            'amount'       => $is_quote_ride ? 0.0 : floatval( $grand_total_with_tip ),
+            'booking_id'      => $booking_id,
+            'client_name'     => $full_name,
+            'client_email'    => $email,
+            'client_phone'    => $phone,
+            'pickup'          => $pickup,
+            'dropoff'         => ( 'hourly' === $mode ) ? sprintf( 'By the hour (%sh)', $duration ) : $dropoff,
+            'date'            => $date,
+            'time'            => $time,
+            'amount'          => $is_quote_ride ? 0.0 : floatval( $grand_total_with_tip ),
+            // Jeton de modification et données de vérification (email + téléphone)
+            'edit_nonce'      => $edit_nonce,
+            'checkout_url'    => $checkout_url,
         );
         set_transient( 'etb_pay_' . $pay_token, $pay_transient_data, 14 * DAY_IN_SECONDS );
         update_post_meta( $booking_id, '_etb_pay_token', $pay_token );
 
-        $gen_settings     = get_option( 'etb_general_settings', array() );
         $payment_base_url = ! empty( $gen_settings['payment_page_url'] ) ? esc_url_raw( $gen_settings['payment_page_url'] ) : home_url( '/payment/' );
         $payment_link_url = add_query_arg( 'ref', $pay_token, $payment_base_url );
 
@@ -1680,6 +1751,12 @@ class ETB_Ajax {
                     'duration'     => $t_duration,
                     'date'         => $t_date,
                     'time'         => $t_time,
+                    // Coordonnées GPS conservées pour pouvoir restaurer le devis
+                    // sur la page de transfert (recalcul des prix sans re-géocodage).
+                    'pickup_lat'   => sanitize_text_field( $t['pickup_lat'] ?? '' ),
+                    'pickup_lng'   => sanitize_text_field( $t['pickup_lng'] ?? '' ),
+                    'dropoff_lat'  => sanitize_text_field( $t['dropoff_lat'] ?? '' ),
+                    'dropoff_lng'  => sanitize_text_field( $t['dropoff_lng'] ?? '' ),
                     'vehicle_id'   => $t_vehicle_id,
                     'vehicle_name' => $v_title,
                     'vehicle_img'  => $v_img,
@@ -1751,6 +1828,10 @@ class ETB_Ajax {
                 'duration'     => $duration,
                 'date'         => $date,
                 'time'         => $time,
+                'pickup_lat'   => sanitize_text_field( wp_unslash( $_POST['pickup_lat'] ?? '' ) ),
+                'pickup_lng'   => sanitize_text_field( wp_unslash( $_POST['pickup_lng'] ?? '' ) ),
+                'dropoff_lat'  => sanitize_text_field( wp_unslash( $_POST['dropoff_lat'] ?? '' ) ),
+                'dropoff_lng'  => sanitize_text_field( wp_unslash( $_POST['dropoff_lng'] ?? '' ) ),
                 'vehicle_id'   => $vehicle_id,
                 'vehicle_name' => $vehicle_name,
                 'vehicle_img'  => $vehicle_img,
@@ -1794,6 +1875,10 @@ class ETB_Ajax {
             'duration'      => $primary_trip['duration'],
             'date'          => $primary_trip['date'],
             'time'          => $primary_trip['time'],
+            'pickup_lat'    => $primary_trip['pickup_lat'] ?? '',
+            'pickup_lng'    => $primary_trip['pickup_lng'] ?? '',
+            'dropoff_lat'   => $primary_trip['dropoff_lat'] ?? '',
+            'dropoff_lng'   => $primary_trip['dropoff_lng'] ?? '',
             'vehicle_id'    => $primary_trip['vehicle_id'],
             'vehicle_name'  => $primary_trip['vehicle_name'],
             'vehicle_img'   => $primary_trip['vehicle_img'],
@@ -1810,7 +1895,25 @@ class ETB_Ajax {
         // 6. Construction de l'URL de redirection propre
         $gen_settings = get_option( 'etb_general_settings', array() );
         $checkout_url = ! empty( $gen_settings['checkout_page_url'] ) ? esc_url( $gen_settings['checkout_page_url'] ) : home_url( '/checkout/' );
-        $redirect_url = add_query_arg( 'ref', $token, $checkout_url );
+        $redirect_args = array( 'ref' => $token );
+
+        // Contexte d'édition : si le client modifie une réservation existante, on transporte
+        // edit_ref + edit_nonce jusqu'au checkout pour que la soumission finale mette à jour
+        // la réservation au lieu d'en créer une nouvelle (pas de doublon).
+        $req_edit_ref   = ! empty( $_POST['edit_ref'] ) ? sanitize_key( wp_unslash( $_POST['edit_ref'] ) ) : '';
+        $req_edit_nonce = ! empty( $_POST['edit_nonce'] ) ? sanitize_key( wp_unslash( $_POST['edit_nonce'] ) ) : '';
+
+        if ( ! empty( $req_edit_ref ) && ! empty( $req_edit_nonce ) ) {
+            $edit_pay_data = get_transient( 'etb_pay_' . $req_edit_ref );
+            if ( is_array( $edit_pay_data )
+                 && ! empty( $edit_pay_data['edit_nonce'] )
+                 && hash_equals( $edit_pay_data['edit_nonce'], $req_edit_nonce ) ) {
+                $redirect_args['edit_ref']   = $req_edit_ref;
+                $redirect_args['edit_nonce'] = $req_edit_nonce;
+            }
+        }
+
+        $redirect_url = add_query_arg( $redirect_args, $checkout_url );
 
         wp_send_json_success( array(
             'ref'          => $token,

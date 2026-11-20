@@ -157,6 +157,53 @@ if ( ! empty( $cancel_vehicle_ids ) ) {
     }
     $free_cancel_hours = min( $cancel_vals );
 }
+
+// Détection d'édition d'une réservation existante (retour depuis le paiement).
+// Identification sécurisée : edit_ref (pay_token) + edit_nonce + email + téléphone.
+// Aucune réservation n'est recréée : le formulaire est pré-rempli et la soumission
+// mettra à jour ce même booking (pas de doublon, pas de resoumission).
+$etb_edit_ref     = ! empty( $_GET['edit_ref'] ) ? sanitize_key( $_GET['edit_ref'] ) : '';
+$etb_edit_nonce   = ! empty( $_GET['edit_nonce'] ) ? sanitize_key( $_GET['edit_nonce'] ) : '';
+$etb_edit_booking_id = 0;
+$etb_is_editing   = false;
+
+if ( ! empty( $etb_edit_ref ) && ! empty( $etb_edit_nonce ) ) {
+    $pay_data = get_transient( 'etb_pay_' . $etb_edit_ref );
+
+    if ( is_array( $pay_data ) 
+         && ! empty( $pay_data['edit_nonce'] ) 
+         && hash_equals( $pay_data['edit_nonce'], $etb_edit_nonce ) ) {
+
+        $candidate_id = absint( $pay_data['booking_id'] );
+        $stored_email = $pay_data['client_email'] ?? '';
+        $stored_phone = $pay_data['client_phone'] ?? '';
+
+        if ( $candidate_id > 0 
+             && 'tour_booking' === get_post_type( $candidate_id ) 
+             && 'pending' === get_post_status( $candidate_id ) ) {
+            $etb_edit_booking_id = $candidate_id;
+            $etb_is_editing      = true;
+        }
+    }
+}
+
+$etb_fill = array();
+if ( $etb_is_editing ) {
+    $customer_full = get_post_meta( $etb_edit_booking_id, '_etb_customer_name', true );
+    $name_parts    = explode( ' ', $customer_full, 2 );
+    $etb_fill['first_name'] = $name_parts[0] ?? '';
+    $etb_fill['last_name']  = $name_parts[1] ?? '';
+    $etb_fill['email']      = get_post_meta( $etb_edit_booking_id, '_etb_customer_email', true );
+    $etb_fill['phone']      = get_post_meta( $etb_edit_booking_id, '_etb_customer_phone', true );
+    $etb_fill['flight']     = get_post_meta( $etb_edit_booking_id, '_etb_flight_number', true );
+    $etb_fill['sign']       = get_post_meta( $etb_edit_booking_id, '_etb_waiting_board_text', true );
+    $etb_fill['notes']      = get_post_meta( $etb_edit_booking_id, '_etb_note', true );
+    $etb_fill['pax']        = get_post_meta( $etb_edit_booking_id, '_etb_adults', true );
+    $etb_fill['bag']        = get_post_meta( $etb_edit_booking_id, '_etb_checked_luggage', true );
+    $etb_fill['cabin']      = get_post_meta( $etb_edit_booking_id, '_etb_cabin_bags', true );
+    $etb_fill['baby']       = get_post_meta( $etb_edit_booking_id, '_etb_baby_seat_count', true );
+    $etb_fill['booster']    = get_post_meta( $etb_edit_booking_id, '_etb_booster_seat_count', true );
+}
 ?>
 
 <div class="etb-checkout-wrapper" id="etb-checkout-app">
@@ -164,9 +211,38 @@ if ( ! empty( $cancel_vehicle_ids ) ) {
     <!-- En-tête de retour & Switcher Thème -->
     <div class="etb-checkout-top-nav" style="display: flex; justify-content: space-between; align-items: flex-start;">
         <div>
-            <a href="javascript:history.back();" class="etb-checkout-back-link">
+            <?php
+            // IMPORTANT : esc_url() supprime les URL "javascript:" (href vide => rechargement
+            // du checkout et perte des champs). On utilise donc toujours une URL réelle.
+            $etb_transfer_url = class_exists( 'Elite_Transfer_Booking' )
+                ? Elite_Transfer_Booking::get_transfer_page_url()
+                : home_url( '/' );
+
+            // En mode édition, on transmet le jeton de devis (?ref=...) pour que la page
+            // de transfert pré-remplisse pickup, dropoff, date, heure, durée et véhicule.
+            // On transmet aussi le contexte d'édition (edit_ref + edit_nonce) pour que la
+            // nouvelle soumission mette à jour la réservation existante au lieu d'en créer une.
+            $etb_back_url = $etb_transfer_url;
+            if ( $etb_is_editing ) {
+                $etb_back_url = add_query_arg(
+                    array(
+                        'ref'        => $ref_token,
+                        'edit_ref'   => $etb_edit_ref,
+                        'edit_nonce' => $etb_edit_nonce,
+                    ),
+                    $etb_transfer_url
+                );
+            }
+
+            $etb_back_label = ( $etb_is_editing ) ? ETB_I18n::t( 'Back to Vehicle Selection' ) : ETB_I18n::t( 'Edit Ride Details' );
+
+            // Hors mode édition : on garde le retour arrière quand c'est possible,
+            // avec une URL de secours valide si l'historique est vide.
+            $etb_back_onclick = $etb_is_editing ? '' : 'if (window.history.length > 1) { window.history.back(); return false; }';
+            ?>
+            <a href="<?php echo esc_url( $etb_back_url ); ?>" class="etb-checkout-back-link" aria-label="<?php echo esc_attr( $etb_back_label ); ?>"<?php echo $etb_back_onclick ? ' onclick="' . esc_attr( $etb_back_onclick ) . '"' : ''; ?>>
                 <span class="dashicons dashicons-arrow-left-alt2"></span>
-                <span><?php echo esc_html( ETB_I18n::t( 'Edit Ride Details' ) ); ?></span>
+                <span><?php echo esc_html( $etb_back_label ); ?></span>
             </a>
             <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( 'Finalize Your VIP Reservation' ) ); ?></h1>
         </div>
@@ -209,6 +285,10 @@ if ( ! empty( $cancel_vehicle_ids ) ) {
         <input type="hidden" name="etb_is_urgent" id="etb-chk-is-urgent" value="<?php echo $is_urgent_booking ? '1' : '0'; ?>">
         <input type="hidden" name="etb_is_upon_request" id="etb-chk-is-upon-request" value="<?php echo $is_upon_request ? '1' : '0'; ?>">
         <input type="hidden" name="etb_is_multi_trip" id="etb-chk-is-multi-trip" value="<?php echo $is_multi_trip ? '1' : '0'; ?>">
+        <?php if ( $etb_is_editing ) : ?>
+        <input type="hidden" name="etb_edit_ref" id="etb-chk-edit-ref" value="<?php echo esc_attr( $etb_edit_ref ); ?>">
+        <input type="hidden" name="etb_edit_nonce" id="etb-chk-edit-nonce" value="<?php echo esc_attr( $etb_edit_nonce ); ?>">
+        <?php endif; ?>
         <!-- ============================================================== -->
         <!-- LE CONTENEUR 2 COLONNES (CSS GRID)                             -->
         <!-- ============================================================== -->
@@ -914,5 +994,53 @@ if ( ! empty( $cancel_vehicle_ids ) ) {
 
         </div> <!-- FIN .etb-checkout-layout (FIN DU GRID 2 COLONNES) -->
     </form>
+
+    <?php if ( $etb_is_editing ) : ?>
+    <script>
+    (function(){
+        var fill = <?php echo json_encode( $etb_fill ); ?>;
+        var map = {
+            'first_name': 'etb-passenger-first-name',
+            'last_name':  'etb-passenger-last-name',
+            'email':      'etb-passenger-email',
+            'phone':      'etb-passenger-phone',
+            'flight':     'etb-flight-number',
+            'sign':       'etb-pickup-sign',
+            'notes':      'etb-chauffeur-notes',
+            'pax':        'etb-chk-pax-input',
+            'bag':        'etb-chk-bag-input',
+            'cabin':      'etb-chk-cabin-bag-input',
+            'baby':       'etb-chk-baby-seats',
+            'booster':    'etb-chk-booster-seats'
+        };
+        for ( var key in map ) {
+            if ( ! Object.prototype.hasOwnProperty.call( fill, key ) ) continue;
+            var el = document.getElementById( map[key] );
+            if ( el ) el.value = fill[key] != null ? fill[key] : '';
+        }
+
+        // intl-tel-input (initialisé en pied de page) attend un numéro national
+        // quand separateDialCode est actif : on retire l'indicatif affiché.
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var phone = document.getElementById('etb-passenger-phone');
+                if ( ! phone ) return;
+                var val = ( phone.value || '' ).trim();
+                if ( val.charAt(0) !== '+' ) return;
+
+                var wrap = phone.closest('.iti');
+                var dial = wrap ? wrap.querySelector('.iti__selected-dial-code') : null;
+                if ( ! dial ) return;
+
+                var code = dial.textContent.trim();
+                if ( code && val.indexOf( code ) === 0 ) {
+                    phone.value = val.substring( code.length ).trim();
+                    phone.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }, 700);
+        });
+    })();
+    </script>
+    <?php endif; ?>
 
 </div>

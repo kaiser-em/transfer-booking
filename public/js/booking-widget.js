@@ -2697,6 +2697,12 @@
                 const formData = new FormData();
                 formData.append('action', 'etb_create_quote');
                 formData.append('nonce', etbAjax.nonce);
+                // Contexte d'édition : permet de conserver la réservation à modifier
+                // quand le client revient du checkout vers la sélection du véhicule.
+                if (etbAjax.edit_ref && etbAjax.edit_nonce) {
+                    formData.append('edit_ref', etbAjax.edit_ref);
+                    formData.append('edit_nonce', etbAjax.edit_nonce);
+                }
 
                 // Envoi de l'ensemble des trajets du panier en JSON
                 formData.append('trips', JSON.stringify(cartTrips));
