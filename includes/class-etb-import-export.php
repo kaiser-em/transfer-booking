@@ -424,7 +424,7 @@ class ETB_Import_Export {
     }
 
     private function redirect_with_notice( $redirect, $type, $message ) {
-        set_transient( 'etb_import_notice_' . get_current_user_id(), array(
+        set_transient( ETB_TRANSIENT_PREFIX . 'import_notice_' . get_current_user_id(), array(
             'type'    => $type,
             'message' => $message,
         ), 60 );
@@ -444,9 +444,9 @@ class ETB_Import_Export {
             $counts[ $post_type ] = (int) ( $found->publish ?? 0 ) + (int) ( $found->draft ?? 0 );
         }
 
-        $notice = get_transient( 'etb_import_notice_' . get_current_user_id() );
+        $notice = get_transient( ETB_TRANSIENT_PREFIX . 'import_notice_' . get_current_user_id() );
         if ( $notice ) {
-            delete_transient( 'etb_import_notice_' . get_current_user_id() );
+            delete_transient( ETB_TRANSIENT_PREFIX . 'import_notice_' . get_current_user_id() );
         }
 
         $labels = array(

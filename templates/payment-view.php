@@ -1,17 +1,16 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$gen_settings    = get_option( 'etb_general_settings', array() );
-$currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
-
-// Lecture dynamique des paramètres d'entreprise (Zéro Hardcode)
-$legal_name   = ! empty( $gen_settings['company_legal_name'] ) ? sanitize_text_field( $gen_settings['company_legal_name'] ) : get_bloginfo( 'name' );
-$sub_brand    = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : '';
-$addr_line1   = ! empty( $gen_settings['company_address_line1'] ) ? sanitize_text_field( $gen_settings['company_address_line1'] ) : '';
-$addr_line2   = ! empty( $gen_settings['company_address_line2'] ) ? sanitize_text_field( $gen_settings['company_address_line2'] ) : '';
-$uploaded_logo= ! empty( $gen_settings['company_logo_url'] ) ? esc_url( $gen_settings['company_logo_url'] ) : '';
-$terms_url    = ! empty( $gen_settings['terms_url'] ) ? esc_url( $gen_settings['terms_url'] ) : '';
-$company_name = get_bloginfo( 'name' );
+// 1. Récupération des infos entreprise partagées
+$company = etb_get_company_info();
+$currency_symbol = $company['currency_symbol'];
+$legal_name   = $company['legal_name'];
+$sub_brand    = $company['subtitle'];
+$addr_line1   = $company['address_line1'];
+$addr_line2   = $company['address_line2'];
+$uploaded_logo= $company['logo_url'];
+$terms_url    = $company['terms_url'];
+$company_name = $company['site_name'];
 
 // 1. Détection du dossier via Quote/Payment Token ou paramètres signés
 $ref_token  = ! empty( $_GET['ref'] ) ? sanitize_key( $_GET['ref'] ) : '';

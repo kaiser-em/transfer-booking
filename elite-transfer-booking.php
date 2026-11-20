@@ -3,7 +3,7 @@
  * Plugin Name: Elite Transfer Booking
  * Plugin URI: 
  * Description: Transferts privés : widget de réservation, checkout et paiement (Stripe / dispatch).
- * Version:     1.1.2
+ * Version:     1.1.4
  * Author:      Reich C
  * Text Domain: elite-transfer-booking
  */
@@ -21,6 +21,7 @@ if ( defined( 'ETB_VERSION' ) ) {
 define( 'ETB_VERSION', '1.1.4' );
 define( 'ETB_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ETB_URL', plugin_dir_url( __FILE__ ) );
+define( 'ETB_TRANSIENT_PREFIX', 'etb_v1_' );
 
 class Elite_Transfer_Booking {
 
@@ -167,7 +168,8 @@ class Elite_Transfer_Booking {
         $stripe_pk      = ! empty( $gen_settings['stripe_publishable_key'] ) ? trim( $gen_settings['stripe_publishable_key'] ) : '';
 
         if ( $stripe_enabled && ! empty( $stripe_pk ) ) {
-            wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
+            // Pinned version to avoid breaking changes (update when testing new Stripe features)
+            wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/20241010.0/', array(), '20241010.0', true );
             $script_deps[] = 'stripe-js';
         }
 
@@ -227,6 +229,7 @@ class Elite_Transfer_Booking {
         require_once ETB_PATH . 'includes/class-etb-shortcode.php';
         require_once ETB_PATH . 'includes/class-etb-i18n.php';
         require_once ETB_PATH . 'includes/class-etb-import-export.php';
+        require_once ETB_PATH . 'includes/class-etb-template-helpers.php';
     }
 
     private function init_hooks() {

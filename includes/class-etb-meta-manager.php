@@ -938,11 +938,20 @@ class ETB_Meta_Manager {
      * Affiche la vue imprimable de la facture
      */
     public function handle_print_invoice() {
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        $booking_id = absint( $_GET['booking_id'] ?? 0 );
+
+        // Vérification que la réservation existe et est du bon type
+        if ( ! $booking_id || 'tour_booking' !== get_post_type( $booking_id ) ) {
+            wp_die( 'Réservation introuvable.' );
+        }
+
+        // Vérification nonce (spécifique à cette réservation)
+        check_admin_referer( 'etb_print_invoice_' . $booking_id );
+
+        // Capability check précis : lecture de cette réservation privée
+        if ( ! current_user_can( 'read_tour_booking', $booking_id ) ) {
             wp_die( 'Accès refusé.' );
         }
-        $booking_id = absint( $_GET['booking_id'] ?? 0 );
-        check_admin_referer( 'etb_print_invoice_' . $booking_id );
 
         $invoice_file = ETB_PATH . 'templates/invoice-print.php';
         if ( file_exists( $invoice_file ) ) {

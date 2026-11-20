@@ -36,13 +36,38 @@ class ETB_Kymark {
     const CACHE_TTL = 6 * HOUR_IN_SECONDS;
 
     /** Cache des règles de majoration (surge) et de leurs liens pricing groups. */
-    const SURGE_CACHE_KEY = 'etb_kymark_surge_cache';
+    const SURGE_CACHE_KEY = 'etb_v1_kymark_surge_cache';
+
+    /** Clés de cache transient (préfixées pour éviter les collisions). */
+    const CACHE_CLIENTS  = 'etb_v1_kymark_clients_cache';
+    const CACHE_CLASSES  = 'etb_v1_kymark_classes_cache';
+    const CACHE_TYPES    = 'etb_v1_kymark_types_cache';
+    const CACHE_STATUSES = 'etb_v1_kymark_statuses_cache';
+    const CACHE_ZONES    = 'etb_v1_kymark_zones_cache';
+    const CACHE_ROUTES   = 'etb_v1_kymark_routes_cache';
+    const CACHE_VEHICLES = 'etb_v1_kymark_vehicles_cache';
 
     /**
      * Mode simulation : si true, aucune requête HTTP n'est envoyée à Kymark.
      * À passer à false une fois les vrais endpoints validés.
+     * Peut être surchargé via le filtre 'etb_kymark_simulate' ou la constante d'env ETB_KYMARK_SIMULATE.
      */
     const SIMULATE = false;
+
+    /**
+     * Retourne si le mode simulation est actif.
+     * Priorité : 1) Filtre 'etb_kymark_simulate' 2) Constante d'env ETB_KYMARK_SIMULATE 3) Constante de classe SIMULATE
+     */
+    protected static function is_simulate() {
+        $filter_val = apply_filters( 'etb_kymark_simulate', null );
+        if ( null !== $filter_val ) {
+            return (bool) $filter_val;
+        }
+        if ( defined( 'ETB_KYMARK_SIMULATE' ) ) {
+            return (bool) ETB_KYMARK_SIMULATE;
+        }
+        return self::SIMULATE;
+    }
 
     /**
      * Branche le module Kymark sur le socle ETB (Hooks WordPress)
@@ -64,10 +89,10 @@ class ETB_Kymark {
             $new_input['kymark_simulate']           = ! empty( $raw_input['kymark_simulate'] ) ? '1' : '0';
 
             // Purge automatique des caches
-            delete_transient( 'etb_kymark_clients_cache' );
-            delete_transient( 'etb_kymark_classes_cache' );
-            delete_transient( 'etb_kymark_types_cache' );
-            delete_transient( 'etb_kymark_statuses_cache' );
+            delete_transient( self::CACHE_CLIENTS );
+            delete_transient( self::CACHE_CLASSES );
+            delete_transient( self::CACHE_TYPES );
+            delete_transient( self::CACHE_STATUSES );
 
             // Purge du cache pricing (zones / routes / véhicules)
             self::refresh_pricing_cache();
@@ -183,7 +208,7 @@ class ETB_Kymark {
         }
 
         $api_token = $settings['kymark_api_token'] ?? '';
-        $simulate  = ( ! empty( $settings['kymark_simulate'] ) && '1' === $settings['kymark_simulate'] ) || self::SIMULATE;
+        $simulate  = ( ! empty( $settings['kymark_simulate'] ) && '1' === $settings['kymark_simulate'] ) || self::is_simulate();
         $currency_symbol = ! empty( $settings['currency'] ) ? sanitize_text_field( $settings['currency'] ) : '€';
 
         if ( empty( $api_token ) && ! $simulate ) {
@@ -522,7 +547,7 @@ class ETB_Kymark {
         }
 
         $settings = get_option( 'etb_general_settings', array() );
-        $simulate = ( ! empty( $settings['kymark_simulate'] ) && '1' === $settings['kymark_simulate'] ) || self::SIMULATE;
+        $simulate = ( ! empty( $settings['kymark_simulate'] ) && '1' === $settings['kymark_simulate'] ) || self::is_simulate();
 
         // Devise explicite pour les trip_payments Kymark : sans ce champ, Kymark
         // applique son défaut base (USD), alors que le site facture en EUR.
@@ -655,7 +680,7 @@ class ETB_Kymark {
         $token      = $settings['kymark_api_token'] ?? '';
         $fallback_id = ! empty( $settings['kymark_client_id'] ) ? trim( $settings['kymark_client_id'] ) : '';
 
-        if ( empty( $token ) && ! self::SIMULATE ) {
+        if ( empty( $token ) && ! self::is_simulate() ) {
             return $fallback_id;
         }
 
@@ -734,7 +759,7 @@ class ETB_Kymark {
 
         $settings = get_option( 'etb_general_settings', array() );
         $token    = $settings['kymark_api_token'] ?? '';
-        if ( empty( $token ) && ! self::SIMULATE ) {
+        if ( empty( $token ) && ! self::is_simulate() ) {
             return $result;
         }
 
@@ -749,45 +774,45 @@ class ETB_Kymark {
      */
     public static function get_clients( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_kymark_clients_cache' );
+            $cached = get_transient( self::CACHE_CLIENTS );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
         }
-        set_transient( 'etb_kymark_clients_cache', array(), HOUR_IN_SECONDS );
+        set_transient( self::CACHE_CLIENTS, array(), HOUR_IN_SECONDS );
         return array();
     }
 
     public static function get_vehicle_classes( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_kymark_classes_cache' );
+            $cached = get_transient( self::CACHE_CLASSES );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
         }
-        set_transient( 'etb_kymark_classes_cache', array(), HOUR_IN_SECONDS );
+        set_transient( self::CACHE_CLASSES, array(), HOUR_IN_SECONDS );
         return array();
     }
 
     public static function get_booking_types( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_kymark_types_cache' );
+            $cached = get_transient( self::CACHE_TYPES );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
         }
-        set_transient( 'etb_kymark_types_cache', array(), HOUR_IN_SECONDS );
+        set_transient( self::CACHE_TYPES, array(), HOUR_IN_SECONDS );
         return array();
     }
 
     public static function get_booking_statuses( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_kymark_statuses_cache' );
+            $cached = get_transient( self::CACHE_STATUSES );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
         }
-        set_transient( 'etb_kymark_statuses_cache', array(), HOUR_IN_SECONDS );
+        set_transient( self::CACHE_STATUSES, array(), HOUR_IN_SECONDS );
         return array();
     }
 
@@ -883,24 +908,24 @@ class ETB_Kymark {
 
     /** Zones tarifaires Kymark (polygones lat/lng) — cache 6 h */
     public static function get_zones( $force_refresh = false ) {
-        return self::fetch_list_cached( 'etb_kymark_zones_cache', 'pricing_zones', $force_refresh );
+        return self::fetch_list_cached( self::CACHE_ZONES, 'pricing_zones', $force_refresh );
     }
 
     /** Routes tarifaires A→B par pricing group — cache 6 h */
     public static function get_routes( $force_refresh = false ) {
-        return self::fetch_list_cached( 'etb_kymark_routes_cache', 'zone_pricing_routes', $force_refresh );
+        return self::fetch_list_cached( self::CACHE_ROUTES, 'zone_pricing_routes', $force_refresh );
     }
 
     /** Véhicules Kymark (liés à un pricing group) — cache 6 h */
     public static function get_vehicles( $force_refresh = false ) {
-        return self::fetch_list_cached( 'etb_kymark_vehicles_cache', 'vehicles', $force_refresh );
+        return self::fetch_list_cached( self::CACHE_VEHICLES, 'vehicles', $force_refresh );
     }
 
     /** Purge manuelle du cache pricing (bouton dans les réglages) */
     public static function refresh_pricing_cache() {
-        delete_transient( 'etb_kymark_zones_cache' );
-        delete_transient( 'etb_kymark_routes_cache' );
-        delete_transient( 'etb_kymark_vehicles_cache' );
+        delete_transient( self::CACHE_ZONES );
+        delete_transient( self::CACHE_ROUTES );
+        delete_transient( self::CACHE_VEHICLES );
         delete_transient( self::SURGE_CACHE_KEY );
     }
 

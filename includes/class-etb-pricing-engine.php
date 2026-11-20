@@ -32,9 +32,11 @@ class ETB_Pricing_Engine {
             return $cached;
         }
 
-        // 3. Requête SQL ciblée : pré-filtre LIKE sur l'ID d'option (aucune limite arbitraire)
+        // 3. Requête SQL ciblée : pré-filtre LIKE sur la clé sérialisée exacte.
+        // Format sérialisé PHP : s:length:"key"; — on cherche "s:*:option_id"; pour éviter
+        // les faux positifs (ex: option_id="1" qui match "10", "11"...).
         global $wpdb;
-        $like = '%' . $wpdb->esc_like( $option_id ) . '%';
+        $like = '%s:%' . $wpdb->esc_like( '"' . $option_id . '"' ) . ';%';
         $meta_rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s",
             '_circuit_options_data',

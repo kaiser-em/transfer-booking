@@ -13,11 +13,11 @@ if ( ! $booking_id || get_post_type( $booking_id ) !== 'tour_booking' ) {
     wp_die( 'Réservation introuvable.' );
 }
 
-// 2. Récupération des données de l'entreprise
-$company_name = get_bloginfo( 'name' );
+// 2. Récupération des données de l'entreprise (via helper partagé)
+$company = etb_get_company_info();
+$company_name = $company['site_name'];
 $admin_email  = get_option( 'admin_email' );
-$gen_settings = get_option( 'etb_general_settings', array() );
-$currency     = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
+$currency     = $company['currency_symbol'];
 
 // 3. Récupération des données de la réservation
 $customer_name  = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client';

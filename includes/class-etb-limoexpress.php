@@ -9,6 +9,14 @@ class ETB_LimoExpress {
     const API_ENDPOINT = 'https://api.limoexpress.me/api/integration/booking-with-fees/';
 
     /**
+     * Clés de cache transient (préfixées pour éviter les collisions).
+     */
+    const CACHE_CLIENTS = 'etb_v1_limo_clients_cache';
+    const CACHE_CLASSES = 'etb_v1_limo_classes_cache';
+    const CACHE_TYPES   = 'etb_v1_limo_types_cache';
+    const CACHE_STATUSES= 'etb_v1_limo_statuses_cache';
+
+    /**
      * Branche le module LimoExpress sur le socle ETB (Hooks WordPress)
      */
     public static function init_hooks() {
@@ -28,10 +36,10 @@ class ETB_LimoExpress {
             $new_input['limo_booking_status_id']  = ! empty( $raw_input['limo_booking_status_id'] ) ? sanitize_text_field( trim( $raw_input['limo_booking_status_id'] ) ) : '';
 
             // Purge automatique des caches
-            delete_transient( 'etb_limo_clients_cache' );
-            delete_transient( 'etb_limo_classes_cache' );
-            delete_transient( 'etb_limo_types_cache' );
-            delete_transient( 'etb_limo_statuses_cache' );
+            delete_transient( self::CACHE_CLIENTS );
+            delete_transient( self::CACHE_CLASSES );
+            delete_transient( self::CACHE_TYPES );
+            delete_transient( self::CACHE_STATUSES );
         } else {
             // ⚠️ Autre dispatcher actif (Kymark, none...) : les champs LimoExpress ne sont
             // pas rendus dans le formulaire et donc absents de $raw_input. Sans cette
@@ -670,7 +678,7 @@ class ETB_LimoExpress {
      */
     public static function get_clients( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_limo_clients_cache' );
+            $cached = get_transient( self::CACHE_CLIENTS );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
@@ -710,7 +718,7 @@ class ETB_LimoExpress {
             }
         }
 
-        set_transient( 'etb_limo_clients_cache', $clients, HOUR_IN_SECONDS );
+        set_transient( self::CACHE_CLIENTS, $clients, HOUR_IN_SECONDS );
         return $clients;
     }
 
@@ -719,7 +727,7 @@ class ETB_LimoExpress {
      */
     public static function get_vehicle_classes( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_limo_classes_cache' );
+            $cached = get_transient( self::CACHE_CLASSES );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
@@ -757,7 +765,7 @@ class ETB_LimoExpress {
             }
         }
 
-        set_transient( 'etb_limo_classes_cache', $classes, HOUR_IN_SECONDS );
+        set_transient( self::CACHE_CLASSES, $classes, HOUR_IN_SECONDS );
         return $classes;
     }
 
@@ -766,7 +774,7 @@ class ETB_LimoExpress {
      */
     public static function get_booking_types( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_limo_types_cache' );
+            $cached = get_transient( self::CACHE_TYPES );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
@@ -804,7 +812,7 @@ class ETB_LimoExpress {
             }
         }
 
-        set_transient( 'etb_limo_types_cache', $types, HOUR_IN_SECONDS );
+        set_transient( self::CACHE_TYPES, $types, HOUR_IN_SECONDS );
         return $types;
     }
 
@@ -813,7 +821,7 @@ class ETB_LimoExpress {
      */
     public static function get_booking_statuses( $force_refresh = false ) {
         if ( ! $force_refresh ) {
-            $cached = get_transient( 'etb_limo_statuses_cache' );
+            $cached = get_transient( self::CACHE_STATUSES );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
@@ -851,7 +859,7 @@ class ETB_LimoExpress {
             }
         }
 
-        set_transient( 'etb_limo_statuses_cache', $statuses, HOUR_IN_SECONDS );
+        set_transient( self::CACHE_STATUSES, $statuses, HOUR_IN_SECONDS );
         return $statuses;
     }
 
@@ -975,7 +983,7 @@ class ETB_LimoExpress {
 
         if ( $status_code >= 200 && $status_code < 300 && ! empty( $body['data']['id'] ) ) {
             $new_client_uuid = sanitize_text_field( $body['data']['id'] );
-            delete_transient( 'etb_limo_clients_cache' );
+            delete_transient( self::CACHE_CLIENTS );
             if ( $booking_id ) {
                 update_post_meta( $booking_id, '_etb_limo_client_id', $new_client_uuid );
             }

@@ -30,22 +30,129 @@ class ETB_Ajax {
         // Événement automatique de relance en arrière-plan (Panier abandonné +1h)
         add_action( 'etb_check_abandoned_payment', array( $this, 'handle_abandoned_payment_reminder' ), 10, 1 );
 
-        // Route pour les webhooks Stripe
+        // Route pour les webhooks Stripe (legacy admin-ajax - kept for backward compat)
         add_action( 'wp_ajax_etb_stripe_webhook', array( $this, 'handle_stripe_webhook' ) );
         add_action( 'wp_ajax_nopriv_etb_stripe_webhook', array( $this, 'handle_stripe_webhook' ) );
+
+        // Route REST dédiée pour les webhooks Stripe (recommandée)
+        add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
     }
-    
-    
+
+
+    /**
+     * Enregistre les endpoints REST API du plugin.
+     */
+    public function register_rest_routes() {
+        register_rest_route( 'etb/v1', '/stripe/webhook', array(
+            'methods'             => 'POST',
+            'callback'            => array( $this, 'handle_stripe_webhook_rest' ),
+            'permission_callback' => '__return_true', // Public endpoint, secured by Stripe signature verification
+            'args'                => array(),
+        ) );
+    }
+
+
+    /**
+     * Traite un webhook Stripe via l'API REST (endpoint recommandé).
+     * Partage la logique de traitement avec handle_stripe_webhook() via process_stripe_webhook().
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function handle_stripe_webhook_rest( $request ) {
+        $payload    = $request->get_body();
+        $sig_header = $request->get_header( 'stripe-signature' );
+        $secret     = ETB_Stripe::get_webhook_secret();
+
+        if ( empty( $secret ) ) {
+            ETB_Logger::error( 'Stripe webhook (REST) reçu mais secret de signature (whsec_) manquant', 'stripe' );
+            return new WP_REST_Response( array( 'message' => 'Configuration Stripe incomplète' ), 400 );
+        }
+
+        if ( ! ETB_Stripe::verify_webhook_signature( $payload, $sig_header, $secret ) ) {
+            ETB_Logger::error( 'Signature Stripe invalide ou expirée (REST)', 'stripe' );
+            return new WP_REST_Response( array( 'message' => 'Signature invalide' ), 403 );
+        }
+
+        $event = json_decode( $payload, true );
+        if ( ! is_array( $event ) || empty( $event['type'] ) ) {
+            return new WP_REST_Response( array( 'message' => 'Payload Stripe invalide' ), 400 );
+        }
+
+        $this->process_stripe_webhook_event( $event );
+
+        return new WP_REST_Response( array( 'received' => true ), 200 );
+    }
+
+
+    /**
+     * Traite un webhook Stripe via admin-ajax (legacy - maintenu pour compatibilité).
+     */
+    public function handle_stripe_webhook() {
+        $payload    = file_get_contents( 'php://input' );
+        $sig_header = $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '';
+        $secret     = ETB_Stripe::get_webhook_secret();
+
+        if ( empty( $secret ) ) {
+            ETB_Logger::error( 'Stripe webhook reçu mais secret de signature (whsec_) manquant', 'stripe' );
+            wp_send_json_error( array( 'message' => 'Configuration Stripe incomplète' ), 400 );
+        }
+
+        if ( ! ETB_Stripe::verify_webhook_signature( $payload, $sig_header, $secret ) ) {
+            ETB_Logger::error( 'Signature Stripe invalide ou expirée', 'stripe' );
+            wp_send_json_error( array( 'message' => 'Signature invalide' ), 403 );
+        }
+
+        $event = json_decode( $payload, true );
+        if ( ! is_array( $event ) || empty( $event['type'] ) ) {
+            wp_send_json_error( array( 'message' => 'Payload Stripe invalide' ), 400 );
+        }
+
+        $this->process_stripe_webhook_event( $event );
+
+        wp_send_json_success( array( 'received' => true ) );
+    }
+
+
+    /**
+     * Logique métier partagée pour le traitement des événements Stripe.
+     * Appelé par handle_stripe_webhook() (admin-ajax) et handle_stripe_webhook_rest() (REST).
+     *
+     * @param array $event Événement Stripe décodé
+     */
+    private function process_stripe_webhook_event( $event ) {
+        $object = $event['data']['object'] ?? array();
+
+        switch ( $event['type'] ) {
+            case 'payment_intent.succeeded':
+                $this->handle_payment_success( $object );
+                break;
+
+            case 'payment_intent.payment_failed':
+                $this->handle_payment_failure( $object );
+                break;
+
+            case 'charge.refunded':
+                $this->handle_refund( $object );
+                break;
+
+            case 'payment_intent.canceled':
+                $this->handle_payment_canceled( $object );
+                break;
+
+            default:
+                // Événement non géré : on log pour traçabilité mais on répond 200 à Stripe
+                ETB_Logger::info( 'Stripe webhook event non traité : ' . $event['type'], 'stripe' );
+                break;
+        }
+    }
+
 
     /**
      * Traitement AJAX du bouton "Transférer vers LimoExpress"
      */
     public function handle_resync_booking() {
-        // Validation de sécurité standardisée
-        if ( ! wp_verify_nonce( $_POST['nonce'] ?? '', 'etb_booking_nonce' ) ) {
-            wp_send_json_error( array( 'message' => 'Security token invalid.' ) );
-        }
-
+        // Validation de sécurité standardisée (check_ajax_referer inclut wp_verify_nonce + wp_die)
         $booking_id = absint( $_POST['booking_id'] ?? 0 );
         check_ajax_referer( 'etb_booking_nonce', 'nonce' );
 
@@ -155,54 +262,6 @@ class ETB_Ajax {
         } else {
             wp_send_json_error( array( 'message' => $dispatch_result['message'] ) );
         }
-    }
-
-    /**
-     * Gère les webhooks Stripe entrants (Paiements, Refunds, etc.)
-     * avec validation cryptographique de la signature
-     */
-    public function handle_stripe_webhook() {
-        $payload    = file_get_contents( 'php://input' );
-        $sig_header = $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '';
-        $secret     = ETB_Stripe::get_webhook_secret();
-
-        if ( empty( $secret ) ) {
-            ETB_Logger::error( 'Stripe webhook reçu mais secret de signature (whsec_) manquant', 'stripe' );
-            wp_send_json_error( array( 'message' => 'Configuration Stripe incomplète' ), 400 );
-        }
-
-        // Vérification HMAC locale (pas de SDK Stripe embarqué).
-        if ( ! ETB_Stripe::verify_webhook_signature( $payload, $sig_header, $secret ) ) {
-            ETB_Logger::error( 'Signature Stripe invalide ou expirée', 'stripe' );
-            wp_send_json_error( array( 'message' => 'Signature invalide' ), 403 );
-        }
-
-        $event = json_decode( $payload, true );
-        if ( ! is_array( $event ) || empty( $event['type'] ) ) {
-            wp_send_json_error( array( 'message' => 'Payload Stripe invalide' ), 400 );
-        }
-
-        $object = $event['data']['object'] ?? array();
-
-        switch ( $event['type'] ) {
-            case 'payment_intent.succeeded':
-                $this->handle_payment_success( $object );
-                break;
-
-            case 'payment_intent.payment_failed':
-                $this->handle_payment_failure( $object );
-                break;
-
-            case 'charge.refunded':
-                $this->handle_refund( $object );
-                break;
-
-            default:
-                ETB_Logger::info( sprintf( 'Événement Stripe non traité: %s', $event['type'] ), 'stripe' );
-                break;
-        }
-
-        wp_send_json_success( array( 'message' => 'Webhook traité' ) );
     }
 
     /**

@@ -1,14 +1,13 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-// 1. Récupération des options générales
-$gen_settings    = get_option( 'etb_general_settings', array() );
-$currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
-
-$company_legal_name = ! empty( $gen_settings['company_legal_name'] ) ? sanitize_text_field( $gen_settings['company_legal_name'] ) : get_bloginfo( 'name' );
-$company_subtitle   = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : '';
-$company_addr_1     = ! empty( $gen_settings['company_address_line1'] ) ? sanitize_text_field( $gen_settings['company_address_line1'] ) : '';
-$company_addr_2     = ! empty( $gen_settings['company_address_line2'] ) ? sanitize_text_field( $gen_settings['company_address_line2'] ) : '';
+// 1. Récupération des infos entreprise partagées
+$company = etb_get_company_info();
+$currency_symbol = $company['currency_symbol'];
+$company_legal_name = $company['legal_name'];
+$company_subtitle   = $company['subtitle'];
+$company_addr_1     = $company['address_line1'];
+$company_addr_2     = $company['address_line2'];
 
 // Jetons de sécurité anti-spam
 $sec_token = class_exists( 'ETB_Security' ) ? ETB_Security::generate_timestamp_token() : array( 'time' => time(), 'token' => '' );
