@@ -977,28 +977,45 @@ if ( $etb_is_editing ) {
                         <?php echo esc_html( ETB_I18n::t( 'Manual confirmation required. Response within one business hour, 8 AM-9 PM.' ) ); ?>
                     </div>
                     
-                    <!-- Option "Pay Later" (masquée si devis ou réservation urgente) -->
+                    <!-- Option "Pay Later" (masquée si devis ou réservation urgente) - LEGACY, kept for JS compatibility -->
                     <div id="etb-chk-pay-later-wrap" style="text-align: center; margin-bottom: 12px; <?php echo ( $is_urgent_booking || 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 ) ? 'display: none;' : ''; ?>">
                         <a href="#" id="etb-chk-pay-later-link" style="display: none; font-size: 13px; font-weight: 700; color: var(--etb-text-secondary, #94a3b8); text-decoration: underline; transition: color 0.2s ease;">
                             <?php echo esc_html( ETB_I18n::t( 'Or book now and Pay Later ➔' ) ); ?>
                         </a>
                     </div>
 
-                        <!-- Bouton d'action principal -->
-                    <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
-                        <span id="etb-chk-submit-text">
-                            <?php 
-                            if ($is_upon_request) {
-                                echo esc_html( ETB_I18n::t( 'Submit Premium Request' ) );
-                            } elseif ($is_urgent_booking) {
-                                echo esc_html( ETB_I18n::t( 'Request Urgent Booking' ) );
-                            } else {
-                                echo esc_html( ETB_I18n::t( 'Continue to Payment' ) );
-                            }
-                            ?>
-                        </span>
-                        <span class="dashicons dashicons-arrow-right-alt2"></span>
-                    </button>
+                    <!-- Boutons d'action principaux -->
+                    <div class="etb-chk-action-buttons" style="display: flex; flex-direction: column; gap: 10px;">
+                        <?php if ( ! $is_upon_request && ! $is_urgent_booking && ! ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 ) ) : ?>
+                            <!-- Réservation standard : DEUX boutons visibles -->
+                            <!-- 1. Submit Request (Quote flow) -->
+                            <button type="button" class="etb-chk-submit-btn etb-chk-submit-btn--secondary" id="etb-chk-submit-quote-btn">
+                                <span><?php echo esc_html( ETB_I18n::t( 'Submit Request' ) ); ?></span>
+                                <span class="dashicons dashicons-arrow-right-alt2"></span>
+                            </button>
+                            <!-- 2. Book & Pay (Direct payment flow) -->
+                            <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
+                                <span id="etb-chk-submit-text"><?php echo esc_html( ETB_I18n::t( 'Book & Pay' ) ); ?></span>
+                                <span class="dashicons dashicons-lock"></span>
+                            </button>
+                        <?php else : ?>
+                            <!-- Upon Request / Urgent / Custom Quote : UN seul bouton (existant) -->
+                            <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
+                                <span id="etb-chk-submit-text">
+                                    <?php 
+                                    if ($is_upon_request) {
+                                        echo esc_html( ETB_I18n::t( 'Submit Premium Request' ) );
+                                    } elseif ($is_urgent_booking) {
+                                        echo esc_html( ETB_I18n::t( 'Request Urgent Booking' ) );
+                                    } else {
+                                        echo esc_html( ETB_I18n::t( 'Submit Request' ) );
+                                    }
+                                    ?>
+                                </span>
+                                <span class="dashicons dashicons-arrow-right-alt2"></span>
+                            </button>
+                        <?php endif; ?>
+                    </div>
 
                     
 

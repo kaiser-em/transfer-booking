@@ -341,7 +341,8 @@ class ETB_Kymark {
         $is_urgent_booking = ! empty( $data['is_urgent_booking'] );
         $is_upon_request   = ! empty( $data['is_upon_request'] );
         $is_custom_quote   = ! empty( $data['is_custom_quote'] );
-        $is_standard       = ! $is_urgent_booking && ! $is_upon_request && ! $is_custom_quote;
+        $is_submit_request = ! empty( $data['is_submit_request'] );
+        $is_standard       = ! $is_urgent_booking && ! $is_upon_request && ! $is_custom_quote && ! $is_submit_request;
 
         // Extraction du siège bébé depuis les extra_fees pour l'inclure dans le prix du trip
         $child_seat_fee_trip = 0.0;
@@ -401,6 +402,8 @@ class ETB_Kymark {
         $type_label     = '';
         if ( $is_urgent_booking ) {
             $type_label = 'Urgent (Needs Confirmation)';
+        } elseif ( $is_submit_request ) {
+            $type_label = 'Request';
         } elseif ( $is_custom_quote ) {
             $type_label = 'Custom Quote';
         } elseif ( $is_upon_request ) {

@@ -280,7 +280,13 @@ class ETB_Ajax {
         update_post_meta( $booking_id, '_etb_payment_status', 'confirmed' );
         update_post_meta( $booking_id, '_etb_stripe_payment_intent_id', $intent_id );
 
-        // 2. Log structuré
+        // 2. Si c'est un flux "Book & Pay" (statut awaiting_payment), dispatcher vers Kymark/LimoExpress MAINTENANT
+        $current_status = get_post_meta( $booking_id, '_etb_status', true );
+        if ( 'awaiting_payment' === $current_status ) {
+            $this->dispatch_booking_after_payment( $booking_id, $intent_id );
+        }
+
+        // 3. Log structuré
         ETB_Logger::payment_log(
             $booking_id,
             'payment_success',
@@ -289,6 +295,146 @@ class ETB_Ajax {
             'completed',
             sprintf( 'Stripe PaymentIntent %s', $intent_id )
         );
+    }
+
+    /**
+     * Dispatch une réservation vers Kymark/LimoExpress après paiement réussi (flux Book & Pay)
+     */
+    private function dispatch_booking_after_payment( $booking_id, $payment_intent_id ) {
+        // Reconstruction des données de dispatch depuis les métadonnées WordPress
+        $full_name        = get_post_meta( $booking_id, '_etb_customer_name', true );
+        $email            = get_post_meta( $booking_id, '_etb_customer_email', true );
+        $phone            = get_post_meta( $booking_id, '_etb_customer_phone', true );
+        $date             = get_post_meta( $booking_id, '_etb_booking_date', true );
+        $time             = get_post_meta( $booking_id, '_etb_booking_time', true );
+        $pickup           = get_post_meta( $booking_id, '_etb_pickup_address', true );
+        $dropoff          = get_post_meta( $booking_id, '_etb_dropoff_info', true );
+        $mode             = get_post_meta( $booking_id, '_etb_service_type', true ) ?: 'transfer';
+        $vehicle_ids      = get_post_meta( $booking_id, '_etb_vehicles', true ) ?: array();
+        $passengers_count = absint( get_post_meta( $booking_id, '_etb_adults', true ) );
+        $checked_luggage  = absint( get_post_meta( $booking_id, '_etb_checked_luggage', true ) );
+        $cabin_bags       = absint( get_post_meta( $booking_id, '_etb_cabin_bags', true ) );
+        $total_luggage    = $checked_luggage + $cabin_bags;
+        $baby_seat_count  = absint( get_post_meta( $booking_id, '_etb_baby_seat_count', true ) );
+        $booster_seat_count = absint( get_post_meta( $booking_id, '_etb_booster_seat_count', true ) );
+        $total_child_seats  = $baby_seat_count + $booster_seat_count;
+        $tip_amount       = floatval( get_post_meta( $booking_id, '_etb_tip_amount', true ) );
+        $child_seat_fee   = floatval( get_post_meta( $booking_id, '_etb_child_seat_fee', true ) );
+        $notes            = get_post_meta( $booking_id, '_etb_customer_note', true );
+        $flight_number    = get_post_meta( $booking_id, '_etb_flight_number', true );
+        $pickup_sign      = get_post_meta( $booking_id, '_etb_waiting_board_text', true );
+        $cost_center      = get_post_meta( $booking_id, '_etb_cost_center', true );
+        $base_fare        = floatval( get_post_meta( $booking_id, '_etb_base_price', true ) );
+        $grand_total      = floatval( get_post_meta( $booking_id, '_etb_total_price', true ) );
+        $is_multi_trip    = ( '1' === (string) get_post_meta( $booking_id, '_etb_is_multi_trip', true ) );
+        $order_trips      = get_post_meta( $booking_id, '_etb_order_trips', true ) ?: array();
+
+        $extra_fees = array();
+        if ( $child_seat_fee > 0 ) {
+            $extra_fees[] = array(
+                'category' => 'child_seat_fee',
+                'amount'   => (float) round( $child_seat_fee, 2 ),
+                'value'    => (float) round( $child_seat_fee, 2 ),
+                'active'   => true,
+            );
+        }
+        if ( $tip_amount > 0 ) {
+            $extra_fees[] = array(
+                'category' => 'gratuity_amount',
+                'amount'   => (float) round( $tip_amount, 2 ),
+                'value'    => (float) round( $tip_amount, 2 ),
+                'active'   => true,
+            );
+        }
+
+        $dispatch_data = array(
+            'name'               => $full_name,
+            'email'              => $email,
+            'phone'              => $phone,
+            'date'               => $date,
+            'time'               => $time,
+            'pickup_address'     => $pickup,
+            'dropoff_info'       => ( 'hourly' === $mode ) ? sprintf( 'By the hour (%sh - As Directed)', get_post_meta( $booking_id, '_etb_duration_hours', true ) ?: 1.0 ) : $dropoff,
+            'trip_mode'          => $mode,
+            'vehicles'           => $vehicle_ids,
+            'adults'             => $passengers_count,
+            'children'           => 0,
+            'luggage'            => $total_luggage,
+            'checked_luggage'    => $checked_luggage,
+            'cabin_bags'         => $cabin_bags,
+            'baby_seat_count'    => $baby_seat_count,
+            'booster_seat_count' => $booster_seat_count,
+            'total_child_seats'  => $total_child_seats,
+            'tip_amount'         => $tip_amount,
+            'extra_fees'         => $extra_fees,
+            'paid'               => true,
+            'payment_logs'       => array(),
+            'payment_intent_id'  => $payment_intent_id,
+            'is_quote'           => false,
+            'is_urgent_booking'  => false,
+            'is_upon_request'    => false,
+            'is_custom_quote'    => false,
+            'client_note'        => $notes,
+            'dispatcher_alert'   => "═ PAIEMENT CONFIRMÉ ═\nPaymentIntent: $payment_intent_id\n\n" . $notes,
+            'note'               => "═ PAIEMENT CONFIRMÉ ═\nPaymentIntent: $payment_intent_id\n\n" . $notes,
+            'note_for_driver'    => $notes,
+            'flight_number'      => $flight_number,
+            'waiting_board_text' => $pickup_sign,
+            'cost_center'        => $cost_center,
+            'pricing'            => array(
+                'grand_total'    => $grand_total,
+                'base_fare'      => $base_fare,
+                'duration_hours' => ( 'hourly' === $mode ) ? floatval( get_post_meta( $booking_id, '_etb_duration_hours', true ) ?: 1.0 ) : 1.0,
+            ),
+        );
+
+        if ( ! class_exists( 'ETB_Dispatcher_Manager' ) ) {
+            require_once ETB_PATH . 'includes/class-etb-dispatcher-manager.php';
+        }
+
+        // Dispatch (multi-trip ou mono-trip)
+        if ( $is_multi_trip && count( $order_trips ) > 1 ) {
+            // Pour le multi-trip, on réutilise la logique existante de handle_submit_checkout
+            // mais simplifiée ici car le paiement est déjà fait
+            foreach ( $order_trips as $leg_idx => $leg ) {
+                $child_id = wp_insert_post( array(
+                    'post_title'  => sprintf( 'Sous-trajet #%d - %s (%s)', $leg_idx + 1, $full_name, $date ),
+                    'post_type'   => 'tour_booking',
+                    'post_status' => 'confirmed',
+                ) );
+                if ( is_wp_error( $child_id ) || ! $child_id ) continue;
+
+                $leg_dispatch_data = $dispatch_data;
+                $leg_dispatch_data['pickup_address'] = $leg['pickup'] ?? $pickup;
+                $leg_dispatch_data['dropoff_info']   = ( 'hourly' === ( $leg['mode'] ?? $mode ) )
+                    ? sprintf( 'By the hour (%sh - As Directed)', $leg['duration'] ?? 1.0 )
+                    : ( $leg['dropoff'] ?? $dropoff );
+                $leg_dispatch_data['trip_mode']      = $leg['mode'] ?? $mode;
+                $leg_dispatch_data['pricing']['grand_total'] = floatval( $leg['price'] ?? $grand_total );
+                $leg_dispatch_data['pricing']['base_fare']   = floatval( $leg['price'] ?? $grand_total );
+                $leg_dispatch_data['pricing']['duration_hours'] = floatval( $leg['duration'] ?? 1.0 );
+
+                ETB_Dispatcher_Manager::dispatch_booking( $child_id, $leg_dispatch_data );
+                update_post_meta( $child_id, '_etb_parent_booking_id', $booking_id );
+            }
+            update_post_meta( $booking_id, '_etb_status', 'confirmed' );
+            update_post_meta( $booking_id, '_etb_kymark_status', 'synced' );
+            update_post_meta( $booking_id, '_etb_limo_status', 'synced' );
+        } else {
+            $dispatch_result = ETB_Dispatcher_Manager::dispatch_booking( $booking_id, $dispatch_data );
+            if ( $dispatch_result['success'] ) {
+                $gen_settings = get_option( 'etb_general_settings', array() );
+                $active_dispatcher = $gen_settings['active_dispatcher'] ?? 'none';
+                if ( 'kymark' === $active_dispatcher ) {
+                    update_post_meta( $booking_id, '_etb_kymark_status', 'synced' );
+                } else {
+                    update_post_meta( $booking_id, '_etb_limo_status', 'synced' );
+                }
+                update_post_meta( $booking_id, '_etb_status', 'confirmed' );
+            } else {
+                ETB_Logger::error( 'Dispatch after payment failed: ' . $dispatch_result['message'], 'stripe' );
+            }
+        }
     }
 
     /**
@@ -886,11 +1032,34 @@ class ETB_Ajax {
         $payment_base_url = ! empty( $gen_settings['payment_page_url'] ) ? esc_url_raw( $gen_settings['payment_page_url'] ) : home_url( '/payment/' );
         $payment_link_url = add_query_arg( 'ref', $pay_token, $payment_base_url );
 
-        // Détection de l'option Pay Later
-        $is_pay_later = ! empty( $_POST['etb_pay_later'] );
+        // Détection du flux : Quote Request (Submit Request) vs Direct Payment (Book & Pay)
+        // etb_pay_later = 1 -> Submit Request (quote flow)
+        // etb_pay_later = 0 -> Book & Pay (direct payment flow)
+        $is_pay_later       = ! empty( $_POST['etb_pay_later'] );
+        $is_submit_request  = ! empty( $_POST['etb_submit_request'] );
+        $is_quote_request   = $is_pay_later; // Alias explicite pour la lisibilité
+        $is_book_and_pay    = ! $is_pay_later && ! $is_quote_ride && ! $requires_manual_approval;
 
-        // Si le client va payer en ligne, on programme un contrôle (sauf si urgent ou upon request)
-        if ( ! $is_pay_later && ! $is_quote_ride && ! $requires_manual_approval ) {
+        // Pour le flux Quote Request : on force le mode devis (envoi à Kymark en status 'quote')
+        if ( $is_quote_request ) {
+            $is_quote_ride = true;
+            // Pour le flux "Submit Request" (bouton dédié) : on envoie tous les détails
+            // (prix, tips, notes, sièges enfants) comme une réservation standard,
+            // seul le statut Kymark passe en 'quote'. Le flux "Pay Later" classique
+            // (upon request / custom quote / urgent) garde les prix à zéro.
+            if ( ! $is_submit_request ) {
+                $final_price   = 0.0;
+                $base_fare_with_seats = 0.0;
+                $grand_total_with_tip = 0.0;
+            }
+        }
+
+        // Pour le flux Book & Pay : on NE dispatch PAS vers Kymark/LimoExpress maintenant
+        // Le dispatch aura lieu APRÈS le paiement réussi (webhook Stripe)
+        $skip_dispatch = $is_book_and_pay;
+
+        // Si le client va payer en ligne (flux classique ou Book & Pay), on programme un contrôle d'abandon
+        if ( ! $is_pay_later && ! $is_quote_ride && ! $requires_manual_approval && ! $skip_dispatch ) {
             wp_schedule_single_event( time() + HOUR_IN_SECONDS, 'etb_check_abandoned_payment', array( $booking_id ) );
         }
 
@@ -932,7 +1101,7 @@ class ETB_Ajax {
         $clean_driver_note = trim( $notes );
 
                 $extra_fees_checkout = array();
-        if ( ! $is_quote_ride ) {
+        if ( ! $is_quote_ride || $is_submit_request ) {
             // 💡 On envoie une seule ligne avec le montant total (Baby + Booster) 
             // car l'API n'accepte qu'une seule catégorie 'child_seat_fee'
             if ( $child_seat_fee > 0 ) {
@@ -972,7 +1141,7 @@ class ETB_Ajax {
             'baby_seat_count'    => $baby_seat_count,
             'booster_seat_count' => $booster_seat_count,
             'total_child_seats'  => $total_child_seats,
-            'tip_amount'         => $is_quote_ride ? 0.0 : $tip_amount,
+            'tip_amount'         => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $tip_amount,
             'extra_fees'         => $extra_fees_checkout,
             'paid'               => $is_quote_ride ? false : $is_paid_status,
             'payment_logs'       => $is_quote_ride ? array() : $payment_logs,
@@ -980,7 +1149,8 @@ class ETB_Ajax {
             'is_quote'           => $is_quote_ride,
             'is_urgent_booking'    => $is_urgent,
             'is_upon_request'      => $is_upon_request,
-            'is_custom_quote'      => $is_quote_ride,
+            'is_custom_quote'      => $is_quote_ride && ! $is_submit_request,
+            'is_submit_request'    => $is_submit_request,
             'client_note'        => $clean_driver_note, // La note brute du client
             'dispatcher_alert'   => $dispatcher_alert,  // Les infos de paiement
             'note'               => $dispatcher_alert . "\n" . $clean_driver_note,
@@ -989,8 +1159,8 @@ class ETB_Ajax {
             'waiting_board_text' => $pickup_sign, // PAS de forçage si le champ est vide
             'cost_center'        => $cost_center,
             'pricing'            => array(
-                'grand_total'    => $is_quote_ride ? 0.0 : $grand_total_with_tip,
-                'base_fare'      => $is_quote_ride ? 0.0 : $final_price,
+                'grand_total'    => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $grand_total_with_tip,
+                'base_fare'      => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $final_price,
                 'duration_hours' => ( 'hourly' === $mode ) ? $duration : 1.0,
             ),
         );
@@ -1008,6 +1178,9 @@ class ETB_Ajax {
         $limo_official_id = '';
         // Numéro de trip Kymark pour la référence client (mono-trajet uniquement).
         $kymark_trip_number = '';
+
+        // Flux Book & Pay : on NE dispatch PAS maintenant (dispatch après paiement via webhook)
+        if ( ! $skip_dispatch ) {
 
         if ( $is_multi_trip_order && count( $order_trips ) > 1 ) {
             // ── MULTI-TRAJETS : ENVOI D'UNE RÉSERVATION PAR TRAJET DANS LIMOEXPRESS ──
@@ -1217,6 +1390,16 @@ class ETB_Ajax {
                 ? ETB_Kymark::get_display_ref( $booking_id ) : '';
             $booking_ref       = ! empty( $kymark_trip_number ) ? $kymark_trip_number :
                                  ( ( ! empty( $limo_official_id ) && 'OK' !== $limo_official_id ) ? $limo_official_id : ( '#' . $booking_id ) );
+        }
+
+        } // Fin if ( ! $skip_dispatch )
+
+        // Flux Book & Pay : pas de dispatch maintenant, on met un statut local
+        if ( $skip_dispatch ) {
+            $booking_ref = '#' . $booking_id;
+            update_post_meta( $booking_id, '_etb_status', 'awaiting_payment' );
+            update_post_meta( $booking_id, '_etb_kymark_status', 'pending_payment' );
+            update_post_meta( $booking_id, '_etb_limo_status', 'pending_payment' );
         }
 
         // Mise à jour du titre du dossier WordPress avec la référence officielle du dispatcher
@@ -1558,15 +1741,29 @@ class ETB_Ajax {
             }
         }
 
-        // 8. Réponse JSON de succès avec URL de paiement pour redirection
-        wp_send_json_success( array(
-            'booking_id'   => $booking_id,
-            'booking_ref'  => ! empty( $booking_ref ) ? ltrim( $booking_ref, '#' ) : (string) $booking_id,
-            'limo_id'      => ! empty( $limo_ids_list ) ? implode( ' & ', $limo_ids_list ) : ( $limo_official_id ?: 'SYNCED' ),
-            'is_quote'     => $is_quote_ride,
-            'payment_url'  => $payment_link_url,
-            'message'      => $is_quote_ride ? 'Quote request registered.' : 'Reservation created, redirecting to payment...',
-        ) );
+        // 8. Réponse JSON de succès - comportement selon le flux
+        $response_data = array(
+            'booking_id'  => $booking_id,
+            'booking_ref' => ! empty( $booking_ref ) ? ltrim( $booking_ref, '#' ) : (string) $booking_id,
+            'limo_id'     => ! empty( $limo_ids_list ) ? implode( ' & ', $limo_ids_list ) : ( $limo_official_id ?: 'SYNCED' ),
+            'is_quote'    => $is_quote_ride,
+        );
+
+        if ( $is_quote_request ) {
+            // Flux "Submit Request" : quote request envoyée à Kymark, pas de redirection paiement
+            $response_data['message'] = 'Quote request sent to dispatch.';
+            // Pas de payment_url -> le JS n'effectuera pas de redirection
+        } elseif ( $is_book_and_pay ) {
+            // Flux "Book & Pay" : redirection vers page de paiement
+            $response_data['payment_url'] = $payment_link_url;
+            $response_data['message'] = 'Reservation created, redirecting to payment...';
+        } else {
+            // Flux classique (Pay Later, urgent, upon request, etc.)
+            $response_data['payment_url'] = $payment_link_url;
+            $response_data['message'] = $is_quote_ride ? 'Quote request registered.' : 'Reservation created, redirecting to payment...';
+        }
+
+        wp_send_json_success( $response_data );
     }
 
     /**
@@ -2698,6 +2895,11 @@ class ETB_Ajax {
 
         // ─── Kymark : synchronisation du paiement (PATCH payment_status/status + IDs Stripe) ───
         if ( 'kymark' === ( $gen_settings['active_dispatcher'] ?? 'none' ) && class_exists( 'ETB_Kymark' ) ) {
+            // Si la réservation n'a pas encore été envoyée à Kymark (flux "Book & Pay" avec skip_dispatch),
+            // on la crée d'abord avant de marquer le paiement.
+            if ( empty( get_post_meta( $booking_id, '_etb_kymark_uuid', true ) ) ) {
+                $this->dispatch_booking_after_payment( $booking_id, $intent_id );
+            }
             $kymark_pay_result = ETB_Kymark::mark_booking_paid( $booking_id, $intent_id );
             if ( ! empty( $kymark_pay_result['success'] ) ) {
                 $limo_synced = true; // Indicateur générique de synchro dispatcher (consommé par le front)

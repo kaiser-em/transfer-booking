@@ -4151,7 +4151,7 @@
         }
 
         // 11bis. Fonction universelle de finalisation et dispatch (Accessible pour Étape 1 & Étape 2)
-        const executeFinalOrderDispatch = (paymentLogsData, isPayLater = false) => {
+        const executeFinalOrderDispatch = (paymentLogsData, isPayLater = false, isSubmitRequest = false) => {
             // Force la synchronisation des données de l'onglet actif juste avant l'envoi
             if (typeof window.etbForceSyncActiveLeg === 'function') window.etbForceSyncActiveLeg();
 
@@ -4183,6 +4183,9 @@
             formData.append('nonce', etbAjax.nonce);
             if (isPayLater) {
                 formData.set('etb_pay_later', '1');
+            }
+            if (isSubmitRequest) {
+                formData.set('etb_submit_request', '1');
             }
 
             fetch(etbAjax.ajax_url, {
@@ -4223,7 +4226,7 @@
                         let successDetails  = '<p style="margin: 6px 0;">' + etbT('An email with your secure payment link has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
                             + '<p style="margin: 6px 0;">' + etbT('You can complete your payment anytime before pickup to confirm your chauffeur.') + '</p>';
 
-                       if (isQuoteRide) {
+                       if (isQuoteRide || isSubmitRequest) {
                             successTitle    = etbT('Quote Request Successfully Submitted!');
                             successSubtitle = etbT('Your quote request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
                             successDetails  = '<p style="margin: 6px 0;">' + etbT('An acknowledgment has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
@@ -4385,6 +4388,26 @@
             });
         }
 
+
+        // Clic sur le bouton "Submit Request" (Quote flow) - nouvelle UI deux boutons
+        const submitQuoteBtn = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
+        if (submitQuoteBtn) {
+            submitQuoteBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (feedbackEl) feedbackEl.style.display = 'none';
+
+                if (isSubmittingCheckout) return;
+                if (!validatePassengerStep()) return;
+
+                // Verrouillage immédiat et total de tous les boutons et liens
+                setCheckoutButtonsLocked(true, true);
+
+                // Quote flow : isPayLater = true (crée la réservation, envoie à Kymark comme quote)
+                // isSubmitRequest = true : on envoie tous les détails (prix, tips, notes) avec statut quote
+                executeFinalOrderDispatch(null, true, true);
+            });
+        }
         
 
         const showFeedback = function (msg, type) {
@@ -4997,6 +5020,8 @@
 + '<a href="' + encodeURI(etbAjax.checkout_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">' + etbT('Return Booking') + '</a>'
 + '</div>'
                                 + '</div>';
+                            const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
+                            if ( modifyWrap ) modifyWrap.remove();
                             payRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                     } else {
@@ -5149,6 +5174,8 @@
 + '<a href="' + encodeURI(etbAjax.checkout_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">' + etbT('Return Booking') + '</a>'
 + '</div>'
                                 + '</div>';
+                            const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
+                            if ( modifyWrap ) modifyWrap.remove();
                             payRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                     } else {

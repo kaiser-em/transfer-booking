@@ -168,8 +168,8 @@ class Elite_Transfer_Booking {
         $stripe_pk      = ! empty( $gen_settings['stripe_publishable_key'] ) ? trim( $gen_settings['stripe_publishable_key'] ) : '';
 
         if ( $stripe_enabled && ! empty( $stripe_pk ) ) {
-            // Pinned version to avoid breaking changes (update when testing new Stripe features)
-            wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/20241010.0/', array(), '20241010.0', true );
+            // Stripe.js — version non épinglée pour éviter les blocages 403 sur certaines versions datées
+            wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
             $script_deps[] = 'stripe-js';
         }
 

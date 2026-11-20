@@ -219,7 +219,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
     <!-- Lien de modification vers le checkout (réservation existante, pas de doublon) -->
     <!-- Masqué sur l'écran de succès après paiement (déjà confirmé) -->
     <?php if ( ! empty( $pay_checkout_url ) && ! $is_already_paid ) : ?>
-    <div style="display: flex; gap: 10px; margin-bottom: 18px;">
+    <div id="etb-pay-modify-reservation-wrap" style="display: flex; gap: 10px; margin-bottom: 18px;">
         <a href="<?php echo esc_url( $pay_checkout_url ); ?>" class="etb-pay-back-link" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Modify Reservation' ) ); ?>">
             <span class="dashicons dashicons-edit"></span>
             <span><?php echo esc_html( ETB_I18n::t( 'Modify Reservation' ) ); ?></span>
@@ -523,16 +523,6 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                             <?php endif; ?>
                         </div>
 
-                    </div>
-
-                    <!-- Référence officielle unifiée de la mission -->
-                    <?php 
-                    $raw_ref = ! empty( $kymark_trip_number ) ? $kymark_trip_number
-                             : ( ( ! empty( $limo_id ) && 'OK' !== $limo_id ) ? $limo_id : (string) $booking_id );
-                    $clean_display_ref = ltrim( $raw_ref, '#' );
-                    ?>
-                    <div style="font-size: 12px; color: var(--etb-text-secondary, #94a3b8); border-top: 1px dashed var(--etb-border-light, rgba(255,255,255,0.08)); padding-top: 12px;">
-                        <span><?php echo esc_html( ETB_I18n::t( 'Booking Reference:' ) ); ?> <strong style="color: var(--etb-text-primary, #ffffff); font-size: 13.5px; letter-spacing: 0.02em;">#<?php echo esc_html( $clean_display_ref ); ?></strong></span>
                     </div>
 
                 </div>
