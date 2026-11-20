@@ -197,7 +197,7 @@ class ETB_I18n {
             'Pay Now'                         => 'Payer maintenant',
             'Booking Summary'                 => 'Récapitulatif de réservation',
             'Return to Home'                  => 'Retour à l\'accueil',
-            'Return Booking'                  => 'Retour à la réservation',
+            'Return to Booking'               => 'Retour à la réservation',
             'Security Verification Failed'    => 'Échec de la vérification de sécurité',
             'Already Paid'                    => 'Déjà payé',
             'Card'                            => 'Carte',

@@ -240,9 +240,14 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
             <p>
                 <?php echo esc_html( ETB_I18n::t( 'Please contact our dispatch regulation via WhatsApp or email to receive a verified settlement link.' ) ); ?>
             </p>
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn">
-                <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
-            </a>
+            <div class="etb-success-actions" style="display: flex; margin-top: 15px;">
+                <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn">
+                    <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
+                </a>
+                <a href="<?php echo esc_url( ! empty( $pay_checkout_url ) ? $pay_checkout_url : home_url( '/checkout/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">
+                    <?php echo esc_html( ETB_I18n::t( 'Return to Booking' ) ); ?>
+                </a>
+            </div>
         </div>
     <?php elseif ( $is_already_paid ) : ?>
         <div class="etb-pay-alert etb-pay-alert--success">
@@ -259,9 +264,14 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
             <p>
                 <?php echo esc_html( sprintf( ETB_I18n::t( 'Mission #%s has been paid in full and confirmed in dispatch.' ), $display_settled_ref ) ); ?>
             </p>
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn">
-                <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
-            </a>
+            <div class="etb-success-actions" style="display: flex; margin-top: 15px;">
+                <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn">
+                    <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
+                </a>
+                <a href="<?php echo esc_url( ! empty( $pay_checkout_url ) ? $pay_checkout_url : home_url( '/checkout/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">
+                    <?php echo esc_html( ETB_I18n::t( 'Return to Booking' ) ); ?>
+                </a>
+            </div>
         </div>
     <?php elseif ( $settled_amount <= 0 ) : ?>
         <div class="etb-pay-alert etb-pay-alert--warning">
@@ -272,9 +282,14 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
             <p>
                 <?php echo esc_html( ETB_I18n::t( 'Our dispatch team is currently calculating your route pricing. You will receive an offer link as soon as the quotation is finalized.' ) ); ?>
             </p>
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn">
-                <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
-            </a>
+            <div class="etb-success-actions" style="display: flex; margin-top: 15px;">
+                <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn">
+                    <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
+                </a>
+                <a href="<?php echo esc_url( ! empty( $pay_checkout_url ) ? $pay_checkout_url : home_url( '/checkout/' ) ); ?>" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">
+                    <?php echo esc_html( ETB_I18n::t( 'Return to Booking' ) ); ?>
+                </a>
+            </div>
         </div>
     <?php else : ?>
         

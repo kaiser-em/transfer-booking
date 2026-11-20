@@ -2456,7 +2456,7 @@ html, body {
    ========================================================================== */
 .etb-success-actions {
     display: flex !important;
-    flex-direction: row !important;
+    flex-direction: column !important;
     flex-wrap: wrap !important;
     justify-content: center !important;
     align-items: center !important;
@@ -2483,7 +2483,7 @@ html, body {
     color: #0f172a !important;
 }
 
-/* Bouton secondaire : NOIR (Return Booking) */
+/* Bouton secondaire : NOIR (Return to Booking) */
 .etb-success-btn-secondary {
     background: #0f172a !important;
     color: #ffffff !important;
@@ -2501,18 +2501,18 @@ html, body {
     color: #ffffff !important;
 }
 
-/* Sur très petit écran : les 2 boutons passent en colonne, centrés */
+/* Sur mobile : les 2 boutons passent en ligne (row) */
 @media (max-width: 480px) {
     .etb-success-actions {
-        flex-direction: column !important;
+        flex-direction: row !important;
         align-items: stretch !important;
         gap: 10px !important;
     }
     .etb-success-btn,
     .etb-success-btn-secondary {
-        flex: 1 1 100% !important;
-        max-width: 100% !important;
-        width: 100% !important;
+        flex: 1 1 50% !important;
+        max-width: 50% !important;
+        width: 50% !important;
         padding: 14px 20px !important;
         font-size: 14px !important;
     }
