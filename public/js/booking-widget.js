@@ -4226,7 +4226,7 @@
                         let successDetails  = '<p style="margin: 6px 0;">' + etbT('An email with your secure payment link has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
                             + '<p style="margin: 6px 0;">' + etbT('You can complete your payment anytime before pickup to confirm your chauffeur.') + '</p>';
 
-                       if (isQuoteRide || isSubmitRequest) {
+                       if (isSubmitRequest) {
                             successTitle    = etbT('Quote Request Successfully Submitted!');
                             successSubtitle = etbT('Your quote request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
                             successDetails  = '<p style="margin: 6px 0;">' + etbT('An acknowledgment has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
@@ -4236,7 +4236,16 @@
                             successSubtitle = etbT('Your short-notice reservation %s is being verified by dispatch.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
                             successDetails  = '<p style="margin: 6px 0;">' + etbT('Our team is immediately verifying chauffeur allocation for your pickup time.') + '</p>'
                                 + '<p style="margin: 6px 0;">' + etbT('You will receive final confirmation and your payment link within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
-                        }
+                       } else if (isUponRequest) {
+                            successTitle    = etbT('Request Successfully Submitted!');
+                            successSubtitle = etbT('Your request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
+                            successDetails  = '<p style="margin: 6px 0;">' + etbT('A confirmation email will be sent to you as soon as possible.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>';
+                       } else if (isQuoteRide) {
+                            successTitle    = etbT('Quote Request Successfully Submitted!');
+                            successSubtitle = etbT('Your quote request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
+                            successDetails  = '<p style="margin: 6px 0;">' + etbT('An acknowledgment has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
+                                + '<p style="margin: 6px 0;">' + etbT('Our dispatcher will send a tailored quotation within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
+                       }
 
                         // Masquage propre de la colonne droite et centrage
                         const rightCol = checkoutRoot.querySelector('.etb-checkout-right-col');

@@ -348,6 +348,8 @@ class ETB_I18n {
             'Request Quote (%s Transfers)' => 'Demander un devis (%s transferts)',
             'Request this Quote' => 'Demander ce devis',
             'Reservation Registered (Payment Pending)' => 'Réservation enregistrée (paiement en attente)',
+            'Request Successfully Submitted!' => 'Demande envoyée avec succès !',
+            'A confirmation email will be sent to you as soon as possible.' => 'Un mail de confirmation vous sera envoyé dans les plus brefs délais.',
             'Route' => 'Itinéraire',
             'Scheduled Transfers (%d)' => 'Transferts programmés (%d)',
             'Securing & Redirecting...' => 'Sécurisation et redirection...',
