@@ -1730,6 +1730,10 @@
 
 .etb-ampm-btn {
     flex: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
     background: transparent !important;
     border: none !important;
     color: var(--etb-text-muted, #8f8f8f) !important;
@@ -1742,6 +1746,16 @@
     transition: all 0.2s ease !important;
     text-align: center !important;
     text-transform: uppercase !important;
+}
+
+/* Petite icône soleil (AM) / lune (PM) — hérite de la couleur du bouton */
+.etb-ampm-btn .etb-ampm-icon {
+    width: 13px !important;
+    height: 13px !important;
+    flex: 0 0 auto !important;
+    display: block !important;
+    color: currentColor !important;
+    pointer-events: none !important;
 }
 
 .etb-ampm-btn:hover {
