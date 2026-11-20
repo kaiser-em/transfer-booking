@@ -768,6 +768,10 @@ class ETB_Ajax {
             $seats_detail_note = "\n👶 SIÈGES ENFANTS REQUIS : " . implode( ' + ', $seats_list );
         }
 
+        // Note brute du client, sans les suffixes automatiques (pourboire, sièges).
+        // Elle sert à pré-remplir le formulaire quand le client revient modifier sa réservation,
+        // sinon les mentions ajoutées automatiquement seraient dupliquées à chaque passage.
+        update_post_meta( $booking_id, '_etb_customer_note', $notes );
         update_post_meta( $booking_id, '_etb_note', $notes . $tip_driver_note . $seats_detail_note );
 
         // Construction des logs de paiement conformes au Swagger LimoExpress avec lien Stripe

@@ -310,6 +310,10 @@
 .etb-success-details p {
     margin: 6px 0;
 }
+/* Écran de succès après paiement : contenu centré (le bloc reste une carte) */
+.etb-success-details--center {
+    text-align: center;
+}
 .etb-success-actions {
     display: flex;
     justify-content: center;

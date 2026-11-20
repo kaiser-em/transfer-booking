@@ -4984,9 +4984,9 @@
                                     .replace('%s', () => '<strong>' + escapeHtml(missionDisplayRef) + '</strong>')
                                     .replace('%s', () => '<strong>' + escapeHtml(walletBrand) + '</strong>')
                                 + '</p>'
-                                + '<div class="etb-success-details">'
+                                + '<div class="etb-success-details etb-success-details--center">'
                                 + '<p>' + etbT('An official paid confirmation receipt has been sent to %s.').replace('%s', () => '<strong>' + (escapeHtml(emailVal) || etbT('your email')) + '</strong>') + '</p>'
-                                + '<p>' + etbT('Your chauffeur will send an SMS update prior to pickup.') + '</p>'
+                                + '<p>' + etbT('Your booking is confirmed. We will update you once a chauffeur is assigned, typically the day before.') + '</p>'
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
@@ -5136,9 +5136,9 @@
                                     .replace('%s', () => '<strong>' + amountVal.toFixed(2) + ' ' + currencySym + '</strong>')
                                     .replace('%s', () => '<strong>' + escapeHtml(missionRef) + '</strong>')
                                 + '</p>'
-                                + '<div class="etb-success-details">'
+                                + '<div class="etb-success-details etb-success-details--center">'
                                 + '<p>' + etbT('An official paid confirmation receipt has been sent to %s.').replace('%s', () => '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
-                                + '<p>' + etbT('Your chauffeur has received the mission in dispatch.') + '</p>'
+                                + '<p>' + etbT('Your booking is confirmed. We will update you once a chauffeur is assigned, typically the day before.') + '</p>'
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'

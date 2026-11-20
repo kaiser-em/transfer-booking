@@ -218,7 +218,8 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
     </div>
 
     <!-- Lien de modification vers le checkout (réservation existante, pas de doublon) -->
-    <?php if ( ! empty( $pay_checkout_url ) ) : ?>
+    <!-- Masqué sur l'écran de succès après paiement (déjà confirmé) -->
+    <?php if ( ! empty( $pay_checkout_url ) && ! $is_already_paid ) : ?>
     <div style="display: flex; gap: 10px; margin-bottom: 18px;">
         <a href="<?php echo esc_url( $pay_checkout_url ); ?>" class="etb-pay-back-link" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Modify Reservation' ) ); ?>">
             <span class="dashicons dashicons-edit"></span>

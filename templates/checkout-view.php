@@ -197,7 +197,21 @@ if ( $etb_is_editing ) {
     $etb_fill['phone']      = get_post_meta( $etb_edit_booking_id, '_etb_customer_phone', true );
     $etb_fill['flight']     = get_post_meta( $etb_edit_booking_id, '_etb_flight_number', true );
     $etb_fill['sign']       = get_post_meta( $etb_edit_booking_id, '_etb_waiting_board_text', true );
-    $etb_fill['notes']      = get_post_meta( $etb_edit_booking_id, '_etb_note', true );
+
+    // Note : on repart de la note brute du client. Les anciennes réservations n'ont que
+    // `_etb_note`, qui contient aussi les mentions ajoutées automatiquement (pourboire,
+    // sièges enfants) : on les retire pour ne pas les dupliquer à la re-soumission.
+    $etb_raw_note = (string) get_post_meta( $etb_edit_booking_id, '_etb_customer_note', true );
+    if ( '' === trim( $etb_raw_note ) ) {
+        $etb_raw_note = (string) get_post_meta( $etb_edit_booking_id, '_etb_note', true );
+        $etb_raw_note = preg_replace( '/\n?💸\s*POURBOIRE CHAUFFEUR INCLUS\s*:[^\n]*/u', '', $etb_raw_note );
+        $etb_raw_note = preg_replace( '/\n?👶\s*SIÈGES ENFANTS REQUIS\s*:[^\n]*/u', '', $etb_raw_note );
+        $etb_raw_note = trim( (string) $etb_raw_note );
+    }
+    $etb_fill['notes']      = $etb_raw_note;
+
+    // Pourboire choisi (0 = None, 10/15/20 = pourcentage)
+    $etb_fill['tip']        = absint( get_post_meta( $etb_edit_booking_id, '_etb_tip_percentage', true ) );
     $etb_fill['pax']        = get_post_meta( $etb_edit_booking_id, '_etb_adults', true );
     $etb_fill['bag']        = get_post_meta( $etb_edit_booking_id, '_etb_checked_luggage', true );
     $etb_fill['cabin']      = get_post_meta( $etb_edit_booking_id, '_etb_cabin_bags', true );
@@ -1018,6 +1032,25 @@ if ( $etb_is_editing ) {
             var el = document.getElementById( map[key] );
             if ( el ) el.value = fill[key] != null ? fill[key] : '';
         }
+
+        // Restauration du pourboire : on coche la bonne pilule (None / 10% / 15% / 20%)
+        // Cela met à jour aussi le total affiché via recalculateTotalWithTip().
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var tipPct = parseInt( fill.tip, 10 ) || 0;
+                var targetPill = document.querySelector('.etb-tip-pill[data-tip="' + tipPct + '"]');
+                if ( targetPill ) {
+                    document.querySelectorAll('.etb-tip-pill').forEach(function(p){ p.classList.remove('active'); });
+                    targetPill.classList.add('active');
+                    var radio = targetPill.querySelector('input[type="radio"]');
+                    if ( radio ) radio.checked = true;
+                    // Déclenche le recalcul du total (le JS du checkout expose recalculateTotalWithTip)
+                    if ( typeof recalculateTotalWithTip === 'function' ) {
+                        recalculateTotalWithTip( tipPct );
+                    }
+                }
+            }, 300);
+        });
 
         // intl-tel-input (initialisé en pied de page) attend un numéro national
         // quand separateDialCode est actif : on retire l'indicatif affiché.

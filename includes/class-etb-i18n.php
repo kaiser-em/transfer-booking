@@ -372,6 +372,7 @@ class ETB_I18n {
             'Urgent Booking Received!' => 'Réservation urgente reçue !',
             'You can complete your payment anytime before pickup to confirm your chauffeur.' => 'Vous pouvez effectuer votre paiement à tout moment avant le départ pour confirmer votre chauffeur.',
             'You will receive final confirmation and your payment link within %s.' => 'Vous recevrez la confirmation finale et votre lien de paiement sous %s.',
+            'Your booking is confirmed. We will update you once a chauffeur is assigned, typically the day before.' => 'Votre réservation est confirmée. Nous vous informerons dès qu\'un chauffeur sera assigné, généralement la veille.',
             'Your chauffeur has received the mission in dispatch.' => 'Votre chauffeur a reçu la mission en régulation.',
             'Your chauffeur will send an SMS update prior to pickup.' => 'Votre chauffeur vous enverra un SMS avant le départ.',
             'Your payment of %s for Mission %s has been processed.' => 'Votre paiement de %s pour la mission %s a été traité.',
