@@ -1733,12 +1733,12 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 5px !important;
+    gap: 6px !important;
     background: transparent !important;
     border: none !important;
     color: var(--etb-text-muted, #8f8f8f) !important;
-    padding: 7px 0 !important;
-    font-size: 11px !important;
+    padding: 10px 0 !important;
+    font-size: 12px !important;
     font-weight: 800 !important;
     letter-spacing: 0.06em !important;
     border-radius: 8px !important;
@@ -1750,8 +1750,8 @@
 
 /* Petite icône soleil (AM) / lune (PM) — hérite de la couleur du bouton */
 .etb-ampm-btn .etb-ampm-icon {
-    width: 13px !important;
-    height: 13px !important;
+    width: 17px !important;
+    height: 17px !important;
     flex: 0 0 auto !important;
     display: block !important;
     color: currentColor !important;
