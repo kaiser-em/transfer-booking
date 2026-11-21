@@ -83,7 +83,7 @@ html, body {
     width: 100% !important;
     min-width: 0 !important; /* Permet le rétrécissement en dessous du contenu sur mobile */
     position: sticky !important;
-    top: 18px !important;
+    top: 20px !important;
     align-self: start !important;
     height: fit-content !important;
     z-index: 20 !important;
