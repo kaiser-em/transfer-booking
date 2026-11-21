@@ -3010,6 +3010,7 @@
                         .catch(function () { callback("fr"); });
                 }
             });
+            checkoutRoot.phoneIti = phoneIti;
         }
 
         // Le champ "Téléphone du réservataire" possède sa propre instance intl-tel-input,
@@ -3030,6 +3031,7 @@
                         .catch(function () { callback("fr"); });
                 }
             });
+            checkoutRoot.bookerPhoneIti = bookerPhoneIti;
         }
 
         if (typeof window.intlTelInput !== 'undefined' && phoneInputEl) {
@@ -3671,6 +3673,14 @@
                                 recalculateTotalWithTip(parseInt(cd.tip, 10) || 0);
                             }
                         }
+                    }
+
+                    // Restauration du code pays téléphone (intl-tel-input)
+                    if (checkoutRoot.phoneIti && typeof checkoutRoot.phoneIti.setCountry === 'function' && cd.phone_country) {
+                        checkoutRoot.phoneIti.setCountry(cd.phone_country);
+                    }
+                    if (checkoutRoot.bookerPhoneIti && typeof checkoutRoot.bookerPhoneIti.setCountry === 'function' && cd.booker_phone_country) {
+                        checkoutRoot.bookerPhoneIti.setCountry(cd.booker_phone_country);
                     }
                 }
             } catch (e) {}
@@ -5354,6 +5364,13 @@
                 var el = chkRoot.querySelector(id);
                 return el ? el.value : '';
             };
+            var getCountryIso2 = function (itiInst) {
+                if (itiInst && typeof itiInst.getSelectedCountryData === 'function') {
+                    var c = itiInst.getSelectedCountryData();
+                    return c && c.iso2 ? c.iso2 : '';
+                }
+                return '';
+            };
             var data = {
                 first_name:   g('#etb-passenger-first-name'),
                 last_name:    g('#etb-passenger-last-name'),
@@ -5363,6 +5380,8 @@
                 booker_name:  g('#etb-booker-name'),
                 booker_email: g('#etb-booker-email'),
                 booker_phone: g('#etb-booker-phone'),
+                phone_country:  getCountryIso2(chkRoot.phoneIti),
+                booker_phone_country: getCountryIso2(chkRoot.bookerPhoneIti),
                 flight:       g('#etb-flight-number'),
                 sign:         g('#etb-pickup-sign'),
                 notes:        g('#etb-chauffeur-notes'),
