@@ -3696,6 +3696,15 @@
                 // const tipSectionEl = checkoutRoot.querySelector('.etb-chk-tip-section');
                 // if (tipSectionEl) tipSectionEl.style.display = 'none';
             }
+
+            // Sécurité : forcer l'application du pourboire au chargement
+            // (retour Payment/Transfert → Checkout) au cas où le recalcul
+            // précédent n'aurait pas pris effet (pilule cochée mais montant absent)
+            const activeTipPill = checkoutRoot.querySelector('.etb-tip-pill.active');
+            if (activeTipPill && typeof recalculateTotalWithTip === 'function') {
+                const activeTipPct = parseInt(activeTipPill.dataset.tip, 10) || 0;
+                recalculateTotalWithTip(activeTipPct);
+            }
         };
 
         hydrateFromHandoff();
