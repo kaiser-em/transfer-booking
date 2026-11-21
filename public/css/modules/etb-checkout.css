@@ -87,6 +87,7 @@ html, body {
     align-self: start !important;
     height: fit-content !important;
     z-index: 20 !important;
+    margin-bottom: 20px !important;
 }
 
 .admin-bar .etb-checkout-right-col {
