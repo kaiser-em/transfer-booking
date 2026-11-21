@@ -658,8 +658,11 @@
 
                 const isCurrentlyOpen = timePopup.classList.contains('is-open');
                 if (isCurrentlyOpen) {
-                    timePopup.classList.remove('is-open');
-                    timePopup.style.setProperty('display', 'none', 'important');
+                    // Ne fermer (valider) que si l'heure ET la minute sont toutes deux choisies
+                    if (isTimeFullySelected()) {
+                        timePopup.classList.remove('is-open');
+                        timePopup.style.setProperty('display', 'none', 'important');
+                    }
                 } else {
                     refreshPastHoursRestrictions();
                     timePopup.classList.add('is-open');
@@ -685,6 +688,13 @@
                     }
                 });
             }
+
+            // Vérifie que l'heure ET la minute sont toutes deux sélectionnées (obligatoire avant validation)
+            const isTimeFullySelected = () => {
+                const hasHour   = !!timePopup.querySelector('.etb-hour-opt.active');
+                const hasMinute = !!timePopup.querySelector('.etb-minute-opt.active');
+                return hasHour && hasMinute;
+            };
 
             /// Fonction interne de mise à jour de la valeur 12h formatée et réévaluation de l'urgence en direct
             const update12hTime = () => {
@@ -782,9 +792,11 @@
                     this.classList.add('active');
                     update12hTime();
 
-                    // Fermeture immédiate de la boîte
-                    timePopup.classList.remove('is-open');
-                    timePopup.style.setProperty('display', 'none', 'important');
+                    // Fermer uniquement quand l'heure ET la minute sont toutes deux choisies
+                    if (isTimeFullySelected()) {
+                        timePopup.classList.remove('is-open');
+                        timePopup.style.setProperty('display', 'none', 'important');
+                    }
                 });
                 opt.addEventListener('keydown', function (e) {
                     const opts = Array.from(minuteOpts);
@@ -800,11 +812,13 @@
                 });
             });
 
-            // Fermer si clic n'importe où en dehors
+            // Fermer si clic n'importe où en dehors (uniquement si l'heure et la minute sont toutes deux choisies)
             document.addEventListener('pointerdown', function (e) {
                 if (!timeCol.contains(e.target)) {
-                    timePopup.classList.remove('is-open');
-                    timePopup.style.setProperty('display', 'none', 'important');
+                    if (isTimeFullySelected()) {
+                        timePopup.classList.remove('is-open');
+                        timePopup.style.setProperty('display', 'none', 'important');
+                    }
                 }
             });
         }
@@ -4274,7 +4288,7 @@
                             + '</div>'
                             + '<div class="etb-success-actions">'
                             + '<a href="' + encodeURI(homeReturnUrl) + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-                            + '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">' + etbT('Return to Booking') + '</a>'
+                            + '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
                             + '</div>'
                             + '</div>';
 
@@ -5026,7 +5040,7 @@
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-+ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">' + etbT('Return to Booking') + '</a>'
++ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
 + '</div>'
                                 + '</div>';
                             const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
@@ -5180,7 +5194,7 @@
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-+ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary">' + etbT('Return to Booking') + '</a>'
++ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
 + '</div>'
                                 + '</div>';
                             const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
@@ -5239,4 +5253,33 @@
     } else {
         safeStartApp();
     }
+
+    // Sauvegarde de l'état du checkout avant redirection "Return to Booking"
+    // afin que la page de transfert puisse restaurer les champs (date, heure,
+    // pickup, dropoff, durée, mode) au retour via ce lien.
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest('.etb-return-to-booking');
+        if (!link) return;
+        const checkoutRoot = document.querySelector('#etb-checkout-app');
+        if (!checkoutRoot) return;
+
+        const modeInput     = checkoutRoot.querySelector('#etb-chk-mode');
+        const pickupInput   = checkoutRoot.querySelector('#etb-chk-pickup');
+        const dropoffInput  = checkoutRoot.querySelector('#etb-chk-dropoff');
+        const durationInput = checkoutRoot.querySelector('#etb-chk-duration');
+        const dateInput     = checkoutRoot.querySelector('#etb-chk-date');
+        const timeInput     = checkoutRoot.querySelector('#etb-chk-time');
+
+        const formState = {
+            mode:    modeInput ? modeInput.value : '',
+            pickup:  pickupInput ? pickupInput.value : '',
+            dropoff: dropoffInput ? dropoffInput.value : '',
+            duration: durationInput ? durationInput.value : '4',
+            date:    dateInput ? dateInput.value : '',
+            time:    timeInput ? timeInput.value : ''
+        };
+        try {
+            sessionStorage.setItem('etb_quick_form_state', JSON.stringify(formState));
+        } catch (err) {}
+    });
 })();

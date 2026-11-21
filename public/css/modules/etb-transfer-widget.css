@@ -464,12 +464,12 @@
 
 .etb-quick-fleet-heading {
     font-family: inter, sans-serif !important;
-    font-size: 20px !important;
-    font-weight: 600 !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
     color: var(--etb-text-secondary) !important;
-    margin-bottom: 22px !important;
-    
-    letter-spacing: 0.08em !important;
+    margin-bottom: 20px !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
