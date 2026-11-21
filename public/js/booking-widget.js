@@ -3700,11 +3700,18 @@
             // Sécurité : forcer l'application du pourboire au chargement
             // (retour Payment/Transfert → Checkout) au cas où le recalcul
             // précédent n'aurait pas pris effet (pilule cochée mais montant absent)
-            const activeTipPill = checkoutRoot.querySelector('.etb-tip-pill.active');
-            if (activeTipPill && typeof recalculateTotalWithTip === 'function') {
-                const activeTipPct = parseInt(activeTipPill.dataset.tip, 10) || 0;
-                recalculateTotalWithTip(activeTipPct);
-            }
+            // On lit tip directement depuis sessionStorage plutôt que le DOM,
+            // car la pilule "None" porte déjà la classe .active par défaut dans le HTML.
+            try {
+                var rawCdTip = sessionStorage.getItem('etb_checkout_data');
+                if (rawCdTip) {
+                    var cdTip = JSON.parse(rawCdTip);
+                    var savedTip = cdTip && cdTip.tip !== undefined ? parseInt(cdTip.tip, 10) || 0 : 0;
+                    if (savedTip > 0 && typeof recalculateTotalWithTip === 'function') {
+                        recalculateTotalWithTip(savedTip);
+                    }
+                }
+            } catch (e) {}
         };
 
         hydrateFromHandoff();
