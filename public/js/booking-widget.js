@@ -4313,7 +4313,10 @@
             .then(response => response.json())
             .then(res => {
                 if (res.success) {
-                    try { sessionStorage.removeItem('etb_checkout_data'); } catch (e) {}
+                    // On NE vide PAS etb_checkout_data ici : il est nécessaire au retour
+                    // depuis la page de paiement pour restaurer le pourboire (et les autres
+                    // infos du checkout) dans le récapitulatif. Le nettoyage interviendra
+                    // uniquement si besoin après confirmation finale du paiement.
 
                     // SI PAIEMENT IMMÉDIAT : Redirection vers la page de paiement
                     const isExplicitPayLater = isPayLater || formData.get('etb_pay_later') === '1';
