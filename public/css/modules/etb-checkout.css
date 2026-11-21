@@ -87,8 +87,6 @@ html, body {
     align-self: start !important;
     height: fit-content !important;
     z-index: 20 !important;
-    will-change: transform !important; /* Optimisation mémoire GPU */
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .admin-bar .etb-checkout-right-col {
