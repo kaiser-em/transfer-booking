@@ -1737,7 +1737,8 @@ html, body {
 }
 
 /* ── RESPONSIVE CHECKOUT ── */
-@media (max-width: 980px) {
+/* Le checkout reste en 1 colonne jusqu'à 990px (au-delà il passe en 2 colonnes) */
+@media (max-width: 990px) {
     .etb-checkout-layout {
         grid-template-columns: 1fr !important;
         gap: 25px !important;
