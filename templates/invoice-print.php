@@ -118,7 +118,7 @@ $invoice_date   = get_the_date( 'd/m/Y', $booking_id );
         <div class="invoice-header">
             <div class="company-info">
                 <h1><?php echo esc_html( $company_name ); ?></h1>
-                <p>Services de Transfert VIP & Excursions Privées</p>
+                <p>Services de Transfert & Excursions Privées</p>
                 <p>E-mail : <?php echo esc_html( $admin_email ); ?></p>
             </div>
             <div class="invoice-meta">

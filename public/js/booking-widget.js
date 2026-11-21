@@ -2044,7 +2044,7 @@
             // 2. Mise à jour du lien Email (mailto)
             if (emailInquiryBtn) {
                 const isUrgentSubject = checkIsUrgent();
-                const subjectPrefix = isUrgentSubject ? etbT('🚨 URGENT (< 24H) - VIP Transfer Inquiry') : etbT('[Inquiry] VIP Transfer Booking');
+                const subjectPrefix = isUrgentSubject ? etbT('🚨 URGENT (< 24H) - Transfer Inquiry') : etbT('[Inquiry] Transfer Booking');
                 
                 const emailSubject = encodeURIComponent(subjectPrefix);
                 const emailBody    = encodeURIComponent(emailMessage.replace(/\*/g, ''));

@@ -856,7 +856,7 @@ class ETB_Meta_Manager {
 
         $general_settings = get_option( 'etb_general_settings', array() );
         $currency_symbol  = ! empty( $general_settings['currency'] ) ? sanitize_text_field( $general_settings['currency'] ) : '€';
-        $company_name     = get_bloginfo( 'name' );
+        $company_name     = ! empty( $general_settings['company_subtitle'] ) ? sanitize_text_field( $general_settings['company_subtitle'] ) : get_bloginfo( 'name' );
         $admin_email      = ! empty( $general_settings['admin_email'] ) && is_email( $general_settings['admin_email'] ) ? sanitize_email( $general_settings['admin_email'] ) : get_option( 'admin_email' );
 
         $total            = get_post_meta( $booking_id, '_etb_total_price', true );
@@ -926,7 +926,7 @@ class ETB_Meta_Manager {
             . '</div>'
             . '</div>'
             . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
-            . '<p style="margin: 0;">' . esc_html( $company_name ) . ' — VIP Chauffeur & Private Transfers</p>'
+            . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
             . '</div>'
             . '</div>'
             . '</div>';

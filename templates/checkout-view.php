@@ -33,7 +33,7 @@ $duration_val  = $has_quote ? ( $quote_data['duration'] ?? 4 ) : 4;
 $date_val      = $has_quote ? ( $quote_data['date'] ?? '' ) : '';
 $time_val      = $has_quote ? ( $quote_data['time'] ?? '' ) : '';
 $vehicle_id    = $has_quote ? ( $quote_data['vehicle_id'] ?? 0 ) : 0;
-$vehicle_name  = $has_quote ? ( $quote_data['vehicle_name'] ?? '' ) : 'Mercedes-Benz VIP Fleet';
+$vehicle_name  = $has_quote ? ( $quote_data['vehicle_name'] ?? '' ) : 'Mercedes-Benz Fleet';
 $vehicle_img   = $has_quote ? ( $quote_data['vehicle_img'] ?? '' ) : '';
 $pax_count     = $has_quote ? ( $quote_data['pax'] ?? 3 ) : 3;
 $bag_count     = $has_quote ? ( $quote_data['bag'] ?? 2 ) : 2;
@@ -257,7 +257,7 @@ if ( $etb_is_editing ) {
                 <span class="dashicons dashicons-arrow-left-alt2"></span>
                 <span><?php echo esc_html( $etb_back_label ); ?></span>
             </a>
-            <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( 'Finalize Your VIP Reservation' ) ); ?></h1>
+            <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( 'Finalize Your Reservation' ) ); ?></h1>
         </div>
 
         <!-- BOUTON SWITCHER THÈME (PILULE COULISSANTE VIP) -->

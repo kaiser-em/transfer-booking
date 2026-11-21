@@ -101,7 +101,7 @@ class ETB_I18n {
             // ── Checkout ──
             'Edit Ride Details'               => 'Modifier les détails du trajet',
             'Back to Vehicle Selection'       => 'Retour à la sélection du véhicule',
-            'Finalize Your VIP Reservation'   => 'Finalisez votre réservation VIP',
+            'Finalize Your Reservation'   => 'Finalisez votre réservation',
             'Airport Arrival'                 => 'Arrivée à l\'aéroport',
             'Real-time flight tracking included.' => 'Suivi de vol en temps réel inclus.',
             'Flight Number'                   => 'Numéro de vol',
@@ -382,7 +382,7 @@ class ETB_I18n {
             'Your quote request %s has been sent to our dispatch team.' => 'Votre demande de devis %s a été envoyée à notre équipe de régulation.',
             'Your reservation %s has been registered.' => 'Votre réservation %s a été enregistrée.',
             'Your short-notice reservation %s is being verified by dispatch.' => 'Votre réservation de dernière minute %s est en cours de vérification par la régulation.',
-            '[Inquiry] VIP Transfer Booking' => '[Demande] Réservation transfert VIP',
+            '[Inquiry] Transfer Booking' => '[Demande] Réservation transfert',
             'at' => 'à',
             'driver tip' => 'pourboire chauffeur',
             'e.g. Terminal 2E, AF 7704' => 'ex. Terminal 2E, AF 7704',
@@ -398,7 +398,7 @@ class ETB_I18n {
             '€/km sup.' => '€/km sup.',
             '✓ Selected' => '✓ Sélectionné',
             '🔴 Urgent Booking 🔴' => '🔴 Réservation urgente 🔴',
-            '🚨 URGENT (< 24H) - VIP Transfer Inquiry' => '🚨 URGENT (< 24H) - Demande de transfert VIP',
+            '🚨 URGENT (< 24H) - Transfer Inquiry' => '🚨 URGENT (< 24H) - Demande de transfert',
 
         );
     }

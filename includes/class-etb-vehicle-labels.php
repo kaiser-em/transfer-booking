@@ -32,7 +32,7 @@ class ETB_Vehicle_Labels {
 		if ( $key ) {
 			if ( false !== strpos( $key, 'sprinter' ) ) {
 				if ( false !== strpos( $key, 'vip' ) ) {
-					return array( 'name' => 'Mercedes VIP Sprinter', 'type' => 'Jet Van' );
+					return array( 'name' => 'Mercedes Sprinter', 'type' => 'Jet Van' );
 				}
 				return array( 'name' => 'Mercedes Sprinter', 'type' => 'Limo Bus' );
 			}

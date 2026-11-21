@@ -1066,7 +1066,7 @@ class ETB_Ajax {
 
         $quote_alert_note = '';
         if ( $requires_manual_approval && ! $is_quote_ride ) {
-            $alert_title = $is_upon_request ? "⭐ UPON REQUEST (CHAUFFEUR VIP) — VÉRIFICATION REQUISE" : "🚨 COURSE URGENTE (< 24H) — VÉRIFICATION REQUISE";
+            $alert_title = $is_upon_request ? "⭐ UPON REQUEST (CHAUFFEUR PRIVÉ) — VÉRIFICATION REQUISE" : "🚨 COURSE URGENTE (< 24H) — VÉRIFICATION REQUISE";
             $quote_alert_note = "\n═ " . $alert_title . " ═\n"
                 . "Prise en charge prévue le : " . $date . " à " . $time . "\n"
                 . "Montant fixé : " . number_format_i18n( $grand_total_with_tip, 2 ) . ' ' . $currency_symbol . "\n"
@@ -1424,7 +1424,7 @@ class ETB_Ajax {
             ? sanitize_email( $gen_settings['admin_email'] ) 
             : get_option( 'admin_email' );
             
-        $company_name = get_bloginfo( 'name' );
+        $company_name = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : get_bloginfo( 'name' );
 
         // Nettoyage sécurisé du nom pour les sujets d'e-mails
         $clean_name = preg_replace( '/[^\p{L}\p{N}\s\-\.]/u', '', $full_name );
@@ -1437,6 +1437,11 @@ class ETB_Ajax {
         // Lien WhatsApp direct vers le réservataire (champ Booker Phone du checkout)
         $booker_phone_digits = ! empty( $booker_phone ) ? preg_replace( '/[^0-9+]/', '', $booker_phone ) : '';
         $booker_whatsapp_link = ! empty( $booker_phone_digits ) ? 'https://wa.me/' . ltrim( $booker_phone_digits, '+' ) : '#';
+
+        // Le bouton WhatsApp Booker n'est affiché que si un Booker/Assistant a été choisi au checkout
+        $booker_whatsapp_block = ( $booker_type !== 'myself' && ! empty( $booker_phone ) )
+            ? '<p style="margin: 2px 0;"><a href="' . esc_url( $booker_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp Booker ' . esc_html( $booker_phone ) . '</a></p>'
+            : '';
 
         // En-têtes officiels stricts pour tous les envois (Client et Admin)
         $headers_client = ETB_Settings::get_mail_headers( $admin_email, $company_name );
@@ -1538,7 +1543,7 @@ class ETB_Ajax {
                 . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                 . '<div style="background: #0f172a; padding: 25px 30px;">'
                 . '<h1 style="margin: 0; color: #fbac18; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">' . esc_html( $company_name ) . '</h1>'
-                . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">VIP Urgent Reservation #' . $booking_ref . '</p>'
+                . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Urgent Reservation #' . $booking_ref . '</p>'
                 . '</div>'
                 . '<div style="padding: 30px;">'
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
@@ -1551,7 +1556,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 12px; color: #64748b; margin: 0;">No charge will be made until chauffeur availability is formally secured.</p>'
                 . '</div>'
                 . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
-                . '<p style="margin: 0;">' . esc_html( $company_name ) . ' — VIP Chauffeur & Private Transfers</p>'
+                . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
                 . '</div>'
                 . '</div>'
                 . '</div>';
@@ -1568,7 +1573,7 @@ class ETB_Ajax {
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
 . '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
-                . '<p style="margin: 2px 0;"><a href="' . esc_url( $booker_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp Booker ' . esc_html( $booker_phone ) . '</a></p>'
+                . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 16px; margin-bottom: 22px;">'
                 . '<strong style="font-size: 13px; color: #92400e; display: block; margin-bottom: 6px;">👉 Dispatch Procedure:</strong>'
@@ -1591,7 +1596,7 @@ class ETB_Ajax {
                 . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                 . '<div style="background: #0f172a; padding: 25px 30px;">'
                 . '<h1 style="margin: 0; color: #fbac18; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">' . esc_html( $company_name ) . '</h1>'
-                . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">VIP Custom Quote Request #' . $booking_ref . '</p>'
+                . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Custom Quote Request #' . $booking_ref . '</p>'
                 . '</div>'
                 . '<div style="padding: 30px;">'
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
@@ -1602,7 +1607,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '</div>'
                 . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
-                . '<p style="margin: 0;">' . esc_html( $company_name ) . ' — VIP Chauffeur & Private Transfers</p>'
+                . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
                 . '</div>'
                 . '</div>'
                 . '</div>';
@@ -1619,7 +1624,7 @@ class ETB_Ajax {
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
 . '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
-                . '<p style="margin: 2px 0;"><a href="' . esc_url( $booker_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp Booker ' . esc_html( $booker_phone ) . '</a></p>'
+                . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350f;">'
                 . '<strong>👉 Action:</strong> Price the route(s) in LimoExpress and send the payment link to the client.'
@@ -1686,7 +1691,7 @@ class ETB_Ajax {
             }
 
             if ( $is_pay_later ) {
-                $subject_client = 'Complete Your VIP Reservation #' . $booking_ref . ' — ' . $company_name;
+                $subject_client = 'Complete Your Reservation #' . $booking_ref . ' — ' . $company_name;
                 $message_client = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -1703,7 +1708,7 @@ class ETB_Ajax {
                     . '<p style="font-size: 12px; color: #64748b; text-align: center; margin-bottom: 0;">You can complete your payment online anytime prior to pickup.</p>'
                     . '</div>'
                     . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
-                    . '<p style="margin: 0;">' . esc_html( $company_name ) . ' — VIP Chauffeur & Private Transfers</p>'
+                    . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
                     . '</div>'
                     . '</div>'
                     . '</div>';
@@ -1720,7 +1725,7 @@ class ETB_Ajax {
                     . '<div style="padding: 28px;">'
                     . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
                     . '<p style="margin: 4px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
-                    . '<p style="margin: 4px 0;"><a href="' . esc_url( $booker_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp Booker ' . esc_html( $booker_phone ) . '</a></p>'
+                    . $booker_whatsapp_block
                     . '<p style="margin: 4px 0;"><strong>Vehicle:</strong> ' . esc_html( $vehicle_title ) . '</p>'
                     . '<p style="margin: 4px 0;"><strong>Route:</strong> ' . esc_html( $pickup ) . ' ➔ ' . esc_html( $dropoff_label ) . '</p>'
                     . '<p style="margin: 4px 0;"><strong>Date & Time:</strong> ' . esc_html( $formatted_dt ) . ' at ' . esc_html( $time ) . '</p>'
@@ -2206,13 +2211,13 @@ class ETB_Ajax {
         }
 
         // 3. Récupération et assainissement des données de transaction
-        $name           = sanitize_text_field( $_POST['name'] ?? 'VIP Customer' );
+        $name           = sanitize_text_field( $_POST['name'] ?? 'Customer' );
         $email          = sanitize_email( $_POST['email'] ?? '' );
         $phone          = sanitize_text_field( $_POST['phone'] ?? '' );
         $country        = sanitize_text_field( $_POST['country'] ?? 'FR' );
         $client_amount  = max( 0.0, floatval( $_POST['amount'] ?? 0.0 ) );
         $currency       = sanitize_text_field( $_POST['currency'] ?? 'eur' );
-        $route_info     = sanitize_text_field( $_POST['route'] ?? 'VIP Ride' );
+        $route_info     = sanitize_text_field( $_POST['route'] ?? 'Ride' );
         $car_name       = sanitize_text_field( $_POST['vehicle_name'] ?? 'Chauffeured Vehicle' );
         $booking_id     = absint( $_POST['booking_id'] ?? 0 );
         $tip_percentage = absint( $_POST['tip_percentage'] ?? 0 );
@@ -2909,7 +2914,7 @@ class ETB_Ajax {
         // 9. Envoi du reçu officiel au client avec le récapitulatif détaillé ("Things paid for")
         $customer_email = get_post_meta( $booking_id, '_etb_customer_email', true );
         $customer_name  = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client';
-        $company_name   = get_bloginfo( 'name' );
+        $company_name   = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : get_bloginfo( 'name' );
 
         $paid_limo_id   = get_post_meta( $booking_id, '_etb_limo_booking_id', true );
         $kymark_paid_ref = ( class_exists( 'ETB_Kymark' ) ) ? ETB_Kymark::get_display_ref( $booking_id ) : '';
@@ -3006,7 +3011,7 @@ class ETB_Ajax {
             $single_dt      = ( $single_ts ? date( 'D, d M Y', $single_ts ) : $single_date ) . ( ! empty( $single_time ) ? ' • ' . $single_time : '' );
             $single_flight  = get_post_meta( $booking_id, '_etb_flight_number', true );
             $single_vehs    = get_post_meta( $booking_id, '_etb_vehicles', true ) ?: array();
-            $single_v_title = 'VIP Chauffeured Vehicle';
+            $single_v_title = 'Chauffeured Vehicle';
             if ( ! empty( $single_vehs ) && is_array( $single_vehs ) ) {
                 foreach ( $single_vehs as $v_id => $q ) {
                     if ( $q > 0 ) { $single_v_title = get_the_title( $v_id ); break; }
@@ -3057,7 +3062,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 13px; color: #475569; margin: 0;">Your chauffeur will send an SMS update prior to pickup. Thank you for your trust.</p>'
                 . '</div>'
                 . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
-                . '<p style="margin: 0;">' . esc_html( $company_name ) . ' — VIP Chauffeur & Private Transfers</p>'
+                . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
                 . '</div>'
                 . '</div>'
                 . '</div>';
@@ -3165,7 +3170,7 @@ class ETB_Ajax {
         $payment_base_url = ! empty( $gen_settings['payment_page_url'] ) ? esc_url_raw( $gen_settings['payment_page_url'] ) : home_url( '/payment/' );
         $payment_link_url = add_query_arg( 'ref', $pay_token, $payment_base_url );
 
-        $company_name    = get_bloginfo( 'name' );
+        $company_name    = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : get_bloginfo( 'name' );
         $currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
         $total_price     = floatval( get_post_meta( $booking_id, '_etb_total_price', true ) );
         $pickup          = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: '—';
@@ -3231,7 +3236,7 @@ class ETB_Ajax {
             } else {
                 // Mono-trajet
                 $single_vehs    = get_post_meta( $booking_id, '_etb_vehicles', true ) ?: array();
-                $single_v_title = 'VIP Chauffeured Vehicle';
+                $single_v_title = 'Chauffeured Vehicle';
                 if ( ! empty( $single_vehs ) && is_array( $single_vehs ) ) {
                     foreach ( $single_vehs as $v_id => $q ) { if ( $q > 0 ) { $single_v_title = get_the_title( $v_id ); break; } }
                 }
@@ -3252,7 +3257,7 @@ class ETB_Ajax {
             }
 
             $headers_client = ETB_Settings::get_mail_headers( $admin_email, $company_name );
-            $subject_client = 'Complete Your VIP Reservation ' . $booking_ref . ' — ' . $company_name;
+            $subject_client = 'Complete Your Reservation ' . $booking_ref . ' — ' . $company_name;
 
             $message_client = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                 . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
@@ -3262,7 +3267,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '<div style="padding: 30px;">'
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $customer_name ) . '</strong>,</p>'
-                . '<p style="font-size: 14px; margin-bottom: 20px;">We noticed you started reserving your VIP transfers but didn\'t finish the payment step. We have kept your vehicles reserved for you.</p>'
+                . '<p style="font-size: 14px; margin-bottom: 20px;">We noticed you started reserving your transfers but didn\'t finish the payment step. We have kept your vehicles reserved for you.</p>'
                 . $reminder_table_html
             . '<div style="text-align: center; margin: 26px 0 16px 0;">'
             . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 50px; font-weight: 800; font-size: 14px; display: inline-block;">Complete Your Reservation Now ➔</a>'

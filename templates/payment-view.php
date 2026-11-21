@@ -97,7 +97,7 @@ if ( $url_amount > 0 ) {
 
 // 4. Récupération des détails complets de la réservation
 if ( $has_valid_booking && ! $is_tampered ) {
-    $customer_name   = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: ( $pay_data['client_name'] ?? 'VIP Client' );
+    $customer_name   = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: ( $pay_data['client_name'] ?? 'Client' );
     $customer_email  = get_post_meta( $booking_id, '_etb_customer_email', true ) ?: ( $pay_data['client_email'] ?? '' );
     $customer_phone  = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: ( $pay_data['client_phone'] ?? '' );
     $pickup_address  = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: ( $pay_data['pickup'] ?? '—' );
@@ -145,7 +145,7 @@ if ( $has_valid_booking && ! $is_tampered ) {
     $order_trips   = get_post_meta( $booking_id, '_etb_order_trips', true ) ?: ( $pay_data['trips'] ?? array() );
     
     $vehicles = get_post_meta( $booking_id, '_etb_vehicles', true ) ?: array();
-    $vehicle_title = 'VIP Chauffeured Vehicle';
+    $vehicle_title = 'Chauffeured Vehicle';
     $vehicle_img   = '';
     if ( ! empty( $vehicles ) && is_array( $vehicles ) ) {
         foreach ( $vehicles as $v_id => $q ) {
@@ -160,7 +160,7 @@ if ( $has_valid_booking && ! $is_tampered ) {
         }
     }
 } else {
-    $customer_name   = 'VIP Client';
+    $customer_name   = 'Client';
     $customer_email  = '';
     $customer_phone  = '';
     $pickup_address  = '—';
@@ -177,7 +177,7 @@ if ( $has_valid_booking && ! $is_tampered ) {
     $total_luggage   = 0;
     $baby_seats      = 0;
     $booster_seats   = 0;
-    $vehicle_title   = 'VIP Chauffeured Vehicle';
+    $vehicle_title   = 'Chauffeured Vehicle';
     $vehicle_img     = '';
 }
 
