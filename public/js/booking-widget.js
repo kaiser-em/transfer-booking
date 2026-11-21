@@ -3617,6 +3617,64 @@
             // Calcul initial du pourboire à 0%
             recalculateTotalWithTip(0);
 
+            // Restauration des informations du checkout depuis la session
+            // (retour Transfert → Checkout) : prénom, email, téléphone, pourboire,
+            // passagers, bagages, sièges enfants, notes, etc.
+            try {
+                var rawCd = sessionStorage.getItem('etb_checkout_data');
+                if (rawCd) {
+                    var cd = JSON.parse(rawCd);
+                    var setField = function (selector, val) {
+                        var el = checkoutRoot.querySelector(selector);
+                        if (el && val !== undefined && val !== null && val !== '') el.value = val;
+                    };
+                    setField('#etb-passenger-first-name', cd.first_name);
+                    setField('#etb-passenger-last-name', cd.last_name);
+                    setField('#etb-passenger-email', cd.email);
+                    setField('#etb-passenger-phone', cd.phone);
+                    setField('#etb-booker-name', cd.booker_name);
+                    setField('#etb-booker-email', cd.booker_email);
+                    setField('#etb-booker-phone', cd.booker_phone);
+                    setField('#etb-flight-number', cd.flight);
+                    setField('#etb-pickup-sign', cd.sign);
+                    setField('#etb-chauffeur-notes', cd.notes);
+                    setField('#etb-chk-pax-input', cd.pax);
+                    setField('#etb-chk-bag-input', cd.bag);
+                    setField('#etb-chk-cabin-bag-input', cd.cabin);
+                    setField('#etb-chk-baby-seats', cd.baby);
+                    setField('#etb-chk-booster-seats', cd.booster);
+
+                    // Bascule Moi / Invité
+                    if (cd.booker_type) {
+                        var rb = checkoutRoot.querySelector('input[name="etb_booker_type"][value="' + String(cd.booker_type).replace(/"/g, '\\"') + '"]');
+                        if (rb) rb.checked = true;
+                        var guestFields = checkoutRoot.querySelector('#etb-guest-booker-fields');
+                        var toggleMyself = checkoutRoot.querySelector('#etb-toggle-myself');
+                        var toggleGuest = checkoutRoot.querySelector('#etb-toggle-guest');
+                        if (guestFields && toggleMyself && toggleGuest) {
+                            var isGuest = String(cd.booker_type) === 'guest';
+                            guestFields.style.display = isGuest ? '' : 'none';
+                            toggleMyself.classList.toggle('active', !isGuest);
+                            toggleGuest.classList.toggle('active', isGuest);
+                        }
+                    }
+
+                    // Pourboire : cocher la pilule sauvegardée et recalculer le total
+                    if (cd.tip !== undefined) {
+                        var tipPill = checkoutRoot.querySelector('.etb-tip-pill[data-tip="' + String(cd.tip) + '"]');
+                        if (tipPill) {
+                            checkoutRoot.querySelectorAll('.etb-tip-pill').forEach(function (p) { p.classList.remove('active'); });
+                            tipPill.classList.add('active');
+                            var tr = tipPill.querySelector('input[type="radio"]');
+                            if (tr) tr.checked = true;
+                            if (typeof recalculateTotalWithTip === 'function') {
+                                recalculateTotalWithTip(parseInt(cd.tip, 10) || 0);
+                            }
+                        }
+                    }
+                }
+            } catch (e) {}
+
             // 💡 GESTION DE L'UPON REQUEST AU CHARGEMENT
             const isUponRequestEl = checkoutRoot.querySelector('#etb-chk-is-upon-request');
             const isUponRequest = isUponRequestEl && isUponRequestEl.value === '1';
@@ -5282,4 +5340,53 @@
             sessionStorage.setItem('etb_quick_form_state', JSON.stringify(formState));
         } catch (err) {}
     });
+
+    // Sauvegarde continue des informations du checkout (client, pourboire, pax, bagages, sièges, notes)
+    // afin de les restaurer au retour Transfert → Checkout via sessionStorage (clé etb_checkout_data).
+    (function () {
+        var chkRoot = document.querySelector('#etb-checkout-app');
+        if (!chkRoot) return;
+
+        var saveCheckoutData = function () {
+            var tipPill = chkRoot.querySelector('.etb-tip-pill.active');
+            var bookerType = chkRoot.querySelector('input[name="etb_booker_type"]:checked');
+            var g = function (id) {
+                var el = chkRoot.querySelector(id);
+                return el ? el.value : '';
+            };
+            var data = {
+                first_name:   g('#etb-passenger-first-name'),
+                last_name:    g('#etb-passenger-last-name'),
+                email:        g('#etb-passenger-email'),
+                phone:        g('#etb-passenger-phone'),
+                booker_type:  bookerType ? bookerType.value : 'myself',
+                booker_name:  g('#etb-booker-name'),
+                booker_email: g('#etb-booker-email'),
+                booker_phone: g('#etb-booker-phone'),
+                flight:       g('#etb-flight-number'),
+                sign:         g('#etb-pickup-sign'),
+                notes:        g('#etb-chauffeur-notes'),
+                pax:          g('#etb-chk-pax-input') || '1',
+                bag:          g('#etb-chk-bag-input') || '0',
+                cabin:        g('#etb-chk-cabin-bag-input') || '0',
+                baby:         g('#etb-chk-baby-seats') || '0',
+                booster:      g('#etb-chk-booster-seats') || '0',
+                tip:          tipPill ? ((tipPill.querySelector('input[type="radio"]') || {}).value || '0') : '0'
+            };
+            try {
+                sessionStorage.setItem('etb_checkout_data', JSON.stringify(data));
+            } catch (err) {}
+        };
+
+        // À chaque saisie ou sélection dans le formulaire checkout
+        chkRoot.addEventListener('input', saveCheckoutData);
+        chkRoot.addEventListener('change', saveCheckoutData);
+
+        // Les boutons +/- et les pilules de pourboire modifient l'état sans event input : sauvegarde au clic
+        chkRoot.addEventListener('click', function (e) {
+            if (e.target.closest('.etb-pax-minus,.etb-pax-plus,.etb-bag-minus,.etb-bag-plus,.etb-cabin-bag-minus,.etb-cabin-bag-plus,.etb-seat-minus,.etb-seat-plus,.etb-booster-minus,.etb-booster-plus,.etb-tip-pill')) {
+                setTimeout(saveCheckoutData, 0);
+            }
+        });
+    })();
 })();
