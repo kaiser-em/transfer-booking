@@ -862,6 +862,29 @@ class ETB_Meta_Manager {
         $total            = get_post_meta( $booking_id, '_etb_total_price', true );
         $formatted_total  = number_format_i18n( (float) $total, 2 ) . ' ' . $currency_symbol;
 
+        // Détails de la mission (si disponibles)
+        $status_pickup   = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: '—';
+        $status_dropoff  = get_post_meta( $booking_id, '_etb_dropoff_info', true ) ?: '—';
+        $status_adults   = absint( get_post_meta( $booking_id, '_etb_adults', true ) );
+        $status_children = absint( get_post_meta( $booking_id, '_etb_children', true ) );
+        $status_pax      = ( $status_adults > 0 ? $status_adults : 1 ) + $status_children;
+        $status_checked  = absint( get_post_meta( $booking_id, '_etb_checked_luggage', true ) );
+        $status_cabin    = absint( get_post_meta( $booking_id, '_etb_cabin_bags', true ) );
+        $status_baby     = absint( get_post_meta( $booking_id, '_etb_baby_seat_count', true ) );
+        $status_booster  = absint( get_post_meta( $booking_id, '_etb_booster_seat_count', true ) );
+        $status_tip      = floatval( get_post_meta( $booking_id, '_etb_tip_amount', true ) );
+        $status_flight   = get_post_meta( $booking_id, '_etb_flight_number', true );
+        $status_sign     = get_post_meta( $booking_id, '_etb_pickup_sign', true );
+        $status_notes    = get_post_meta( $booking_id, '_etb_notes', true );
+        $status_phone    = get_post_meta( $booking_id, '_etb_customer_phone', true );
+
+        // Titre véhicule
+        $status_v_title = 'Chauffeured Vehicle';
+        $status_vehs    = get_post_meta( $booking_id, '_etb_vehicles', true ) ?: array();
+        if ( ! empty( $status_vehs ) && is_array( $status_vehs ) ) {
+            foreach ( $status_vehs as $v_id => $q ) { if ( $q > 0 ) { $status_v_title = get_the_title( $v_id ); break; } }
+        }
+
         // Formatage de la date en "03 Oct 2026"
         $date_ts          = strtotime( $date );
         $formatted_dt     = $date_ts ? date( 'd M Y', $date_ts ) : $date;
@@ -920,6 +943,22 @@ class ETB_Meta_Manager {
             . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Booking Reference:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">#' . esc_html( $client_ref ) . '</td></tr>'
             . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $datetime_display ) . '</td></tr>'
             . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">Total Fare:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 800; color: #e65a15;">' . $formatted_total . '</td></tr>'
+            . '</table>'
+            // Détails mission (vehicle, route, passagers, bagages, sièges, tip, préférences, contact)
+            . '<table style="width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13.5px;">'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Vehicle:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $status_v_title ) . '</td></tr>'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Pickup:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pickup ) . '</td></tr>'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Drop-off:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_dropoff ) . '</td></tr>'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $formatted_dt ) . '</td></tr>'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pax ) . ' Pax</td></tr>'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_checked ) . ' Checked, ' . esc_html( $status_cabin ) . ' Cabin</td></tr>'
+            . ( $status_baby > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_baby ) . '</td></tr>' : '' )
+            . ( $status_booster > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_booster ) . '</td></tr>' : '' )
+            . ( $status_tip > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $status_tip, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
+            . ( $status_flight ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Flight:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0284c7;">' . esc_html( $status_flight ) . '</td></tr>' : '' )
+            . ( $status_sign ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Greeting Sign:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $status_sign ) . '</td></tr>' : '' )
+            . ( ! empty( $status_notes ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Requests:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #e65a15; font-style: italic;">' . esc_html( $status_notes ) . '</td></tr>' : '' )
+            . ( $status_phone ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Phone:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_phone ) . '</td></tr>' : '' )
             . '</table>'
             . '<div style="margin-top: 25px; padding: 14px 16px; background: #f8fafc; border-radius: 6px; font-size: 12.5px; color: #64748b; text-align: center;">'
             . 'If you have any questions, feel free to reply directly to this email.'

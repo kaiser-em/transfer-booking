@@ -1601,6 +1601,9 @@ class ETB_Ajax {
                 . '<div style="padding: 30px;">'
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
                 . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your inquiry. Our dispatch regulation is currently calculating your tailored quotation for your planned itinerary.</p>'
+                . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
+                . '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $booker_whatsapp_block
                 . $itinerary_table_html
                 . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                 . '<p style="margin: 0; font-size: 13px; color: #334155;">Our team will transmit your final quotation with a direct settlement link within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>.</p>'
@@ -3173,6 +3176,9 @@ class ETB_Ajax {
         $company_name    = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : get_bloginfo( 'name' );
         $currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
         $total_price     = floatval( get_post_meta( $booking_id, '_etb_total_price', true ) );
+        $cust_phone      = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
+        $cust_phone_digits = ! empty( $cust_phone ) ? preg_replace( '/[^0-9+]/', '', $cust_phone ) : '';
+        $cust_whatsapp_link = ! empty( $cust_phone_digits ) ? 'https://wa.me/' . ltrim( $cust_phone_digits, '+' ) : '#';
         $pickup          = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: '—';
         $dropoff         = get_post_meta( $booking_id, '_etb_dropoff_info', true ) ?: '—';
         $date            = get_post_meta( $booking_id, '_etb_booking_date', true );
@@ -3269,6 +3275,8 @@ class ETB_Ajax {
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $customer_name ) . '</strong>,</p>'
                 . '<p style="font-size: 14px; margin-bottom: 20px;">We noticed you started reserving your transfers but didn\'t finish the payment step. We have kept your vehicles reserved for you.</p>'
                 . $reminder_table_html
+                . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $customer_name ) . ' (<a href="mailto:' . esc_attr( $customer_email ) . '">' . esc_html( $customer_email ) . '</a> | <a href="tel:' . esc_attr( $cust_phone ) . '">' . esc_html( $cust_phone ) . '</a>)</p>'
+                . ( ! empty( $cust_phone ) ? '<p style="margin: 2px 0;"><a href="' . esc_url( $cust_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $cust_phone ) . '</a></p>' : '' )
             . '<div style="text-align: center; margin: 26px 0 16px 0;">'
             . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 50px; font-weight: 800; font-size: 14px; display: inline-block;">Complete Your Reservation Now ➔</a>'
             . '</div>'
