@@ -3709,6 +3709,16 @@
                     var savedTip = cdTip && cdTip.tip !== undefined ? parseInt(cdTip.tip, 10) || 0 : 0;
                     if (savedTip > 0 && typeof recalculateTotalWithTip === 'function') {
                         recalculateTotalWithTip(savedTip);
+                        // Cocher explicitement la pilule ET le radio correspondant,
+                        // car le HTML PHP met "None" checked par défaut et le radio
+                        // n'est pas mis à jour par recalculateTotalWithTip seul.
+                        var savedTipPill = checkoutRoot.querySelector('.etb-tip-pill[data-tip="' + savedTip + '"]');
+                        if (savedTipPill) {
+                            checkoutRoot.querySelectorAll('.etb-tip-pill').forEach(function (p) { p.classList.remove('active'); });
+                            savedTipPill.classList.add('active');
+                            var savedTipRadio = savedTipPill.querySelector('input[type="radio"]');
+                            if (savedTipRadio) savedTipRadio.checked = true;
+                        }
                     }
                 }
             } catch (e) {}
@@ -4260,6 +4270,16 @@
             const tipVal   = checkoutRoot.querySelector('#etb-chk-tip-amount')?.value || '0';
 
             const formData = new FormData(formEl);
+
+            // Surcharge du pourboire : le HTML peut avoir "None" checked par défaut,
+            // on force la valeur réelle de la pilule active et du montant calculé.
+            var activeTipPct = 0;
+            var activeTipPill = checkoutRoot.querySelector('.etb-tip-pill.active');
+            if (activeTipPill) {
+                activeTipPct = parseInt(activeTipPill.dataset.tip, 10) || 0;
+            }
+            formData.set('etb_driver_tip', String(activeTipPct));
+            formData.set('etb_tip_amount', String(tipVal));
 
             // Injection du numéro international certifié E.164 (ex: +33612345678) pour LimoExpress
             if (phoneIti) {
