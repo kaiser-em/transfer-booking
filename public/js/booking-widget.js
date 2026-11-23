@@ -806,26 +806,31 @@
             };
 
             // 1. Bascule AM / PM avec rafraîchissement immédiat des heures disponibles
+            const selectAmpm = (val) => {
+                timePopup.querySelectorAll('.etb-ampm-btn').forEach(b => b.classList.remove('active'));
+                const target = timePopup.querySelector('.etb-ampm-btn[data-val="' + val + '"]');
+                if (target) target.classList.add('active');
+
+                // Masque l'alerte et le flash dès qu'AM ou PM est choisi
+                const alertEl = timePopup.querySelector('.etb-time-alert');
+                if (alertEl) alertEl.classList.remove('is-visible');
+                const capsule = timePopup.querySelector('.etb-quick-ampm-capsule');
+                if (capsule) capsule.classList.remove('bg-red');
+                if (ampmFlashTimer) { clearTimeout(ampmFlashTimer); ampmFlashTimer = null; }
+
+                // Rafraîchissement immédiat de l'état des heures (AM vs PM)
+                if (typeof refreshPastHoursRestrictions === 'function') {
+                    refreshPastHoursRestrictions();
+                    scrollToFirstActive();
+                }
+
+                update12hTime();
+            };
+
             timePopup.querySelectorAll('.etb-ampm-btn').forEach(btn => {
                 btn.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    timePopup.querySelectorAll('.etb-ampm-btn').forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
-
-                    // Masque l'alerte et le flash dès qu'AM ou PM est choisi
-                    const alertEl = timePopup.querySelector('.etb-time-alert');
-                    if (alertEl) alertEl.classList.remove('is-visible');
-                    const capsule = timePopup.querySelector('.etb-quick-ampm-capsule');
-                    if (capsule) capsule.classList.remove('bg-red');
-                    if (ampmFlashTimer) { clearTimeout(ampmFlashTimer); ampmFlashTimer = null; }
-
-                    // Rafraîchissement immédiat de l'état des heures (AM vs PM)
-                    if (typeof refreshPastHoursRestrictions === 'function') {
-                        refreshPastHoursRestrictions();
-                        scrollToFirstActive();
-                    }
-
-                    update12hTime();
+                    selectAmpm(this.dataset.val);
                 });
 
                 // Navigation clavier entre AM et PM (flèches)
@@ -834,10 +839,12 @@
                     const pmBtn = timePopup.querySelector('.etb-ampm-btn[data-val="PM"]');
                     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
                         e.preventDefault();
-                        if (pmBtn) { pmBtn.focus(); pmBtn.click(); }
+                        e.stopPropagation();
+                        if (pmBtn) { selectAmpm('PM'); pmBtn.focus(); }
                     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
                         e.preventDefault();
-                        if (amBtn) { amBtn.focus(); amBtn.click(); }
+                        e.stopPropagation();
+                        if (amBtn) { selectAmpm('AM'); amBtn.focus(); }
                     }
                 });
             });
