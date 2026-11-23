@@ -3036,6 +3036,27 @@ class ETB_Ajax {
                 . '</div>';
         }
 
+        // Récapitulatif détaillé pour le reçu client (Base Fare + extras + Total)
+        $base_fare = floatval( get_post_meta( $booking_id, '_etb_base_price', true ) );
+        $summary_rows_html = '';
+        if ( $base_fare > 0 ) {
+            $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $base_fare, 2 ) . ' ' . esc_html( $currency_sym ) . '</td></tr>';
+        }
+        if ( $stored_baby_count > 0 ) {
+            $fee_baby = $paid_baby * 50;
+            $price_txt = $fee_baby > 0 ? '+' . number_format_i18n( $fee_baby, 2 ) . ' ' . $currency_sym : 'Free';
+            $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat (x' . $stored_baby_count . '):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . $price_txt . '</td></tr>';
+        }
+        if ( $stored_booster_count > 0 ) {
+            $fee_booster = $paid_booster * 50;
+            $price_txt = $fee_booster > 0 ? '+' . number_format_i18n( $fee_booster, 2 ) . ' ' . $currency_sym : 'Free';
+            $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat (x' . $stored_booster_count . '):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . $price_txt . '</td></tr>';
+        }
+        if ( $stored_tip_amount > 0 ) {
+            $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Gratuity (' . $stored_tip_pct . '%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $stored_tip_amount, 2 ) . ' ' . $currency_sym . '</td></tr>';
+        }
+        $summary_rows_html .= '<tr style="border-top: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a;">Total Amount:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . number_format_i18n( $amount, 2 ) . ' ' . esc_html( $currency_sym ) . '</td></tr>';
+
         if ( ! empty( $customer_email ) && is_email( $customer_email ) ) {
             $subject = 'Official Payment Receipt #' . $final_ref . ' — ' . $company_name;
             $message = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
@@ -3062,6 +3083,10 @@ class ETB_Ajax {
                 . '</div>'
                 . '</div>'
                 . $paid_items_html
+                . '<table style="width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 13px;">'
+                . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase;">Payment Summary</td></tr>'
+                . $summary_rows_html
+                . '</table>'
                 . '<p style="font-size: 13px; color: #475569; margin: 0;">Your chauffeur will send an SMS update prior to pickup. Thank you for your trust.</p>'
                 . '</div>'
                 . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
