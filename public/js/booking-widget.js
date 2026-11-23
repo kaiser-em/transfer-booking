@@ -715,6 +715,17 @@
                 if (firstMinute) firstMinute.scrollIntoView({ block: 'start' });
             };
 
+            // Retourne l'option suivante/précédente qui n'est pas désignée comme passée (navigation clavier)
+            const nextActiveOpt = (opts, idx, step) => {
+                const n = opts.length;
+                let i = (idx + step + n) % n;
+                while (i !== idx) {
+                    if (!opts[i].classList.contains('etb-time-opt--past')) return opts[i];
+                    i = (i + step + n) % n;
+                }
+                return null;
+            };
+
             // Ouvrir / Fermer le sélecteur au clic sur la colonne heure
             timeCol.addEventListener('click', function (e) {
                 if (e.target.closest('#etb-quick-time-popup')) return;
@@ -745,7 +756,7 @@
                             timePopup.style.setProperty('display', 'flex', 'important');
                             scrollToFirstActive();
                         }
-                        const firstOpt = timePopup.querySelector('.etb-hour-opt.active') || timePopup.querySelector('.etb-hour-opt');
+                        const firstOpt = timePopup.querySelector('.etb-hour-opt.active:not(.etb-time-opt--past)') || timePopup.querySelector('.etb-hour-opt:not(.etb-time-opt--past)');
                         if (firstOpt) firstOpt.focus();
                     } else if (e.key === 'Escape') {
                         timePopup.classList.remove('is-open');
@@ -831,11 +842,12 @@
                     scrollToFirstActive();
                 });
                 opt.addEventListener('keydown', function (e) {
+                    if (this.classList.contains('etb-time-opt--past')) return;
                     const opts = Array.from(hourOpts);
                     const idx  = opts.indexOf(this);
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); }
-                    else if (e.key === 'ArrowDown') { e.preventDefault(); (opts[idx + 1] || opts[0]).focus(); }
-                    else if (e.key === 'ArrowUp') { e.preventDefault(); (opts[idx - 1] || opts[opts.length - 1]).focus(); }
+                    else if (e.key === 'ArrowDown') { e.preventDefault(); const next = nextActiveOpt(opts, idx, 1); if (next) next.focus(); }
+                    else if (e.key === 'ArrowUp') { e.preventDefault(); const next = nextActiveOpt(opts, idx, -1); if (next) next.focus(); }
                     else if (e.key === 'Escape') {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
@@ -867,11 +879,12 @@
                     }
                 });
                 opt.addEventListener('keydown', function (e) {
+                    if (this.classList.contains('etb-time-opt--past')) return;
                     const opts = Array.from(minuteOpts);
                     const idx  = opts.indexOf(this);
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); if (timeInput) timeInput.focus(); }
-                    else if (e.key === 'ArrowDown') { e.preventDefault(); (opts[idx + 1] || opts[0]).focus(); }
-                    else if (e.key === 'ArrowUp') { e.preventDefault(); (opts[idx - 1] || opts[opts.length - 1]).focus(); }
+                    else if (e.key === 'ArrowDown') { e.preventDefault(); const next = nextActiveOpt(opts, idx, 1); if (next) next.focus(); }
+                    else if (e.key === 'ArrowUp') { e.preventDefault(); const next = nextActiveOpt(opts, idx, -1); if (next) next.focus(); }
                     else if (e.key === 'Escape') {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
