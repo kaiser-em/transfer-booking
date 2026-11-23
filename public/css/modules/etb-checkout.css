@@ -2265,7 +2265,7 @@ html, body {
 
     /* Pilules de pourboire : 2 colonnes sur très petit écran */
     .etb-chk-tip-pills {
-        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-columns: repeat(4, 1fr) !important;
     }
     .etb-tip-pill {
         font-size: 11px !important;
@@ -2515,5 +2515,43 @@ html, body {
         width: 100% !important;
         padding: 14px 20px !important;
         font-size: 14px !important;
+    }
+
+    .etb-checkout-card {
+        padding: 24px 10px !important;
+    }
+
+    .etb-chk-sticky-card{
+        padding: 24px 10px !important;
+    }
+
+
+}
+
+.etb-chk-action-buttons{
+    display: flex; flex-direction: column !important ; gap: 10px;
+}
+
+
+
+
+@media (min-width: 990px){
+    .etb-checkout-layout{
+    grid-template-columns: 1fr !important;
+ }
+ 
+ .etb-chk-action-buttons{
+        flex-direction: row  !important  ;
+    }
+
+    
+}
+@media (min-width: 1024px){
+       .etb-checkout-layout{
+    grid-template-columns: 1.4fr 1fr !important;
+ }
+
+ .etb-chk-action-buttons{
+        flex-direction: column  !important  ;
     }
 }

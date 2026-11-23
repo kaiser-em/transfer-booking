@@ -915,7 +915,7 @@ if ( $etb_is_editing ) {
 
                     <!-- Sélecteur de Pourboire chauffeur -->
                     <div class="etb-chk-tip-section" style="<?php echo $hide_tip_section ? 'display: none;' : ''; ?>">
-                        <label class="etb-chk-tip-title"><?php echo esc_html( ETB_I18n::t( 'Add Driver Tip (Optional)' ) ); ?></label>
+                        <label class="etb-chk-tip-title"><?php echo esc_html( ETB_I18n::t( 'Driver Tip (Optional)' ) ); ?></label>
                         <div class="etb-chk-tip-pills">
                             <label class="etb-tip-pill active" data-tip="0">
                                 <input type="radio" name="etb_driver_tip" value="0" checked>
@@ -985,7 +985,7 @@ if ( $etb_is_editing ) {
                     </div>
 
                     <!-- Boutons d'action principaux -->
-                    <div class="etb-chk-action-buttons" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="etb-chk-action-buttons" >
                         <?php if ( ! $is_upon_request && ! $is_urgent_booking && ! ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 ) ) : ?>
                             <!-- Réservation standard : DEUX boutons visibles -->
                             <!-- 1. Submit Request (Quote flow) -->
