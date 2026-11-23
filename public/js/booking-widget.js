@@ -603,7 +603,7 @@
             timePopup.classList.remove('is-open');
             timePopup.style.setProperty('display', 'none', 'important');
 
-            // Fonction de grisement des heures passées si la date est Aujourd'hui
+            // Fonction de grisement des heures et minutes passées si la date est Aujourd'hui
             const refreshPastHoursRestrictions = () => {
                 const selectedDateStr = dateInput ? dateInput.value.trim() : '';
                 const now = new Date();
@@ -611,8 +611,20 @@
                 const isToday = (selectedDateStr === todayFormatted);
 
                 const currentHour24 = now.getHours();
+                const currentMinute = now.getMinutes();
                 const activeAmpmEl  = timePopup.querySelector('.etb-ampm-btn.active');
                 const activeAmpm    = activeAmpmEl ? activeAmpmEl.dataset.val : 'AM';
+
+                const currentAmpm = () => {
+                    const el = timePopup.querySelector('.etb-ampm-btn.active');
+                    return el ? el.dataset.val : 'AM';
+                };
+                const to24 = (h12) => {
+                    let h = h12;
+                    if (currentAmpm() === 'PM' && h12 < 12) h += 12;
+                    if (currentAmpm() === 'AM' && h12 === 12) h = 0;
+                    return h;
+                };
 
                 // 1. Bouton AM si on est déjà l'après-midi
                 const amBtn = timePopup.querySelector('.etb-ampm-btn[data-val="AM"]');
@@ -632,24 +644,75 @@
                     }
                 }
 
-                // 2. Grisement des heures individuelles
+                // 2. Grisement des heures individuelles (uniquement après le choix AM/PM)
+                const hasAmpm = !!timePopup.querySelector('.etb-ampm-btn.active');
                 timePopup.querySelectorAll('.etb-hour-opt').forEach(opt => {
+                    if (!hasAmpm) {
+                        opt.style.opacity = '1';
+                        opt.style.pointerEvents = 'auto';
+                        opt.classList.remove('etb-time-opt--past');
+                        return;
+                    }
                     const hVal12 = parseInt(opt.dataset.val, 10) || 0;
-                    let hVal24 = hVal12;
-                    const activeAmpmEl = timePopup.querySelector('.etb-ampm-btn.active');
-                    const currentAmpm  = activeAmpmEl ? activeAmpmEl.dataset.val : 'AM';
-                    if (currentAmpm === 'PM' && hVal12 < 12) hVal24 += 12;
-                    if (currentAmpm === 'AM' && hVal12 === 12) hVal24 = 0;
+                    const hVal24 = to24(hVal12);
 
-                    if (isToday && hVal24 < currentHour24) {
+                    let past = false;
+                    if (isToday) {
+                        if (hVal24 < currentHour24) past = true;
+                        // L'heure en cours n'a plus de minute disponible
+                        if (hVal24 === currentHour24 && currentMinute >= 55) past = true;
+                    }
+
+                    if (past) {
                         opt.style.opacity = '0.25';
                         opt.style.pointerEvents = 'none';
                         opt.classList.remove('active');
+                        opt.classList.add('etb-time-opt--past');
                     } else {
                         opt.style.opacity = '1';
                         opt.style.pointerEvents = 'auto';
+                        opt.classList.remove('etb-time-opt--past');
                     }
                 });
+
+                // 3. Grisement des minutes passées quand l'heure courante est sélectionnée (uniquement après le choix AM/PM)
+                const activeHourEl = timePopup.querySelector('.etb-hour-opt.active');
+                timePopup.querySelectorAll('.etb-minute-opt').forEach(opt => {
+                    if (!hasAmpm) {
+                        opt.style.opacity = '1';
+                        opt.style.pointerEvents = 'auto';
+                        opt.classList.remove('etb-time-opt--past');
+                        return;
+                    }
+                    const mVal = parseInt(opt.dataset.val, 10) || 0;
+
+                    let past = false;
+                    if (isToday && activeHourEl) {
+                        const hVal12 = parseInt(activeHourEl.dataset.val, 10) || 0;
+                        if (to24(hVal12) === currentHour24 && mVal <= currentMinute) past = true;
+                    }
+
+                    if (past) {
+                        opt.style.opacity = '0.25';
+                        opt.style.pointerEvents = 'none';
+                        opt.classList.remove('active');
+                        opt.classList.add('etb-time-opt--past');
+                    } else {
+                        opt.style.opacity = '1';
+                        opt.style.pointerEvents = 'auto';
+                        opt.classList.remove('etb-time-opt--past');
+                    }
+                });
+            };
+
+            // Fait défiler chaque colonne pour que la première option active soit en première ligne
+            const scrollToFirstActive = () => {
+                const hourScroll = timePopup.querySelector('.etb-time-hours .etb-time-scroll');
+                const firstHour = hourScroll ? hourScroll.querySelector('.etb-hour-opt:not(.etb-time-opt--past)') : null;
+                if (firstHour) firstHour.scrollIntoView({ block: 'start' });
+                const minuteScroll = timePopup.querySelector('.etb-time-minutes .etb-time-scroll');
+                const firstMinute = minuteScroll ? minuteScroll.querySelector('.etb-minute-opt:not(.etb-time-opt--past)') : null;
+                if (firstMinute) firstMinute.scrollIntoView({ block: 'start' });
             };
 
             // Ouvrir / Fermer le sélecteur au clic sur la colonne heure
@@ -667,6 +730,7 @@
                     refreshPastHoursRestrictions();
                     timePopup.classList.add('is-open');
                     timePopup.style.setProperty('display', 'flex', 'important');
+                    scrollToFirstActive();
                 }
             });
 
@@ -679,6 +743,7 @@
                             refreshPastHoursRestrictions();
                             timePopup.classList.add('is-open');
                             timePopup.style.setProperty('display', 'flex', 'important');
+                            scrollToFirstActive();
                         }
                         const firstOpt = timePopup.querySelector('.etb-hour-opt.active') || timePopup.querySelector('.etb-hour-opt');
                         if (firstOpt) firstOpt.focus();
@@ -740,6 +805,7 @@
                     // Rafraîchissement immédiat de l'état des heures (AM vs PM)
                     if (typeof refreshPastHoursRestrictions === 'function') {
                         refreshPastHoursRestrictions();
+                        scrollToFirstActive();
                     }
 
                     update12hTime();
@@ -761,6 +827,8 @@
                     hourOpts.forEach(o => o.classList.remove('active'));
                     this.classList.add('active');
                     update12hTime();
+                    refreshPastHoursRestrictions();
+                    scrollToFirstActive();
                 });
                 opt.addEventListener('keydown', function (e) {
                     const opts = Array.from(hourOpts);
@@ -1662,6 +1730,16 @@
                 if (!timeVal || timeVal === '-- : --') return showError(etbT('Please select a pickup time.'));
                 if (isDateTimeInPast(dateVal, timeVal)) {
                     return showError(etbT('The pickup time cannot be in the past. Please select a future time.'));
+                }
+
+                // Bloquer si le sélecteur d'heure est ouvert mais incomplet : l'heure ET la minute sont requises
+                const timePopupEl = quickRoot.querySelector('#etb-quick-time-popup');
+                if (timePopupEl && timePopupEl.classList.contains('is-open')) {
+                    const hasHour   = !!timePopupEl.querySelector('.etb-hour-opt.active');
+                    const hasMinute = !!timePopupEl.querySelector('.etb-minute-opt.active');
+                    if (!hasHour || !hasMinute) {
+                        return showError(etbT('Please select both hour and minute.'));
+                    }
                 }
 
                 // ─────────────────────────────────────────────────────────────
