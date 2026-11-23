@@ -651,6 +651,7 @@
                         opt.style.opacity = '1';
                         opt.style.pointerEvents = 'auto';
                         opt.classList.remove('etb-time-opt--past');
+                        opt.tabIndex = 0;
                         return;
                     }
                     const hVal12 = parseInt(opt.dataset.val, 10) || 0;
@@ -668,10 +669,12 @@
                         opt.style.pointerEvents = 'none';
                         opt.classList.remove('active');
                         opt.classList.add('etb-time-opt--past');
+                        opt.tabIndex = -1;
                     } else {
                         opt.style.opacity = '1';
                         opt.style.pointerEvents = 'auto';
                         opt.classList.remove('etb-time-opt--past');
+                        opt.tabIndex = 0;
                     }
                 });
 
@@ -682,6 +685,7 @@
                         opt.style.opacity = '1';
                         opt.style.pointerEvents = 'auto';
                         opt.classList.remove('etb-time-opt--past');
+                        opt.tabIndex = 0;
                         return;
                     }
                     const mVal = parseInt(opt.dataset.val, 10) || 0;
@@ -697,10 +701,12 @@
                         opt.style.pointerEvents = 'none';
                         opt.classList.remove('active');
                         opt.classList.add('etb-time-opt--past');
+                        opt.tabIndex = -1;
                     } else {
                         opt.style.opacity = '1';
                         opt.style.pointerEvents = 'auto';
                         opt.classList.remove('etb-time-opt--past');
+                        opt.tabIndex = 0;
                     }
                 });
             };
@@ -820,6 +826,19 @@
                     }
 
                     update12hTime();
+                });
+
+                // Navigation clavier entre AM et PM (flèches)
+                btn.addEventListener('keydown', function (e) {
+                    const amBtn = timePopup.querySelector('.etb-ampm-btn[data-val="AM"]');
+                    const pmBtn = timePopup.querySelector('.etb-ampm-btn[data-val="PM"]');
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (pmBtn) { pmBtn.focus(); pmBtn.click(); }
+                    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (amBtn) { amBtn.focus(); amBtn.click(); }
+                    }
                 });
             });
 
