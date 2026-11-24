@@ -791,6 +791,22 @@ html, body {
     transform: none !important;
 }
 
+.etb-chk-whatsapp-btn {
+    background: #25d366 !important;
+    border: 1px solid #25d366 !important;
+    color: #0f172a !important;
+    gap: 8px !important;
+}
+.etb-chk-whatsapp-btn:hover {
+    background: #22c45e !important;
+    border-color: #22c45e !important;
+}
+.etb-chk-whatsapp-btn .dashicons {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+}
+
 .etb-chk-subtitle {
     width: 100% !important;
     text-align: center !important;
@@ -2299,13 +2315,17 @@ html, body {
     }
 
     /* Bouton d'action principal : texte à la ligne, icône cachée pour gagner de l'espace */
-    .etb-chk-submit-btn {
+    .etb-chk-submit-btn,
+    .etb-chk-whatsapp-btn {
         flex-wrap: wrap !important;
         justify-content: center !important;
        
     }
     .etb-chk-submit-btn .dashicons {
         display: none !important;
+    }
+    .etb-chk-whatsapp-btn .dashicons {
+        display: inline-flex !important;
     }
 
     /* Cartes : ne pas dépasser la largeur du conteneur sur mobile */

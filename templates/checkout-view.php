@@ -986,20 +986,32 @@ if ( $etb_is_editing ) {
 
                     <!-- Boutons d'action principaux -->
                     <div class="etb-chk-action-buttons" >
+                        <?php
+                        $whatsapp_number = ! empty( $gen_settings['company_whatsapp'] )
+                            ? preg_replace( '/[^0-9]/', '', $gen_settings['company_whatsapp'] )
+                            : '';
+                        ?>
                         <?php if ( ! $is_upon_request && ! $is_urgent_booking && ! ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 ) ) : ?>
-                            <!-- Réservation standard : DEUX boutons visibles -->
-                            <!-- 1. Submit Request (Quote flow) -->
-                            <button type="button" class="etb-chk-submit-btn etb-chk-submit-btn--secondary" id="etb-chk-submit-quote-btn">
-                                <span><?php echo esc_html( ETB_I18n::t( 'Submit Request' ) ); ?></span>
-                                <span class="etb-chk-subtitle"><?php echo esc_html( ETB_I18n::t( 'No payment, no commitment' ) ); ?></span>
-                               
-                            </button>
-                            <!-- 2. Book & Pay (Direct payment flow) -->
+                            <!-- Réservation standard : TROIS boutons visibles -->
+                            <!-- 1. Book & Pay (Direct payment flow) -->
                             <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
                                 <span id="etb-chk-submit-text"><?php echo esc_html( ETB_I18n::t( 'Book & Pay' ) ); ?></span>
                                 <span class="etb-chk-subtitle"><?php echo esc_html( ETB_I18n::t( 'Instant confirmation' ) ); ?></span>
                                 <span class="dashicons dashicons-lock"></span>
                             </button>
+                            <!-- 2. Submit Request (Quote flow) -->
+                            <button type="button" class="etb-chk-submit-btn etb-chk-submit-btn--secondary" id="etb-chk-submit-quote-btn">
+                                <span><?php echo esc_html( ETB_I18n::t( 'Submit Request' ) ); ?></span>
+                                <span class="etb-chk-subtitle"><?php echo esc_html( ETB_I18n::t( 'No payment, no commitment' ) ); ?></span>
+                               
+                            </button>
+                            <!-- 3. WhatsApp Us (réglementation) -->
+                            <?php if ( ! empty( $whatsapp_number ) ) : ?>
+                            <a href="<?php echo esc_url( 'https://wa.me/' . ltrim( $whatsapp_number, '+' ) ); ?>" target="_blank" rel="noopener" class="etb-chk-submit-btn etb-chk-submit-btn--secondary etb-chk-whatsapp-btn" id="etb-chk-whatsapp-btn" aria-label="<?php echo esc_attr( ETB_I18n::t( 'WhatsApp Us' ) ); ?>">
+                                <span><?php echo esc_html( ETB_I18n::t( 'WhatsApp Us' ) ); ?></span>
+                                <span class="dashicons dashicons-whatsapp"></span>
+                            </a>
+                            <?php endif; ?>
                         <?php else : ?>
                             <!-- Upon Request / Urgent / Custom Quote : UN seul bouton (existant) -->
                             <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
