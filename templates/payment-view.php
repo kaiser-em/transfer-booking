@@ -245,7 +245,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                     <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
                 </a>
                 <a href="<?php echo esc_url( ( class_exists( 'Elite_Transfer_Booking' ) ? Elite_Transfer_Booking::get_transfer_page_url() : home_url( '/' ) ) ); ?>" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">
-                    <?php echo esc_html( ETB_I18n::t( 'Return to Booking' ) ); ?>
+                    <?php echo esc_html( ETB_I18n::t( 'Submit Another' ) ); ?>
                 </a>
             </div>
         </div>
@@ -269,7 +269,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                     <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
                 </a>
                 <a href="<?php echo esc_url( ( class_exists( 'Elite_Transfer_Booking' ) ? Elite_Transfer_Booking::get_transfer_page_url() : home_url( '/' ) ) ); ?>" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">
-                    <?php echo esc_html( ETB_I18n::t( 'Return to Booking' ) ); ?>
+                    <?php echo esc_html( ETB_I18n::t( 'Submit Another' ) ); ?>
                 </a>
             </div>
         </div>
@@ -287,7 +287,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                     <?php echo esc_html( ETB_I18n::t( 'Return to Home' ) ); ?>
                 </a>
                 <a href="<?php echo esc_url( ( class_exists( 'Elite_Transfer_Booking' ) ? Elite_Transfer_Booking::get_transfer_page_url() : home_url( '/' ) ) ); ?>" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">
-                    <?php echo esc_html( ETB_I18n::t( 'Return to Booking' ) ); ?>
+                    <?php echo esc_html( ETB_I18n::t( 'Submit Another' ) ); ?>
                 </a>
             </div>
         </div>

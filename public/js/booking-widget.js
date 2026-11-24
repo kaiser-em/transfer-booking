@@ -4512,7 +4512,7 @@
                             + '</div>'
                             + '<div class="etb-success-actions">'
                             + '<a href="' + encodeURI(homeReturnUrl) + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-                            + '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
+                            + '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Submit Another') + '</a>'
                             + '</div>'
                             + '</div>';
 
@@ -5264,7 +5264,7 @@
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-+ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
++ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Submit Another') + '</a>'
 + '</div>'
                                 + '</div>';
                             const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
@@ -5418,7 +5418,7 @@
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-+ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
++ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Submit Another') + '</a>'
 + '</div>'
                                 + '</div>';
                             const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
