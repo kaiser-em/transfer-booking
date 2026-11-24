@@ -665,7 +665,7 @@
     object-fit: contain !important;
     object-position: center !important;
     padding: 18px 22px 14px 22px !important; /* Espace de respiration haut/côtés */
-    background: #ffffff !important;
+    background: #f7f7f7 !important;
 }
 
 /* GIF au survol : Remplissage immersif plein écran */
