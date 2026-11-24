@@ -2341,9 +2341,12 @@
                     }
                 }
 
-               // 3. Affichage (pas de scroll de page pour ne pas décaler l'écran)
+               // 3. Affichage et scroll fluide vers le bas
                 if (bookingBar) {
                     bookingBar.classList.add('is-visible');
+                    setTimeout(() => {
+                        bookingBar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 180);
                 }
 
                 // Active les liens WhatsApp et Email pour cette voiture
