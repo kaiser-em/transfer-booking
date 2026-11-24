@@ -338,3 +338,14 @@
     border-color: var(--etb-brand-ink, #b45309);
     background: rgba(180,83,9,0.10);
 }
+
+@media(max-width: 420px){
+
+    .etb-stripe-official-badges{
+        display: none !important;
+    }
+}
+
+button#etb-standalone-pay-btn {
+    padding: 12px 20px !important;
+}

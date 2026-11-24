@@ -97,7 +97,7 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
                 <span><?php echo esc_html( ETB_I18n::t( 'One way' ) ); ?></span>
             </button>
             <button type="button" class="etb-quick-mode-btn" data-mode="hourly">
-                <span><?php echo esc_html( ETB_I18n::t( 'By the hour' ) ); ?></span>
+                <span><?php echo esc_html( ETB_I18n::t( 'Hourly' ) ); ?></span>
             </button>
         </div>
 
@@ -189,7 +189,7 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
                         <span>PM</span>
                     </button>
                 </div>
-                <div class="etb-time-alert">Choose AM or PM to set the time</div>
+                <div class="etb-time-alert">Choose AM or PM </div>
 
                 <div class="etb-time-columns-row">
                     <div class="etb-time-col etb-time-hours">
@@ -451,8 +451,8 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
         <div class='etb-notice-wrapper'>
             <!-- Bandeau de réservation urgente (< 24h) identique au Checkout -->
              <div id="etb-quick-urgent-notice" class="etb-notice-urgent" style="display: none;">
-                <strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( ETB_I18n::t( 'Short-Notice Pickup (< 24h)' ) ); ?></strong>
-                <?php echo esc_html( ETB_I18n::t( 'For bookings scheduled within 24 hours, our dispatch team will confirm chauffeur availability before any payment is collected. You will receive a response within 1 hour during business hours (8:00 AM – 9:00 PM).' ) ); ?>
+                <strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( ETB_I18n::t( 'Pickup in less than 24h?' ) ); ?></strong>
+                <?php echo esc_html( ETB_I18n::t( 'We confirm availability first and reply within 1h (8 AM – 9 PM). Pay only once confirmed.' ) ); ?>
             </div>
                     <!-- Bandeau Upon Request (Premium) -->
             <div id="etb-quick-upon-request-notice" class="etb-notice-request" style="display: none;">

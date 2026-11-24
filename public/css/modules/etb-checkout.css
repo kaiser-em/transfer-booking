@@ -114,7 +114,7 @@ html, body {
 
 .etb-checkout-card-header {
     display: flex !important;
-    align-items: flex-start !important;
+    align-items: center !important;
     gap: 14px !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
     padding-bottom: 16px !important;
@@ -566,7 +566,8 @@ html, body {
 .etb-chk-summary-hero img {
     width: 80px !important;
     height: 50px !important;
-    object-fit: contain !important;
+    /*object-fit: contain !important;*/
+    border-radius: 10px !important;
 }
 
 .etb-chk-summary-vehicle-meta h4 {
@@ -765,14 +766,15 @@ html, body {
     color: #0f172a !important;
     border: none !important;
     border-radius: 50px !important;
-    padding: 15px 24px !important;
+    padding: 6px 0px !important;
     font-size: 15px !important;
     font-weight: 800 !important;
     cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 10px !important;
+    flex-wrap: wrap !important;
+    gap: 0px !important;
     transition: all 0.25s ease !important;
     /*box-shadow: 0 8px 25px rgba(251, 172, 24, 0.35) !important;*/
 }
@@ -787,6 +789,21 @@ html, body {
     opacity: 0.65 !important;
     cursor: not-allowed !important;
     transform: none !important;
+}
+
+.etb-chk-subtitle {
+    width: 100% !important;
+    text-align: center !important;
+   
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    order: 3 !important;
+    opacity: 0.9 !important;
+    color: inherit !important;
+}
+
+.etb-chk-submit-btn .dashicons {
+    order: 2 !important;
 }
 
 .etb-chk-ssl-notice {
@@ -1679,7 +1696,7 @@ html, body {
 /* ── ÉTAT DARK MODE (Par défaut : Pastille à droite) ── */
 [data-etb-theme="dark"] .etb-switch-track {
     background: #0f1420 !important;
-    border-color: #28334b !important;
+    border-color: #6c6c6c !important;
 }
 [data-etb-theme="dark"] .etb-theme-switch:hover .etb-switch-track {
     border-color: #fbac18 !important; /* Liseré or au survol */
@@ -1689,7 +1706,7 @@ html, body {
     background: #fbac18 !important; /* Pastille Or */
     box-shadow: 0 0 8px rgba(251, 172, 24, 0.4) !important;
 }
-[data-etb-theme="dark"] .etb-icon-sun { color: #64748b !important; }
+[data-etb-theme="dark"] .etb-icon-sun { color: #d7d7d7 !important; }
 [data-etb-theme="dark"] .etb-icon-moon { opacity: 0 !important; } /* Masqué sous la pastille */
 
 /* ── ÉTAT LIGHT MODE (Pastille à gauche) ── */
@@ -1982,6 +1999,7 @@ html, body {
     flex-direction: column;
     justify-content: center;
     min-height: 62px; /* Hauteur fixe pour l'alignement */
+        margin-bottom: 5px;
 }
 
 .etb-floating-field:focus-within {
@@ -2261,6 +2279,7 @@ html, body {
     .etb-checkout-wrapper textarea {
         overflow-wrap: break-word !important;
         word-break: break-word !important;
+        font-size: 14px !important;
     }
 
     /* Pilules de pourboire : 2 colonnes sur très petit écran */
@@ -2283,8 +2302,7 @@ html, body {
     .etb-chk-submit-btn {
         flex-wrap: wrap !important;
         justify-content: center !important;
-        gap: 6px !important;
-        padding: 14px 16px !important;
+       
     }
     .etb-chk-submit-btn .dashicons {
         display: none !important;
@@ -2554,4 +2572,17 @@ html, body {
  .etb-chk-action-buttons{
         flex-direction: column  !important  ;
     }
+}
+
+
+button#etb-chk-submit-quote-btn {
+    border: 1px solid  !important;
+    background: var(--etb-brand-soft) !important;
+    border-color: var(--etb-brand) !important;
+    color: var(--etb-accent) !important;
+}
+
+
+button#etb-chk-submit-btn {
+    padding: 15px 10px !important;
 }

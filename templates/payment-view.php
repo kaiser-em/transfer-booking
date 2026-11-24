@@ -350,8 +350,8 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                         </div>
 
                         <!-- Base Fare affichée en tant que "Trip Price" juste sous le montant total -->
-                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px;">
-                            <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--etb-text-secondary, #94a3b8);"><?php echo esc_html( ETB_I18n::t( 'Trip Price' ) ); ?></span>
+                        <div style="display: flex; justify-content: flex-start; gap: 10px; align-items: baseline; margin-top: 8px;">
+                            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.05em; color: var(--etb-text-secondary, #94a3b8);"><?php echo esc_html( ETB_I18n::t( '• Includes Trip Price:' ) ); ?></span>
                             <span id="etb-pay-display-base-fare" style="font-size: 16px; font-weight: 800; color: #dc2626;"><?php echo esc_html( number_format_i18n( $saved_base_price, 2 ) . ' ' . $currency_symbol ); ?></span>
                         </div>
                         

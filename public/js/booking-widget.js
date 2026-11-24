@@ -3695,10 +3695,10 @@
                         if (waitTimeText) waitTimeText.textContent = etbT('60 min complimentary wait time included (flight tracking)');
                     } else if (isDropoffAirport) {
                         airportCard.style.display = 'block';
-                        if (airportTitle) airportTitle.textContent = etbT('Airport Drop-off & Departure Terminal');
-                        if (airportDesc)  airportDesc.textContent  = etbT('Helps your chauffeur drop you off directly in front of the correct departures terminal gate.');
-                        if (flightLabel)  flightLabel.textContent  = etbT('Flight Number or Departure Terminal (Optional)');
-                        if (flightHint)   flightHint.textContent   = etbT('e.g. Terminal 2E, AF 7704 — Ensures a seamless curbside drop-off.');
+                        if (airportTitle) airportTitle.textContent = etbT('Airport Drop-off');
+                        if (airportDesc)  airportDesc.textContent  = etbT('We will drop you at the right terminal');
+                        if (flightLabel)  flightLabel.textContent  = etbT('Flight or Terminal (optional)');
+                        if (flightHint)   flightHint.textContent   = etbT('e.g. DL0024 or Terminal 2');
                         if (signField) {
                             signField.style.display = 'none';
                             const signInput = signField.querySelector('input');

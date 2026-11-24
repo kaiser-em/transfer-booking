@@ -94,7 +94,7 @@ $is_custom_quote   = ( 'Custom Quote' === $price_val || floatval( $price_val ) <
 $hide_tip_section  = ( $is_urgent_booking || $is_upon_request || $is_custom_quote );
 
 // 4. TEMPS D'ATTENTE GRATUIT DYNAMIQUE (Valeur par défaut garantie)
-$dynamic_wait_time_text = ETB_I18n::t( '15 min complimentary wait time included' );
+$dynamic_wait_time_text = ETB_I18n::t( '15 min free wait time included' );
 $airport_regex          = '/\b(airport|aeroport|aéroport|terminal|aeropuerto|flughafen|nce|cdg|ory|heathrow|gatwick|jfk)\b/iu';
 $has_airport_pickup     = false;
 $has_city_pickup        = false;
@@ -113,11 +113,11 @@ if ( $is_multi_trip && ! empty( $trips_list ) ) {
 }
 
 if ( $has_airport_pickup && ! $has_city_pickup ) {
-    $dynamic_wait_time_text = ETB_I18n::t( '60 min complimentary wait time included (flight tracking)' );
+    $dynamic_wait_time_text = ETB_I18n::t( '1 hour free wait + flight tracking' );
 } elseif ( $has_airport_pickup && $has_city_pickup ) {
-    $dynamic_wait_time_text = ETB_I18n::t( '60 min for airport pickups · 15 min for city transfers' );
+    $dynamic_wait_time_text = ETB_I18n::t( '1 hour for airport pickups · 15 min for city transfers' );
 } else {
-    $dynamic_wait_time_text = ETB_I18n::t( '15 min complimentary wait time included' );
+    $dynamic_wait_time_text = ETB_I18n::t( '15 min free wait time included' );
 }
 
 // 5. DÉLAI D'ANNULATION GRATUITE SELON LE(S) VÉHICULE(S) ET LE MODE (Transfert / À l'heure)
@@ -335,7 +335,7 @@ if ( $etb_is_editing ) {
                             <div id="etb-chk-flight-field">
                                 <div class="etb-floating-field">
                                     <label for="etb-flight-number" id="etb-chk-flight-label"><?php echo esc_html( ETB_I18n::t( 'Flight Number' ) ); ?></label>
-                                    <input type="text" name="etb_flight_number" id="etb-flight-number" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. BA 342, DL 401...' ) ); ?>" autocomplete="off">
+                                    <input type="text" name="etb_flight_number" id="etb-flight-number" placeholder="<?php echo esc_attr( ETB_I18n::t( ' ' ) ); ?>" autocomplete="off">
                                 </div>
                                 <small class="etb-chk-hint" id="etb-chk-flight-hint"><?php echo esc_html( ETB_I18n::t( '1 hour free waiting time included after landing.' ) ); ?></small>
                             </div>
@@ -353,7 +353,7 @@ if ( $etb_is_editing ) {
                             </span>
                             <div>
                                 <h4 style="color: var(--etb-accent-gold); font-size: 13px; text-transform: lowercase; margin: 0 0 10px 0;"><?php echo esc_html( ETB_I18n::t( 'Passenger Information' ) ); ?></h4>
-                                <p><?php echo esc_html( ETB_I18n::t( 'Select whether you are riding yourself or booking on behalf of someone else.' ) ); ?></p>
+                                
                             </div>
                         </div>
 
@@ -376,13 +376,13 @@ if ( $etb_is_editing ) {
                             <div>
                                 <div class="etb-floating-field">
                                     <label for="etb-passenger-first-name"><?php echo esc_html( ETB_I18n::t( 'First Name *' ) ); ?></label>
-                                    <input type="text" name="etb_first_name" id="etb-passenger-first-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. Bruce' ) ); ?>" required>
+                                    <input type="text" name="etb_first_name" id="etb-passenger-first-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. Donald' ) ); ?>" required>
                                 </div>
                             </div>
                             <div>
                                 <div class="etb-floating-field">
                                     <label for="etb-passenger-last-name"><?php echo esc_html( ETB_I18n::t( 'Last Name *' ) ); ?></label>
-                                    <input type="text" name="etb_last_name" id="etb-passenger-last-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. Wayne' ) ); ?>" required>
+                                    <input type="text" name="etb_last_name" id="etb-passenger-last-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. TRUMP' ) ); ?>" required>
                                 </div>
                             </div>
                         </div>
@@ -593,8 +593,8 @@ if ( $etb_is_editing ) {
                                 </svg>
                             </span>
                             <div>
-                                <h3><?php echo esc_html( ETB_I18n::t( 'Special Requests & Chauffeur Notes' ) ); ?></h3>
-                                <p><?php echo esc_html( ETB_I18n::t( 'Provide specific access codes, child seating needs, or luggage preferences.' ) ); ?></p>
+                                <h3><?php echo esc_html( ETB_I18n::t( 'Requests &  Notes' ) ); ?></h3>
+                                
                             </div>
                         </div>
 
@@ -642,7 +642,7 @@ if ( $etb_is_editing ) {
                                             </svg>
                                         </span>
                                         <div class="etb-chk-seat-text">
-                                            <strong><?php echo esc_html( ETB_I18n::t( 'Booster Seat' ) ); ?></strong>
+                                            <strong><?php echo esc_html( ETB_I18n::t( 'Booster' ) ); ?></strong>
                                             <span class="etb-chk-seat-age"><?php echo esc_html( ETB_I18n::t( '2–10 years' ) ); ?></span>
                                         </div>
                                     </div>
@@ -661,7 +661,7 @@ if ( $etb_is_editing ) {
                         </div>
 
                         <div class="etb-chk-field" style="margin-top: 15px;">
-                            <label for="etb-chauffeur-notes"><?php echo esc_html( ETB_I18n::t( 'Notes for the Chauffeur (Optional)' ) ); ?></label>
+                            <label for="etb-chauffeur-notes"><?php echo esc_html( ETB_I18n::t( 'Notes for the Chauffeur' ) ); ?></label>
                             <textarea name="etb_notes" id="etb-chauffeur-notes" rows="3" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Hotel room number, gate entry code, assistance with heavy luggage...' ) ); ?>"></textarea>
                         </div>
 
@@ -900,7 +900,7 @@ if ( $etb_is_editing ) {
                         <?php if ( $free_cancel_hours > 0 ) : ?>
                         <div class="etb-chk-guarantee-line">
                             <span class="dashicons dashicons-yes"></span>
-                            <span><?php echo esc_html( sprintf( ETB_I18n::t( 1 === $free_cancel_hours ? 'Free cancellation up to %s hour before pickup' : 'Free cancellation up to %s hours before pickup' ), $free_cancel_hours ) ); ?></span>
+                            <span><?php echo esc_html( sprintf( ETB_I18n::t( 1 === $free_cancel_hours ? 'Free cancellation up to %s hours' : 'Free cancellation up to %s hours' ), $free_cancel_hours ) ); ?></span>
                         </div>
                         <?php endif; ?>
                         <div class="etb-chk-guarantee-line">
@@ -968,8 +968,8 @@ if ( $etb_is_editing ) {
 
                     <!-- Bandeau de réservation urgente (< 24h) pilotable en PHP & JS -->
                     <div id="etb-chk-urgent-notice-box" style="<?php echo $is_urgent_booking ? 'display: block;' : 'display: none;'; ?> background: var(--etb-danger-bg); border: 1px solid var(--etb-danger-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; font-weight: 500; color: var(--etb-text-primary); line-height: 1.45; text-align:center;">
-                        <strong style="color: var(--etb-danger); display: block; margin-bottom: 2px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -2px; margin-right: 5px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( ETB_I18n::t( 'Short-Notice Pickup (< 24h)' ) ); ?></strong>
-                        <?php echo esc_html( ETB_I18n::t( 'For bookings scheduled within 24 hours, our dispatch team will confirm chauffeur availability before any payment is collected. You will receive a response within 1 hour during business hours (8:00 AM – 9:00 PM).' ) ); ?>
+                        <strong style="color: var(--etb-danger); display: block; margin-bottom: 2px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -2px; margin-right: 5px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( ETB_I18n::t( 'Pickup in less than 24h?' ) ); ?></strong>
+                        <?php echo esc_html( ETB_I18n::t( 'We confirm availability first and reply within 1h (8 AM – 9 PM). Pay only once confirmed.' ) ); ?>
                     </div>
                     <!-- Bandeau Upon Request (Disponibilité à confirmer) -->
                     <div id="etb-chk-upon-request-notice" style="<?php echo $is_upon_request ? 'display: block;' : 'display: none;'; ?> background: var(--etb-brand-soft); border: 1px solid var(--etb-brand); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; font-weight: 500; color: var(--etb-text-primary); line-height: 1.45; text-align:center;">
@@ -991,11 +991,13 @@ if ( $etb_is_editing ) {
                             <!-- 1. Submit Request (Quote flow) -->
                             <button type="button" class="etb-chk-submit-btn etb-chk-submit-btn--secondary" id="etb-chk-submit-quote-btn">
                                 <span><?php echo esc_html( ETB_I18n::t( 'Submit Request' ) ); ?></span>
-                                <span class="dashicons dashicons-arrow-right-alt2"></span>
+                                <span class="etb-chk-subtitle"><?php echo esc_html( ETB_I18n::t( 'No payment, no commitment' ) ); ?></span>
+                               
                             </button>
                             <!-- 2. Book & Pay (Direct payment flow) -->
                             <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
                                 <span id="etb-chk-submit-text"><?php echo esc_html( ETB_I18n::t( 'Book & Pay' ) ); ?></span>
+                                <span class="etb-chk-subtitle"><?php echo esc_html( ETB_I18n::t( 'Instant confirmation' ) ); ?></span>
                                 <span class="dashicons dashicons-lock"></span>
                             </button>
                         <?php else : ?>
