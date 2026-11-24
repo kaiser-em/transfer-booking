@@ -1823,6 +1823,13 @@
     padding: 6px 0 !important;
 }
 
+@media (min-width: 1024px) {
+    .pac-container {
+        min-width: 420px !important;
+        width: auto !important;
+    }
+}
+
 .pac-item {
     display: grid !important;
     grid-template-columns: 20px 1fr !important;
