@@ -1,6 +1,8 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+$gen_settings = get_option( 'etb_general_settings', array() );
+
 // 1. Récupération des infos entreprise partagées
 $company = etb_get_company_info();
 $currency_symbol = $company['currency_symbol'];
