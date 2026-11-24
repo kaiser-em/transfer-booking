@@ -3066,6 +3066,8 @@
         const lastNameInput   = checkoutRoot.querySelector('#etb-passenger-last-name');
         const pickupSignInput = checkoutRoot.querySelector('#etb-pickup-sign');
         const airportCard     = checkoutRoot.querySelector('#etb-chk-airport-card');
+        const occasionCard    = checkoutRoot.querySelector('#etb-chk-occasion-card');
+        const occasionCheckboxes = checkoutRoot.querySelectorAll('.etb-chk-occasion-checkbox');
         const phoneInputEl    = checkoutRoot.querySelector('#etb-passenger-phone');
         const bookerPhoneInputEl = checkoutRoot.querySelector('#etb-booker-phone');
 
@@ -3689,6 +3691,7 @@
 
                     if (isPickupAirport) {
                         airportCard.style.display = 'block';
+                        if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = etbT('Airport Arrival');
                         if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking included.');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number');
@@ -3698,6 +3701,7 @@
                         if (waitTimeText) waitTimeText.textContent = etbT('60 min complimentary wait time included (flight tracking)');
                     } else if (isDropoffAirport) {
                         airportCard.style.display = 'block';
+                        if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = etbT('Airport Drop-off');
                         if (airportDesc)  airportDesc.textContent  = etbT('We will drop you at the right terminal');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight or Terminal (optional)');
@@ -3711,6 +3715,7 @@
                         if (waitTimeText) waitTimeText.textContent = etbT('15 min complimentary wait time included');
                     } else {
                         airportCard.style.display = 'none';
+                        if (occasionCard) occasionCard.style.display = 'block';
                         if (waitTimeText) waitTimeText.textContent = etbT('15 min complimentary wait time included');
                         if (signField) {
                             const signInput = signField.querySelector('input');
@@ -4088,6 +4093,13 @@
                 if (flightInputEl)   flightInputEl.value   = legData.flightNumber || '';
                 if (signInputEl)     signInputEl.value     = legData.greetingSign || '';
 
+                // Restaurer les occasions sélectionnées pour ce trajet
+                if (occasionCheckboxes.length && legData.occasions) {
+                    occasionCheckboxes.forEach(cb => {
+                        cb.checked = Array.isArray(legData.occasions) && legData.occasions.includes(cb.value);
+                    });
+                }
+
                 // 5. Bascule dynamique et intelligente de la boîte Aéroport pour CE trajet
                 if (airportCard) {
                     const checkApt = (str) => {
@@ -4111,6 +4123,7 @@
 
                     if (isPickupApt) {
                         airportCard.style.display = 'block';
+                        if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport Arrival')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking included.');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number');
@@ -4123,14 +4136,16 @@
                         }
                     } else if (isDropoffApt) {
                         airportCard.style.display = 'block';
+                        if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport Departure Terminal')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Helps your chauffeur drop you off directly at the correct terminal gate.');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number or Departure Terminal (Optional)');
                         if (flightHint)   flightHint.textContent   = etbT('e.g. Terminal 2E, AF 7704');
                         if (signField)    signField.style.display  = 'none';
                     } else {
-                        // Trajet 100% ville : on masque complètement la boîte pour ce trajet
+                        // Trajet 100% ville : on affiche la carte Occasions à la place
                         airportCard.style.display = 'none';
+                        if (occasionCard) occasionCard.style.display = 'block';
                     }
                 }
 
@@ -4174,11 +4189,24 @@
                 });
             }
 
+            // Sélection multiple des occasions
+            const getSelectedOccasions = () => Array.from(occasionCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            occasionCheckboxes.forEach(cb => {
+                cb.addEventListener('change', () => {
+                    perLegState[currentActiveLeg].occasions = getSelectedOccasions();
+                    syncLegsDataInput();
+                });
+            });
+
             // Mémorise la fonction pour forcer la synchronisation au moment du clic final
             window.etbForceSyncActiveLeg = () => {
                 if (paxInputEl)      perLegState[currentActiveLeg].pax     = parseInt(paxInputEl.value, 10) || 1;
                 if (flightInputEl)   perLegState[currentActiveLeg].flightNumber = flightInputEl.value;
                 if (signInputEl)     perLegState[currentActiveLeg].greetingSign = signInputEl.value;
+                if (occasionCheckboxes.length) perLegState[currentActiveLeg].occasions = getSelectedOccasions();
                 syncLegsDataInput();
             };
         }
@@ -5571,7 +5599,19 @@
                 phone_country:  getCountryIso2(chkRoot.phoneIti),
                 booker_phone_country: getCountryIso2(chkRoot.bookerPhoneIti),
                 flight:       g('#etb-flight-number'),
+                occasions:  (function(){
+                    var cbs = chkRoot.querySelectorAll('.etb-chk-occasion-checkbox:checked');
+                    var vals = [];
+                    for (var i = 0; i < cbs.length; i++) vals.push(cbs[i].value);
+                    return vals.join(',');
+                })(),
                 sign:         g('#etb-pickup-sign'),
+                occasions:  (function(){
+                    var cbs = chkRoot.querySelectorAll('.etb-chk-occasion-checkbox:checked');
+                    var vals = [];
+                    for (var i = 0; i < cbs.length; i++) vals.push(cbs[i].value);
+                    return vals.join(',');
+                })(),
                 notes:        g('#etb-chauffeur-notes'),
                 pax:          g('#etb-chk-pax-input') || '1',
                 bag:          g('#etb-chk-bag-input') || '0',

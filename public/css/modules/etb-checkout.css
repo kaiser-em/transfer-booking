@@ -2611,3 +2611,75 @@ button#etb-chk-submit-quote-btn {
 button#etb-chk-submit-btn {
     padding: 15px 10px !important;
 }
+
+/* ==========================================================================
+   CARTE OCCASIONS (affichée quand la carte aéroport est masquée)
+   ========================================================================== */
+.etb-chk-occasion-card {
+    /* styled via inline style="display: none;" toggled by JS */
+}
+
+.etb-chk-occasion-card .etb-checkout-card-header h3 {
+    color: var(--etb-brand, #fbac18) !important;
+    font-size: 22px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.02em !important;
+    margin: 0 0 6px 0 !important;
+}
+
+.etb-chk-occasion-card .etb-checkout-card-header p {
+    color: var(--etb-text-secondary, #94a3b8) !important;
+    font-size: 12px !important;
+    margin: 0 0 16px 0 !important;
+}
+
+#etb-chk-occasion-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+}
+
+.etb-chk-occasion-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    cursor: pointer !important;
+    font-size: 14px !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    padding: 8px 10px !important;
+    border: 1px solid var(--etb-border-main, #232a3b) !important;
+    border-radius: 10px !important;
+    background: var(--etb-bg-input, #0f1420) !important;
+    transition: border-color 0.2s ease, background 0.2s ease !important;
+}
+
+.etb-chk-occasion-item input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 !important;
+    accent-color: var(--etb-brand, #fbac18) !important;
+    cursor: pointer !important;
+}
+
+.etb-chk-occasion-item span {
+    color: var(--etb-brand, #fbac18) !important;
+    font-weight: 700 !important;
+    flex: 1 !important;
+}
+
+.etb-chk-occasion-item:hover {
+    border-color: var(--etb-brand, #fbac18) !important;
+    background: rgba(251, 172, 24, 0.05) !important;
+}
+
+.etb-chk-occasion-item input[type="checkbox"]:checked + span {
+    color: var(--etb-brand, #fbac18) !important;
+    text-decoration: underline !important;
+}
+
+/* Responsive : une colonne sur mobile */
+@media (max-width: 640px) {
+    #etb-chk-occasion-grid {
+        grid-template-columns: 1fr !important;
+    }
+}

@@ -344,6 +344,65 @@ if ( $etb_is_editing ) {
                         </div>
                     </div>
 
+                    <!-- SECTION 1B : OCCASIONS (affichée quand la carte aéroport est masquée) -->
+                    <div class="etb-checkout-card" id="etb-chk-occasion-card" style="display: none;">
+                        <div class="etb-checkout-card-header">
+                            <span class="etb-chk-badge-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polyline points="12 6 12 18 6 12 18 12"/>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3 id="etb-chk-occasion-title"><?php echo esc_html( ETB_I18n::t( 'Occasions' ) ); ?></h3>
+                                <p id="etb-chk-occasion-desc"><?php echo esc_html( ETB_I18n::t( 'Select all that apply.' ) ); ?></p>
+                            </div>
+                        </div>
+                        
+                        <div id="etb-chk-occasion-grid" class="etb-chk-grid-2">
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Other" class="etb-chk-occasion-checkbox">
+                                <span>1. Other</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Airport" class="etb-chk-occasion-checkbox">
+                                <span>2. Airport</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Transfer" class="etb-chk-occasion-checkbox">
+                                <span>3. Transfer</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Tour" class="etb-chk-occasion-checkbox">
+                                <span>4. Tour</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Wedding" class="etb-chk-occasion-checkbox">
+                                <span>5. Wedding</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Bachelor" class="etb-chk-occasion-checkbox">
+                                <span>6. Bachelor</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Anniversary" class="etb-chk-occasion-checkbox">
+                                <span>7. Anniversary</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Sightseeing" class="etb-chk-occasion-checkbox">
+                                <span>8. Sightseeing</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Wine Tour" class="etb-chk-occasion-checkbox">
+                                <span>9. Wine Tour</span>
+                            </label>
+                            <label class="etb-chk-occasion-item">
+                                <input type="checkbox" name="etb_occasion[]" value="Shuttle" class="etb-chk-occasion-checkbox">
+                                <span>10. Shuttle</span>
+                            </label>
+                        </div>
+                    </div>
+
                     <!-- SECTION 2 : WHO IS RIDING? -->
                     <div class="etb-checkout-card">
                         <div class="etb-checkout-card-header">
