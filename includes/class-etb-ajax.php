@@ -852,7 +852,7 @@ class ETB_Ajax {
         // Lignes sièges enfants pour les e-mails (calculées après verrouillage du mode devis)
         $baby_row_html    = '';
         $booster_row_html = '';
-        if ( ! $is_quote_ride ) {
+        if ( ! $is_quote_ride || $is_submit_request ) {
             if ( $baby_seat_count > 0 ) {
                 $fee_baby  = $paid_baby_seats * 50;
                 $price_txt = $fee_baby > 0 ? '+' . number_format_i18n( $fee_baby, 2 ) . ' ' . $currency_symbol : 'Free';
@@ -1471,7 +1471,7 @@ class ETB_Ajax {
                 $baby_row_html = '';
                 $booster_row_html = '';
 
-                if ( ! $is_quote_ride ) {
+                if ( ! $is_quote_ride || $is_submit_request ) {
                     // Ligne Baby Seat
                     if ( $baby_seat_count > 0 ) {
                         $paid_baby = max( 0, $baby_seat_count - 1 );
@@ -1509,9 +1509,9 @@ class ETB_Ajax {
             $itinerary_table_html .= '<table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px;">'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Total Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $passengers_count ) . ' Pax</td></tr>'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Total Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $checked_luggage ) . ' Checked, ' . esc_html( $cabin_bags ) . ' Cabin</td></tr>'
+                . ( $final_price > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $final_price, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . $baby_row_html
                 . $booster_row_html
-                . ( $final_price > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $final_price, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . ( ($tip_amount > 0) && ( ! $is_quote_ride || $is_submit_request ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip (' . $tip_percentage . '%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $tip_amount, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . '<tr style="border-top: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a;">' . ( ($is_quote_ride && ! $is_submit_request) ? 'Estimated Rate:' : 'Total Amount:' ) . '</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . ( ($is_quote_ride && ! $is_submit_request) ? '<span style="color: #d97706;">Custom Quote</span>' : $total_display ) . '</td></tr>'
                 . '</table></div>';
@@ -1527,9 +1527,9 @@ class ETB_Ajax {
                 . ( $flight_number ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Flight:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $flight_number ) . '</td></tr>' : '' )
                 . ( $pickup_sign ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Greeting Sign:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $pickup_sign ) . '</td></tr>' : '' )
                 . ( ! empty( $notes ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Requests:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #e65a15; font-style: italic;">' . esc_html( $notes ) . '</td></tr>' : '' )
+                . ( $final_price > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $final_price, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . $baby_row_html
                 . $booster_row_html
-                . ( $final_price > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $final_price, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . ( ($tip_amount > 0) && ( ! $is_quote_ride || $is_submit_request ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip (' . $tip_percentage . '%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $tip_amount, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">' . ( ($is_quote_ride && ! $is_submit_request) ? 'Estimated Rate:' : 'Total Amount:' ) . '</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . ( ($is_quote_ride && ! $is_submit_request) ? '<span style="color: #d97706;">Custom Quote</span>' : $total_display ) . '</td></tr>'
                 . '</table>';
