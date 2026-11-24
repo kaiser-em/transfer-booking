@@ -565,6 +565,22 @@
     background: linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, 0.90) 100%) !important;
 }
 
+/* Light Mode : mêmes dégradés, couleur blanche au lieu du noir */
+[data-etb-theme="light"] .etb-quick-card-hero::after {
+    background: radial-gradient(
+        circle at center,
+        transparent 0%,
+        transparent 25%,
+        rgba(255, 255, 255, 0.15) 75%,
+        rgba(255, 255, 255, 0.35) 95%,
+        rgba(255, 255, 255, 0.55) 100%
+    ) !important;
+}
+
+[data-etb-theme="light"] .etb-quick-card-hero::before {
+    background: linear-gradient(to bottom, transparent 55%, rgba(255, 255, 255, 0.90) 100%) !important;
+}
+
 /* Badge flottant 👑 Premium */
 .etb-quick-badge-vip {
     position: absolute !important;
