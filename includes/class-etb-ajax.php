@@ -3266,6 +3266,10 @@ class ETB_Ajax {
         $date_ts         = strtotime( $date );
             $formatted_dt    = $date_ts ? date( 'D, d M Y', $date_ts ) : $date;
 
+            $rem_base_price = floatval( get_post_meta( $booking_id, '_etb_base_price', true ) );
+            $rem_tip_amount = floatval( get_post_meta( $booking_id, '_etb_tip_amount', true ) );
+            $rem_tip_pct    = absint( get_post_meta( $booking_id, '_etb_tip_percentage', true ) );
+
             $limo_ref    = get_post_meta( $booking_id, '_etb_limo_booking_id', true );
             $kymark_rem_ref = ( class_exists( 'ETB_Kymark' ) ) ? ETB_Kymark::get_display_ref( $booking_id ) : '';
             $clean_ref   = ! empty( $kymark_rem_ref ) ? $kymark_rem_ref
@@ -3313,8 +3317,10 @@ class ETB_Ajax {
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_checked ) . ' Checked, ' . esc_html( $rem_cabin ) . ' Cabin</td></tr>';
                 
                 // Détails Sièges
+                if ($rem_base_price > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $rem_base_price, 2 ) . ' ' . $currency_symbol . '</td></tr>';
                 if ($rem_baby > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat (x'.$rem_baby.'):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . (max(0, $rem_baby-1) > 0 ? '+' . number_format_i18n(max(0, $rem_baby-1)*50, 2) . ' ' . $currency_symbol : 'Free') . '</td></tr>';
                 if ($rem_booster > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat (x'.$rem_booster.'):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . (max(0, $rem_booster-2) > 0 ? '+' . number_format_i18n(max(0, $rem_booster-2)*50, 2) . ' ' . $currency_symbol : 'Free') . '</td></tr>';
+                if ($rem_tip_amount > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip ('.$rem_tip_pct.'%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $rem_tip_amount, 2 ) . ' ' . $currency_symbol . '</td></tr>';
                 
                 $reminder_table_html .= '<tr style="border-top: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a;">Total to Pay:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . number_format_i18n( $total_price, 2 ) . ' ' . $currency_symbol . '</td></tr>'
                     . '</table></div>';
@@ -3334,8 +3340,10 @@ class ETB_Ajax {
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_pax ) . ' Pax</td></tr>'
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_checked ) . ' Checked, ' . esc_html( $rem_cabin ) . ' Cabin</td></tr>';
                 
+                if ($rem_base_price > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $rem_base_price, 2 ) . ' ' . $currency_symbol . '</td></tr>';
                 if ($rem_baby > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat (x'.$rem_baby.'):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . (max(0, $rem_baby-1) > 0 ? '+' . number_format_i18n(max(0, $rem_baby-1)*50, 2) . ' ' . $currency_symbol : 'Free') . '</td></tr>';
                 if ($rem_booster > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat (x'.$rem_booster.'):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . (max(0, $rem_booster-2) > 0 ? '+' . number_format_i18n(max(0, $rem_booster-2)*50, 2) . ' ' . $currency_symbol : 'Free') . '</td></tr>';
+                if ($rem_tip_amount > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip ('.$rem_tip_pct.'%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $rem_tip_amount, 2 ) . ' ' . $currency_symbol . '</td></tr>';
                 
                 $reminder_table_html .= '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">Total to Pay:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 800; color: #e65a15;">' . number_format_i18n( $total_price, 2 ) . ' ' . esc_html( $currency_symbol ) . '</td></tr>'
                     . '</table>';
