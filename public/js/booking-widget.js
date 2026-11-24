@@ -3042,6 +3042,9 @@
         const formEl          = checkoutRoot.querySelector('#etb-checkout-form');
         const submitBtn       = checkoutRoot.querySelector('#etb-chk-submit-btn');
         const submitText      = checkoutRoot.querySelector('#etb-chk-submit-text');
+        const submitQuoteBtn  = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
+        const whatsappBtn     = checkoutRoot.querySelector('#etb-chk-whatsapp-btn');
+        const submitQuoteText = submitQuoteBtn ? submitQuoteBtn.querySelector('span') : null;
         const feedbackEl      = checkoutRoot.querySelector('#etb-chk-feedback');
 
         const step1Panel      = checkoutRoot.querySelector('#etb-chk-step-1');
@@ -4465,24 +4468,24 @@
                             + '<p style="margin: 6px 0;">' + etbT('You can complete your payment anytime before pickup to confirm your chauffeur.') + '</p>';
 
                        if (isSubmitRequest) {
-                            successTitle    = etbT('Quote Request Successfully Submitted!');
-                            successSubtitle = etbT('Your quote request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
-                            successDetails  = '<p style="margin: 6px 0;">' + etbT('An acknowledgment has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
-                                + '<p style="margin: 6px 0;">' + etbT('Our dispatcher will send a tailored quotation within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
+                            successTitle    = etbT('Quote Request Submitted!');
+                            successSubtitle = etbT('Request %s has been sent to our team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
+                            successDetails  = '<p style="margin: 6px 0;">' + etbT('Confirmation send to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
+                                + '<p style="margin: 6px 0;">' + etbT('Personalized quote within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
                        } else if (isUrgentBooking) {
-                            successTitle    = etbT('Urgent Booking Received!');
-                            successSubtitle = etbT('Your short-notice reservation %s is being verified by dispatch.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
+                            successTitle    = etbT('Availability Request Submitted!');
+                            successSubtitle = etbT('Availability request %s has been sent to our team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
                             successDetails  = '<p style="margin: 6px 0;">' + etbT('Our team is immediately verifying chauffeur allocation for your pickup time.') + '</p>'
-                                + '<p style="margin: 6px 0;">' + etbT('You will receive final confirmation and your payment link within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
+                                + '<p style="margin: 6px 0;">' + etbT('You will receive final confirmation within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
                        } else if (isUponRequest) {
-                            successTitle    = etbT('Request Successfully Submitted!');
-                            successSubtitle = etbT('Your request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
+                            successTitle    = etbT('Request Submitted!');
+                            successSubtitle = etbT('Your request %s has been sent to our team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
                             successDetails  = '<p style="margin: 6px 0;">' + etbT('A confirmation email will be sent to you as soon as possible.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>';
                        } else if (isQuoteRide) {
-                            successTitle    = etbT('Quote Request Successfully Submitted!');
-                            successSubtitle = etbT('Your quote request %s has been sent to our dispatch team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
-                            successDetails  = '<p style="margin: 6px 0;">' + etbT('An acknowledgment has been sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
-                                + '<p style="margin: 6px 0;">' + etbT('Our dispatcher will send a tailored quotation within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
+                            successTitle    = etbT('Quote Request Submitted!');
+                            successSubtitle = etbT('Your quote request %s has been sent to our team.').replace('%s', '<strong>' + escapeHtml(finalDisplayRef) + '</strong>');
+                            successDetails  = '<p style="margin: 6px 0;">' + etbT('Confirmation sent to %s.').replace('%s', '<strong>' + escapeHtml(emailVal) + '</strong>') + '</p>'
+                                + '<p style="margin: 6px 0;">' + etbT('Personalized quote within %s.').replace('%s', '<strong>' + etbT('1 hour') + '</strong>') + '</p>';
                        }
 
                         // Masquage propre de la colonne droite et centrage
@@ -4512,7 +4515,7 @@
                             + '</div>'
                             + '<div class="etb-success-actions">'
                             + '<a href="' + encodeURI(homeReturnUrl) + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-                            + '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Submit Another') + '</a>'
+                            + '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
                             + '</div>'
                             + '</div>';
 
@@ -4533,15 +4536,45 @@
         // 12. Validation commune et gestion de soumission anti-doublon (Mutex Lock)
         let isSubmittingCheckout = false;
 
-        const setCheckoutButtonsLocked = (locked, isPayLaterClick = false) => {
+        const setCheckoutButtonsLocked = (locked, isPayLaterClick = false, activeBtn = null) => {
             isSubmittingCheckout = locked;
 
-            if (submitBtn) {
-                submitBtn.disabled = locked;
-                if (locked && !isPayLaterClick) {
-                    if (submitText) submitText.textContent = isQuoteRide ? etbT('Submitting Quote Request...') : etbT('Securing & Redirecting...');
+            const allButtons = [submitBtn, submitQuoteBtn, whatsappBtn].filter(Boolean);
+            allButtons.forEach((btn) => {
+                if (btn === activeBtn) {
+                    btn.disabled = locked;
+                    if (locked) {
+                        btn.style.opacity = '0.85';
+                        btn.style.pointerEvents = 'none';
+                    } else {
+                        btn.style.opacity = '1';
+                        btn.style.pointerEvents = 'auto';
+                        btn.style.display = '';
+                    }
+                } else {
+                    if (locked) {
+                        btn.style.display = 'none';
+                        btn.disabled = true;
+                    } else {
+                        btn.style.display = '';
+                        btn.disabled = false;
+                    }
+                }
+            });
+
+            if (submitBtn && submitText) {
+                if (locked && activeBtn === submitBtn) {
+                    submitText.textContent = isQuoteRide ? etbT('Submitting Quote Request...') : etbT('Securing & Redirecting...');
                 } else if (!locked) {
-                    if (submitText) submitText.textContent = isQuoteRide ? etbT('Submit Quote Request') : etbT('Continue to Payment');
+                    submitText.textContent = isQuoteRide ? etbT('Submit Quote Request') : etbT('Continue to Payment');
+                }
+            }
+
+            if (submitQuoteBtn && submitQuoteText) {
+                if (locked && activeBtn === submitQuoteBtn) {
+                    submitQuoteText.textContent = etbT('Submitting Quote Request...');
+                } else if (!locked) {
+                    submitQuoteText.textContent = etbT('Submit Request');
                 }
             }
 
@@ -4611,7 +4644,7 @@
                 if (!validatePassengerStep()) return;
 
                 // Verrouillage immédiat et total de tous les boutons et liens
-                setCheckoutButtonsLocked(true, false);
+                setCheckoutButtonsLocked(true, false, submitBtn);
 
                 executeFinalOrderDispatch(null, false);
             });
@@ -4637,7 +4670,6 @@
 
 
         // Clic sur le bouton "Submit Request" (Quote flow) - nouvelle UI deux boutons
-        const submitQuoteBtn = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
         if (submitQuoteBtn) {
             submitQuoteBtn.addEventListener('click', function (e) {
                 e.preventDefault();
@@ -4648,7 +4680,7 @@
                 if (!validatePassengerStep()) return;
 
                 // Verrouillage immédiat et total de tous les boutons et liens
-                setCheckoutButtonsLocked(true, true);
+                setCheckoutButtonsLocked(true, true, submitQuoteBtn);
 
                 // Quote flow : isPayLater = true (crée la réservation, envoie à Kymark comme quote)
                 // isSubmitRequest = true : on envoie tous les détails (prix, tips, notes) avec statut quote
@@ -5264,7 +5296,7 @@
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-+ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Submit Another') + '</a>'
++ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
 + '</div>'
                                 + '</div>';
                             const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
@@ -5418,7 +5450,7 @@
                                 + '</div>'
                                 + '<div class="etb-success-actions">'
 + '<a href="' + encodeURI(etbAjax.home_url || '/') + '" class="etb-chk-submit-btn etb-success-btn">' + etbT('Return to Home') + '</a>'
-+ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Submit Another') + '</a>'
++ '<a href="' + encodeURI(etbAjax.transfer_url || '/') + '" class="etb-chk-submit-btn etb-success-btn etb-success-btn-secondary etb-return-to-booking">' + etbT('Return to Booking') + '</a>'
 + '</div>'
                                 + '</div>';
                             const modifyWrap = payRoot.querySelector('#etb-pay-modify-reservation-wrap');
