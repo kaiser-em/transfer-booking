@@ -975,8 +975,8 @@ if ( $etb_is_editing ) {
                     </div>
                     <!-- Bandeau Upon Request (Disponibilité à confirmer) -->
                     <div id="etb-chk-upon-request-notice" style="<?php echo $is_upon_request ? 'display: block;' : 'display: none;'; ?> background: var(--etb-brand-soft); border: 1px solid var(--etb-brand); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; font-weight: 500; color: var(--etb-text-primary); line-height: 1.45; text-align:center;">
-                        <strong style="color: var(--etb-brand-ink); display: block; margin-bottom: 2px;">⭐ <?php echo esc_html( ETB_I18n::t( 'Premium Vehicle Request' ) ); ?></strong>
-                        <?php echo esc_html( ETB_I18n::t( 'Manual confirmation required. Response within one business hour, 8 AM-9 PM.' ) ); ?>
+                        <strong style="color: var(--etb-brand-ink); display: block; margin-bottom: 2px;">⭐ <?php echo esc_html( ETB_I18n::t( 'Limited Availability' ) ); ?></strong>
+                        <?php echo esc_html( ETB_I18n::t( 'Rare vehicle, confirmed manually. Reply within 1h (8 AM – 9 PM)' ) ); ?>
                     </div>
                     
                     <!-- Option "Pay Later" (masquée si devis ou réservation urgente) - LEGACY, kept for JS compatibility -->
@@ -1020,7 +1020,7 @@ if ( $etb_is_editing ) {
                                 <span id="etb-chk-submit-text">
                                     <?php 
                                     if ($is_upon_request) {
-                                        echo esc_html( ETB_I18n::t( 'Submit Premium Request' ) );
+                                        echo esc_html( ETB_I18n::t( 'Submit Request' ) );
                                     } elseif ($is_urgent_booking) {
                                         echo esc_html( ETB_I18n::t( 'Request Urgent Booking' ) );
                                     } else {

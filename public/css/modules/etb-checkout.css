@@ -566,7 +566,7 @@ html, body {
 .etb-chk-summary-hero img {
     width: 80px !important;
     /*height: 50px !important;*/
-    object-fit: contain !important;
+    /*object-fit: contain !important;*/
     border-radius: 10px !important;
     background-color: white !important;
 }
@@ -616,6 +616,7 @@ html, body {
     flex-direction: column !important;
     gap: 16px !important;
     position: relative !important;
+   
 }
 
 .etb-chk-timeline-item {

@@ -552,7 +552,7 @@
                 if (selectedCar.isQuote) {
                     bookBtnLabel.textContent = etbT('Request Quote');
                 } else if (selectedCar.isUponRequest) {
-                    bookBtnLabel.textContent = etbT('Request Premium');
+                    bookBtnLabel.textContent = etbT('Request Availability');
                 } else if (checkIsUrgent()) {
                     bookBtnLabel.textContent = etbT('Urgent Booking');
                 } else {
@@ -2327,7 +2327,7 @@
                             if (isCarQuote) {
                                 bookBtnLabel.textContent = etbT('Request Quote');
                             } else if (isUponRequestCar) {
-                                bookBtnLabel.textContent = etbT('Request Premium');
+                                bookBtnLabel.textContent = etbT('Request Availability');
                             } else if (checkIsUrgent()) {
                                 bookBtnLabel.textContent = etbT('Urgent Booking');
                             } else {
@@ -3008,7 +3008,7 @@
                     if (selectedCar && selectedCar.isQuote) {
                         labelEl.textContent = etbT('Request Quote');
                     } else if (selectedCar && selectedCar.isUponRequest) {
-                        labelEl.textContent = etbT('Request Premium');
+                        labelEl.textContent = etbT('Request Availability');
                     } else if (checkIsUrgent()) {
                         labelEl.textContent = etbT('Urgent Booking');
                     } else {
