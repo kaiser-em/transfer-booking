@@ -2682,6 +2682,10 @@ button#etb-chk-submit-btn {
 .etb-chk-occasion-item input[type="checkbox"]:checked {
     background: var(--etb-brand, #fbac18) !important;
     border-color: var(--etb-brand, #fbac18) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-size: 12px 12px !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
 }
 
 .etb-chk-occasion-item span {
@@ -2689,18 +2693,6 @@ button#etb-chk-submit-btn {
     color: var(--etb-brand, #fbac18) !important;
     font-weight: 700 !important;
     flex: 1 !important;
-}
-
-.etb-chk-occasion-item input[type="checkbox"]:checked + span::before {
-    content: '✔' !important;
-    position: absolute !important;
-    left: -22px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    color: #000 !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    pointer-events: none !important;
 }
 
 .etb-chk-occasion-item input[type="checkbox"]:checked + span {
