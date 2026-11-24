@@ -1512,7 +1512,7 @@ class ETB_Ajax {
                 . $baby_row_html
                 . $booster_row_html
                 . ( ! $is_quote_ride && $tip_amount > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip (' . $tip_percentage . '%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $tip_amount, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
-                . '<tr style="border-top: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a;">' . ( $is_quote_ride ? 'Estimated Rate:' : 'Total Amount:' ) . '</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . ( $is_quote_ride ? '<span style="color: #d97706;">Custom Quote</span>' : $total_display ) . '</td></tr>'
+                . '<tr style="border-top: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a;">' . ( ($is_quote_ride && ! $is_submit_request) ? 'Estimated Rate:' : 'Total Amount:' ) . '</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . ( ($is_quote_ride && ! $is_submit_request) ? '<span style="color: #d97706;">Custom Quote</span>' : $total_display ) . '</td></tr>'
                 . '</table></div>';
         } else {
              // Mono-trajet classique (Avec TOUS les détails)
@@ -1529,7 +1529,7 @@ class ETB_Ajax {
                 . $baby_row_html
                 . $booster_row_html
                 . ( ! $is_quote_ride && $tip_amount > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip (' . $tip_percentage . '%):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $tip_amount, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
-                . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">' . ( $is_quote_ride ? 'Estimated Rate:' : 'Total Amount:' ) . '</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . ( $is_quote_ride ? '<span style="color: #d97706;">Custom Quote</span>' : $total_display ) . '</td></tr>'
+                . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">' . ( ($is_quote_ride && ! $is_submit_request) ? 'Estimated Rate:' : 'Total Amount:' ) . '</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 900; color: #e65a15;">' . ( ($is_quote_ride && ! $is_submit_request) ? '<span style="color: #d97706;">Custom Quote</span>' : $total_display ) . '</td></tr>'
                 . '</table>';
 
         }
@@ -1579,6 +1579,58 @@ class ETB_Ajax {
                 . '<strong style="font-size: 13px; color: #92400e; display: block; margin-bottom: 6px;">👉 Dispatch Procedure:</strong>'
                 . '<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #78350f;">Verify chauffeur availability in LimoExpress. Once assigned, send this secure settlement link to the passenger:</p>'
                 . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-size: 13px; font-weight: 800; display: inline-block;">🔗 Open Payment Link ➔</a>'
+                . '</div>'
+                . '</div>'
+                . '</div>'
+                . '</div>';
+
+            wp_mail( $email, $subject_client, $message_client, $headers_client );
+            wp_mail( $admin_email, $subject_admin, $message_admin, $headers_admin );
+
+        } elseif ( $is_submit_request ) {
+            // ─────────────────────────────────────────────────────────────
+            // EMAIL 2: SUBMIT REQUEST (FULL DETAILS + PRICE)
+            // ─────────────────────────────────────────────────────────────
+            $subject_client = 'Submit Request Received #' . $booking_ref . ' — ' . $company_name;
+            $message_client = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
+                . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
+                . '<div style="background: #0f172a; padding: 25px 30px;">'
+                . '<h1 style="margin: 0; color: #fbac18; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">' . esc_html( $company_name ) . '</h1>'
+                . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Submit Request #' . $booking_ref . '</p>'
+                . '</div>'
+                . '<div style="padding: 30px;">'
+                . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
+                . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your booking request. We have received your transfer details and the total amount below.</p>'
+                . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
+                . '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $booker_whatsapp_block
+                . $itinerary_table_html
+                . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
+                . '<p style="margin: 0; font-size: 13px; color: #334155;">Our dispatch team will review your request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong></p>'
+                . '</div>'
+                . '</div>'
+                . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
+                . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
+                . '</div>'
+                . '</div>'
+                . '</div>';
+
+            // E-mail Administrateur pour demande de réservation
+            $admin_edit_url = admin_url( 'post.php?post=' . $booking_id . '&action=edit' );
+            $subject_admin  = '📋 [SUBMIT REQUEST] Order #' . $booking_ref . ' - ' . $clean_name;
+            $message_admin  = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
+                . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">'
+                . '<div style="background: #9a3412; padding: 22px 28px;">'
+                . '<h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800;">📋 New Submit Request</h1>'
+                . '<p style="margin: 4px 0 0 0; color: #fed7aa; font-size: 12px;">Order #' . $booking_ref . ' — Details and price included</p>'
+                . '</div>'
+                . '<div style="padding: 28px;">'
+                . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
+. '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $booker_whatsapp_block
+                . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
+                . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350f;">'
+                . '<strong>👉 Action:</strong> Review the details and price, then send the secure payment link to the client.'
                 . '</div>'
                 . '</div>'
                 . '</div>'
