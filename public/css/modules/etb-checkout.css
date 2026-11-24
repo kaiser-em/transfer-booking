@@ -565,9 +565,10 @@ html, body {
 
 .etb-chk-summary-hero img {
     width: 80px !important;
-    height: 50px !important;
-    /*object-fit: contain !important;*/
+    /*height: 50px !important;*/
+    object-fit: contain !important;
     border-radius: 10px !important;
+    background-color: white !important;
 }
 
 .etb-chk-summary-vehicle-meta h4 {
@@ -770,7 +771,7 @@ html, body {
     font-size: 15px !important;
     font-weight: 800 !important;
     cursor: pointer !important;
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     flex-wrap: wrap !important;
@@ -792,11 +793,13 @@ html, body {
 }
 
 .etb-chk-whatsapp-btn {
-    background: #25d366 !important;
+    background: #25d36617 !important;
     border: 1px solid #25d366 !important;
-    color: #0f172a !important;
+    color: var(--etb-text-secondary)!important;
     gap: 8px !important;
+    padding: 10px 20px !important;
 }
+
 .etb-chk-whatsapp-btn:hover {
     background: #22c45e !important;
     border-color: #22c45e !important;
@@ -2515,6 +2518,7 @@ html, body {
     align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
+    padding: 10px !important;
 }
 .etb-success-btn:hover {
     background: #e39402 !important;
@@ -2579,7 +2583,7 @@ html, body {
  }
  
  .etb-chk-action-buttons{
-        flex-direction: row  !important  ;
+        flex-direction: row-reverse !important  ;
     }
 
     
@@ -2599,7 +2603,7 @@ button#etb-chk-submit-quote-btn {
     border: 1px solid  !important;
     background: var(--etb-brand-soft) !important;
     border-color: var(--etb-brand) !important;
-    color: var(--etb-accent) !important;
+    color: var(--etb-brand-ink) !important;
 }
 
 
