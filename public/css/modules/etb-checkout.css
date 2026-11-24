@@ -779,6 +779,8 @@ html, body {
     gap: 0px !important;
     transition: all 0.25s ease !important;
     /*box-shadow: 0 8px 25px rgba(251, 172, 24, 0.35) !important;*/
+    max-height: 55px !important;
+    min-height: 45px !important;
 }
 
 .etb-chk-submit-btn:hover {
@@ -2609,7 +2611,7 @@ button#etb-chk-submit-quote-btn {
 
 
 button#etb-chk-submit-btn {
-    padding: 15px 10px !important;
+    padding: 10px 10px !important;
 }
 
 /* ==========================================================================
@@ -2675,6 +2677,30 @@ button#etb-chk-submit-btn {
 .etb-chk-occasion-item input[type="checkbox"]:checked + span {
     color: var(--etb-brand, #fbac18) !important;
     text-decoration: underline !important;
+}
+
+/* Light Mode : la carte occasions suit le thème clair */
+[data-etb-theme="light"] .etb-chk-occasion-item {
+    background: var(--etb-bg-input, #f7f7f7) !important;
+    border-color: var(--etb-border-main, #e5e5e5) !important;
+    color: var(--etb-text-primary, #111827) !important;
+}
+
+[data-etb-theme="light"] .etb-chk-occasion-item span {
+    color: var(--etb-brand-ink, #d97706) !important;
+}
+
+[data-etb-theme="light"] .etb-chk-occasion-item input[type="checkbox"] {
+    accent-color: var(--etb-brand-ink, #d97706) !important;
+}
+
+[data-etb-theme="light"] .etb-chk-occasion-item:hover {
+    border-color: var(--etb-brand-ink, #d97706) !important;
+    background: rgba(217, 119, 6, 0.08) !important;
+}
+
+[data-etb-theme="light"] .etb-chk-occasion-item input[type="checkbox"]:checked + span {
+    color: var(--etb-brand-ink, #d97706) !important;
 }
 
 /* Responsive : une colonne sur mobile */
