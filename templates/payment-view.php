@@ -357,6 +357,10 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                         
                         <!-- Détails des suppléments inclus sous le total -->
                         <div class="etb-pay-breakdown-details" style="font-size: 12.5px; margin-top: 6px; display: flex; flex-direction: column; gap: 3px;">
+                            <div id="etb-pay-display-tip-line" style="display: <?php echo ( $saved_tip_amount > 0 ) ? 'flex' : 'none'; ?>; align-items: center; gap: 6px; color: var(--etb-success);">
+                                <span>•</span>
+                                <span><?php echo esc_html( ETB_I18n::t( 'Includes' ) ); ?> <strong id="etb-pay-display-tip-text">+<?php echo number_format_i18n( $saved_tip_amount, 2 ); ?> <?php echo esc_html( $currency_symbol ); ?></strong> <?php echo esc_html( ETB_I18n::t( 'Driver Tip' ) ); ?> (<span id="etb-pay-display-tip-pct"><?php echo esc_html( $saved_tip_percent ); ?>%</span>)</span>
+                            </div>
                             <?php if ( $fee_baby > 0 ) : ?>
                                 <div style="display: flex; align-items: center; gap: 6px; color: var(--etb-text-primary, #fbac18);">
                                     <span>•</span>
@@ -370,11 +374,6 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                                     <span><?php echo esc_html( ETB_I18n::t( 'Includes' ) ); ?> <strong>+<?php echo number_format_i18n( $fee_booster, 2 ); ?> <?php echo esc_html( $currency_symbol ); ?></strong> <?php echo esc_html( sprintf( ETB_I18n::t( 'Extra Booster Seat (x%s)' ), $paid_booster ) ); ?></span>
                                 </div>
                             <?php endif; ?>
-
-                            <div id="etb-pay-display-tip-line" style="display: <?php echo ( $saved_tip_amount > 0 ) ? 'flex' : 'none'; ?>; align-items: center; gap: 6px; color: var(--etb-success);">
-                                <span>•</span>
-                                <span><?php echo esc_html( ETB_I18n::t( 'Includes' ) ); ?> <strong id="etb-pay-display-tip-text">+<?php echo number_format_i18n( $saved_tip_amount, 2 ); ?> <?php echo esc_html( $currency_symbol ); ?></strong> <?php echo esc_html( ETB_I18n::t( 'Driver Tip' ) ); ?> (<span id="etb-pay-display-tip-pct"><?php echo esc_html( $saved_tip_percent ); ?>%</span>)</span>
-                            </div>
                         </div>
                     </div>
 

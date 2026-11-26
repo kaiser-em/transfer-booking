@@ -978,6 +978,11 @@ if ( $etb_is_editing ) {
                             <span><?php echo esc_html( ETB_I18n::t( 'Base Fare' ) ); ?></span>
                             <span id="etb-chk-breakdown-base"><?php echo esc_html( $formatted_price ); ?></span>
                         </div>
+
+                        <div class="etb-chk-price-row" id="etb-chk-tip-row" style="display: none; color: var(--etb-success);">
+                            <span><?php echo esc_html( ETB_I18n::t( 'Driver Tip' ) ); ?> (<strong id="etb-chk-tip-percent">10%</strong>)</span>
+                            <span id="etb-chk-breakdown-tip">+ 0 €</span>
+                        </div>
                         <!-- Lignes dynamiques distinctes : Baby Seat et Booster Seat -->
                         <div class="etb-chk-price-row" id="etb-chk-baby-seats-row" style="display: none; color: var(--etb-accent-gold);">
                             <span id="etb-chk-baby-seats-label"><?php echo esc_html( ETB_I18n::t( 'Extra Baby Seat' ) ); ?></span>
@@ -986,11 +991,6 @@ if ( $etb_is_editing ) {
                         <div class="etb-chk-price-row" id="etb-chk-booster-seats-row" style="display: none; color: var(--etb-accent-gold);">
                             <span id="etb-chk-booster-seats-label"><?php echo esc_html( ETB_I18n::t( 'Extra Booster Seat' ) ); ?></span>
                             <span id="etb-chk-breakdown-booster-seats">+ 0 €</span>
-                        </div>
-
-                        <div class="etb-chk-price-row" id="etb-chk-tip-row" style="display: none; color: var(--etb-success);">
-                            <span><?php echo esc_html( ETB_I18n::t( 'Driver Tip' ) ); ?> (<strong id="etb-chk-tip-percent">10%</strong>)</span>
-                            <span id="etb-chk-breakdown-tip">+ 0 €</span>
                         </div>
                         <div class="etb-chk-price-row total-row">
                             <span><?php echo esc_html( ETB_I18n::t( 'Total (All Inclusive)' ) ); ?></span>
@@ -1073,6 +1073,88 @@ if ( $etb_is_editing ) {
 
         </div> <!-- FIN .etb-checkout-layout (FIN DU GRID 2 COLONNES) -->
     </form>
+
+    <!-- Configuration WhatsApp : données côté serveur injectées en JS -->
+    <script>
+    window.etbCheckoutWhatsapp = {
+        company_name: <?php echo json_encode( $company_legal_name ); ?>,
+        vehicle_name: <?php echo json_encode( $vehicle_name ); ?>,
+        pickup_addr: <?php echo json_encode( $pickup_addr ); ?>,
+        dropoff_addr: <?php echo json_encode( $dropoff_addr ); ?>,
+        formatted_datetime_display: <?php echo json_encode( $formatted_datetime_display ); ?>,
+        currency_symbol: <?php echo json_encode( $currency_symbol ); ?>,
+        price_val: <?php echo json_encode( $price_val ); ?>,
+    };
+    </script>
+
+    <script>
+    (function() {
+        function el(id) { return document.getElementById(id); }
+        function txt(id) { var e = el(id); return e ? e.textContent.trim() : ''; }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var btn = el('etb-chk-whatsapp-btn');
+            if ( ! btn ) return;
+
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+
+                var data = window.etbCheckoutWhatsapp || {};
+                var number = btn.getAttribute('href').replace( 'https://wa.me/', '' );
+
+                var firstName = el( 'etb-passenger-first-name' ) ? el( 'etb-passenger-first-name' ).value.trim() : '';
+                var lastName  = el( 'etb-passenger-last-name' )  ? el( 'etb-passenger-last-name' ).value.trim()  : '';
+                var email     = el( 'etb-passenger-email' )     ? el( 'etb-passenger-email' ).value.trim()     : '';
+                var phone     = el( 'etb-passenger-phone' )     ? el( 'etb-passenger-phone' ).value.trim()     : '';
+
+                var pax    = el( 'etb-chk-pax-input' )    ? el( 'etb-chk-pax-input' ).value    : '1';
+                var bag    = el( 'etb-chk-bag-input' )    ? el( 'etb-chk-bag-input' ).value    : '0';
+                var cabin  = el( 'etb-chk-cabin-bag-input' ) ? el( 'etb-chk-cabin-bag-input' ).value : '0';
+                var baby   = el( 'etb-chk-baby-seats' )   ? el( 'etb-chk-baby-seats' ).value   : '0';
+                var booster= el( 'etb-chk-booster-seats' ) ? el( 'etb-chk-booster-seats' ).value : '0';
+
+                var tipPct = '0';
+                var activePill = document.querySelector( '.etb-tip-pill.active' );
+                if ( activePill ) tipPct = activePill.getAttribute( 'data-tip' ) || '0';
+
+                var lines = [];
+                lines.push( 'New reservation - ' + ( data.company_name || '' ) );
+                lines.push( '' );
+                lines.push( '● Passenger : ' + firstName + ' ' + lastName );
+                if ( email ) lines.push( '●  Email : ' + email );
+                if ( phone ) lines.push( '●  Phone : ' + phone );
+                lines.push( '' );
+                lines.push( '● Vehicle : ' + ( data.vehicle_name || '—' ) );
+                lines.push( '● Pickup : ' + ( data.pickup_addr || '—' ) );
+                lines.push( '● Drop-off : ' + ( data.dropoff_addr || '—' ) );
+                lines.push( '● Date & Time : ' + ( data.formatted_datetime_display || '—' ) );
+                lines.push( '' );
+                lines.push( '● Passengers : ' + pax );
+                lines.push( '● Checked Luggage : ' + bag );
+                lines.push( '● Cabin Bags : ' + cabin );
+
+                if ( parseInt( baby, 10 ) > 0 ) {
+                    lines.push( '● Baby Seat : ' + baby + ' ' + txt( 'etb-chk-breakdown-baby-seats' ) );
+                }
+                if ( parseInt( booster, 10 ) > 0 ) {
+                    lines.push( '● Booster Seat : ' + booster + ' ' + txt( 'etb-chk-breakdown-booster-seats' ) );
+                }
+
+                lines.push( '' );
+                lines.push( '● Base Fare : ' + txt( 'etb-chk-breakdown-base' ) );
+                if ( parseInt( tipPct, 10 ) > 0 ) {
+                    lines.push( '● Driver Tip : ' + tipPct + '% ' + txt( 'etb-chk-breakdown-tip' ) );
+                }
+                lines.push( '' );
+                lines.push( '● Total : ' + txt( 'etb-chk-total-price' ) );
+
+                var message = lines.join( '\n' );
+                var url = 'https://wa.me/' + number + '?text=' + encodeURIComponent( message );
+                window.open( url, '_blank' );
+            });
+        });
+    })();
+    </script>
 
     <?php if ( $etb_is_editing ) : ?>
     <script>
