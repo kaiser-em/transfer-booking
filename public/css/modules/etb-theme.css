@@ -19,6 +19,7 @@
     -webkit-backdrop-filter: var(--etb-widget-blur) !important;
     backdrop-filter: var(--etb-widget-blur) !important;
     transition: background 0.4s ease, border-color 0.4s ease !important;
+    min-width: 310px !important;
 }
 
 /* Checkout & Payment : le wrapper devient une coque glass avec respiration interne */
@@ -444,7 +445,7 @@
 .etb-custom-option:focus-visible {
     outline: 2px solid var(--etb-brand) !important;
     outline-offset: -2px !important;
-    background: var(--etb-bg-elevated) !important;
+    background: var(--etb-accent) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

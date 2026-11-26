@@ -589,7 +589,7 @@ html, body {
 
 .etb-summary-spec-item {
     display: inline-flex !important;
-    align-items: center !important;
+    align-items: stretch !important;
     gap: 6px !important;
     white-space: nowrap !important; /* 🔒 Empêche "3 Passengers" de se couper en 2 lignes */
     flex-shrink: 0 !important;      /* 🔒 Empêche le flexbox de compresser la spec */
@@ -2007,6 +2007,23 @@ html, body {
     }
 }
 
+/* Badge de l'émoji persistant sous les pilules (checkout) */
+.etb-tip-persistent-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+    min-height: 32px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.etb-tip-persistent-badge img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+}
+
 /* ==========================================================================
    NOUVEAUX CHAMPS FLOTTANTS (STYLE BLACKLANE / APPLE)
    ========================================================================== */
@@ -2571,6 +2588,12 @@ html, body {
     }
 
 
+    .etb-chk-summary-hero{
+        gap: 15px !important;
+        padding: 12px 12px !important;
+    }
+
+
 }
 
 .etb-chk-action-buttons{
@@ -2740,4 +2763,20 @@ button#etb-chk-submit-btn {
     #etb-chk-occasion-grid {
         grid-template-columns: 1fr !important;
     }
+}
+
+
+@media(max-width: 374px){
+    .etb-chk-summary-specs{
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 1px !important;
+    }
+    .etb-chk-summary-hero{
+        gap:14px !important;
+    }
+}
+
+button#etb-chk-submit-quote-btn:hover {
+    background-color: transparent !important;
 }

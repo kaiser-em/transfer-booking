@@ -747,7 +747,6 @@
                     refreshPastHoursRestrictions();
                     timePopup.classList.add('is-open');
                     timePopup.style.setProperty('display', 'flex', 'important');
-                    scrollToFirstActive();
                 }
             });
 
@@ -760,7 +759,6 @@
                             refreshPastHoursRestrictions();
                             timePopup.classList.add('is-open');
                             timePopup.style.setProperty('display', 'flex', 'important');
-                            scrollToFirstActive();
                         }
                         const firstOpt = timePopup.querySelector('.etb-hour-opt.active:not(.etb-time-opt--past)') || timePopup.querySelector('.etb-hour-opt:not(.etb-time-opt--past)');
                         if (firstOpt) firstOpt.focus();
@@ -865,7 +863,6 @@
                     this.classList.add('active');
                     update12hTime();
                     refreshPastHoursRestrictions();
-                    scrollToFirstActive();
                 });
                 opt.addEventListener('keydown', function (e) {
                     if (this.classList.contains('etb-time-opt--past')) return;
@@ -1580,6 +1577,9 @@
                 // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
                 if (res.success && res.data.dispatcher === 'kymark') {
                     if (!res.data.zone_found) { triggerCustomQuoteMode(); return; }
+                    // 🔧 Remise en mode tarif normal + masquage du bandeau Long Distance
+                    isQuoteMode = false;
+                    if (quoteNoticeEl) quoteNoticeEl.classList.remove('is-visible');
                     let kymarkCount = 0;
                     (res.data.vehicles || []).forEach(item => {
                         if (!item || !item.kymark_vehicle_id) return;
@@ -2286,8 +2286,8 @@
                            </div>`;
 
                     dynamicContentEl.innerHTML = `
-                        <div class="etb-bar-col1" style="display: flex; flex-direction: column; justify-content: center; flex-shrink: 0;">
-                            <div class="etb-bar-v-title" style="white-space: nowrap;">
+                        <div class="etb-bar-col1" style="display: flex; flex-direction: column; justify-content: center; min-width: 0;">
+                            <div class="etb-bar-v-title" style="white-space: normal; overflow: hidden; text-overflow: ellipsis;">
                                 <strong style="color: var(--etb-text-primary); font-size: 15px;">${escapeHtml(carName)}</strong>
                             </div>
                             <div class="etb-bar-pax-bag" style="color: var(--etb-text-secondary); font-size: 11.5px; margin-top: 3px;">
@@ -3647,7 +3647,7 @@
                     guaranteesBoxEl.innerHTML = `
                         <div class="etb-chk-guarantee-line">
                             <span class="dashicons dashicons-clock"></span>
-                            <span>${etbT('Tailored quotation sent within 1 hour')}</span>
+                            <span>${etbT('Availability or Quote sent within 1 hour')}</span>
                         </div>
                         <div class="etb-chk-guarantee-line">
                             <span class="dashicons dashicons-shield"></span>
@@ -3655,7 +3655,7 @@
                         </div>
                         <div class="etb-chk-guarantee-line">
                             <span class="dashicons dashicons-yes"></span>
-                            <span>${etbT('No payment required until quotation is approved')}</span>
+                            <span>${etbT('No payment required')}</span>
                         </div>
                     `;
                 }
@@ -3698,7 +3698,7 @@
                         if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
                         if (signField)    signField.style.display  = 'block';
                         if (airportGrid)  airportGrid.style.gridTemplateColumns = '';
-                        if (waitTimeText) waitTimeText.textContent = etbT('60 min complimentary wait time included (flight tracking)');
+                        if (waitTimeText) waitTimeText.textContent = etbT('1 hour free wait + flight tracking');
                     } else if (isDropoffAirport) {
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';
@@ -3712,11 +3712,11 @@
                             if (signInput) signInput.value = '';
                         }
                         if (airportGrid)  airportGrid.style.gridTemplateColumns = '1fr';
-                        if (waitTimeText) waitTimeText.textContent = etbT('15 min complimentary wait time included');
+                        if (waitTimeText) waitTimeText.textContent = etbT('15 min free wait time included');
                     } else {
                         airportCard.style.display = 'none';
                         if (occasionCard) occasionCard.style.display = 'block';
-                        if (waitTimeText) waitTimeText.textContent = etbT('15 min complimentary wait time included');
+                        if (waitTimeText) waitTimeText.textContent = etbT('15 min free wait time included');
                         if (signField) {
                             const signInput = signField.querySelector('input');
                             if (signInput) signInput.value = '';
@@ -3815,7 +3815,7 @@
             const isUponRequest = isUponRequestEl && isUponRequestEl.value === '1';
 
             if (isUponRequest) {
-                if (submitText) submitText.textContent = etbT('Submit Premium Request');
+                if (submitText) submitText.textContent = etbT('Request Availability');
                 if (payLaterWrap) payLaterWrap.style.display = 'none';
                 // On masque la section "tip" si on veut (optionnel)
                 // const tipSectionEl = checkoutRoot.querySelector('.etb-chk-tip-section');
@@ -3850,6 +3850,41 @@
         };
 
         hydrateFromHandoff();
+
+        // ── Émoji persistant : s'anime 2.5s, se fige, et se réveille au survol (checkout) ──
+        const notoMapChk = {
+            10: '1f64f', // 🙏 Merci
+            15: '1f929', // 🤩 Étoiles
+            20: '1f60d'  // 😍 Cœurs
+        };
+
+        const tipBadge       = checkoutRoot.querySelector('.etb-tip-persistent-badge');
+        const tipBadgeImg    = tipBadge ? tipBadge.querySelector('.etb-tip-badge-img') : null;
+
+        const updateCheckoutTipBadge = (pct) => {
+            if (!tipBadge || !tipBadgeImg) return;
+            if (pct > 0 && notoMapChk[pct]) {
+                const code       = notoMapChk[pct];
+                const animUrl    = `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.webp`;
+                const staticUrl  = `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.png`;
+
+                tipBadge.dataset.animUrl   = animUrl;
+                tipBadge.dataset.staticUrl = staticUrl;
+
+                tipBadgeImg.src = animUrl;
+                tipBadge.style.display = 'flex';
+
+                clearTimeout(tipBadge._stopTimer);
+                tipBadge._stopTimer = setTimeout(() => {
+                    if (tipBadge.dataset.staticUrl) {
+                        tipBadgeImg.src = tipBadge.dataset.staticUrl;
+                    }
+                }, 2500);
+            } else {
+                clearTimeout(tipBadge._stopTimer);
+                tipBadge.style.display = 'none';
+            }
+        };
 
         // 4. Écouteurs des pilules de pourboire avec animation d'émoji jaillissant
         tipPills.forEach(pill => {
@@ -3900,8 +3935,35 @@
                 }
 
                 recalculateTotalWithTip(percent);
+                updateCheckoutTipBadge(percent);
             });
         });
+
+        // Écouteur de survol pour réveiller l'animation de l'émoji au passage de la souris (checkout)
+        if (tipBadge) {
+            tipBadge.addEventListener('mouseenter', function () {
+                const img     = this.querySelector('.etb-tip-badge-img');
+                const animUrl = this.dataset.animUrl;
+                if (img && animUrl) {
+                    img.src = animUrl;
+                    clearTimeout(this._stopTimer);
+                    this._stopTimer = setTimeout(() => {
+                        if (this.dataset.staticUrl) {
+                            img.src = this.dataset.staticUrl;
+                        }
+                    }, 2200);
+                }
+            });
+        }
+
+        // Initialisation du badge persistant au chargement si un pourboire est déjà sélectionné
+        const activeInitialPillChk = checkoutRoot.querySelector('.etb-tip-pill.active');
+        if (activeInitialPillChk) {
+            const initialPct = parseInt(activeInitialPillChk.dataset.tip, 10) || 0;
+            if (initialPct > 0) {
+                updateCheckoutTipBadge(initialPct);
+            }
+        }
 
         // 5. Bascule Booker Type (Myself / Guest)
         if (toggleMyself && toggleGuest && guestFields) {

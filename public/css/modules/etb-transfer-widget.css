@@ -1231,7 +1231,7 @@
     align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
-    align-self: flex-end !important;
+    align-self: center !important;
     background: var(--etb-bg-input, #1e2638) !important;
     border: 1px solid var(--etb-border-input, #333f57) !important;
     color: var(--etb-text-primary, #ffffff) !important;
@@ -1354,7 +1354,7 @@
     gap: 8px !important;
     box-sizing: border-box !important;
     overflow: visible !important;
-    flex-wrap: nowrap !important;
+    /*flex-wrap: wrap !important;   add nine plus tard modif remove*/
     clear: both !important;
     flex-direction: row !important;
 }
@@ -1405,7 +1405,7 @@
     gap: 7px !important;
     transition: all 0.25s ease !important;
     white-space: nowrap !important;
-    flex-shrink: 0 !important;
+    flex-shrink: 1 !important;
 }
 
 .etb-quick-book-trip-btn:hover {
@@ -1479,8 +1479,10 @@
     display: inline-flex !important;
     align-items: center !important;
     gap: 8px !important;
-    flex: 0 0 auto !important;
+    flex: 1 1 auto !important;
     width: auto !important;
+    min-width: 0 !important;
+    justify-content: flex-end; /*add nine plus tard */
 }
 
 /* Bouton Email VIP (Compact & Raffiné) */
@@ -2353,9 +2355,11 @@
    ========================================================================== */
 .etb-bar-dynamic-wrapper {
     display: flex !important;
-    gap: 20px !important;
-    flex: 1 !important;
+    gap: 14px !important;
+   /* flex: 1 !important;*/
     align-items: center !important;
+   /* flex-wrap: wrap !important;*/
+   flex-direction: row !important;
 }
 
 /* ── Colonne Optionnelle : Image ── */
@@ -2385,6 +2389,7 @@
     flex-direction: column !important;
     gap: 8px !important;
     margin-right: 20px !important;
+    flex-shrink: 0 !important; /* add nine plus tard */
 }
 
 .etb-bar-v-title {
@@ -2392,7 +2397,11 @@
     color: var(--etb-text-primary, #ffffff) !important;
     position: relative !important;
     display: inline-block !important;
-    width: fit-content !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
 }
 
 .etb-bar-v-title strong {
@@ -2470,7 +2479,7 @@
 
 .etb-route-line {
     display: flex !important;
-    align-items: center !important;
+    align-items: baseline !important;
     gap: 7px !important;
     font-size: 12px !important;
     font-weight: 700 !important;
@@ -2478,6 +2487,7 @@
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
+    text-wrap: auto !important;
 }
 
 /* Bullets d'itinéraire (barre de résumé) */
@@ -2648,18 +2658,18 @@
     .etb-quick-actions-row {
         justify-content: end !important;
         margin-top: 10px !important;
-        flex-direction: column;
+       /* flex-direction: column;*/
         align-items: flex-end !important;
 
     }
 }
 
-@media (max-width: 1200px) and (min-width: 1101px) {
+/*@media (max-width: 1200px) and (min-width: 1101px) {
     .etb-quick-actions-row  {
         flex-basis: min-content;
     }
 }
-
+*/
 
 
 #etb-quick-upon-request-notice{
@@ -2780,7 +2790,7 @@
     align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
-    align-self: flex-end !important;
+    align-self: center !important;
     background: var(--etb-bg-input, #1e2638) !important;
     border: 1px solid var(--etb-border-input, #333f57) !important;
     color: var(--etb-text-primary, #ffffff) !important;
