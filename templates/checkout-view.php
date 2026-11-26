@@ -355,52 +355,23 @@ if ( $etb_is_editing ) {
                             </span>
                             <div>
                                 <h3 id="etb-chk-occasion-title"><?php echo esc_html( ETB_I18n::t( 'Occasions' ) ); ?></h3>
-                                <p id="etb-chk-occasion-desc"><?php echo esc_html( ETB_I18n::t( 'Select all that apply.' ) ); ?></p>
+                                <p id="etb-chk-occasion-desc"><?php echo esc_html( ETB_I18n::t( 'Select an occasion.' ) ); ?></p>
                             </div>
                         </div>
                         
-                        <div id="etb-chk-occasion-grid" class="etb-chk-grid-2">
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Other" class="etb-chk-occasion-checkbox">
-                                <span>1. Other</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Airport" class="etb-chk-occasion-checkbox">
-                                <span>2. Airport</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Transfer" class="etb-chk-occasion-checkbox">
-                                <span>3. Transfer</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Tour" class="etb-chk-occasion-checkbox">
-                                <span>4. Tour</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Wedding" class="etb-chk-occasion-checkbox">
-                                <span>5. Wedding</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Bachelor" class="etb-chk-occasion-checkbox">
-                                <span>6. Bachelor</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Anniversary" class="etb-chk-occasion-checkbox">
-                                <span>7. Anniversary</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Sightseeing" class="etb-chk-occasion-checkbox">
-                                <span>8. Sightseeing</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Wine Tour" class="etb-chk-occasion-checkbox">
-                                <span>9. Wine Tour</span>
-                            </label>
-                            <label class="etb-chk-occasion-item">
-                                <input type="checkbox" name="etb_occasion[]" value="Shuttle" class="etb-chk-occasion-checkbox">
-                                <span>10. Shuttle</span>
-                            </label>
-                        </div>
+                        <select name="etb_occasion" id="etb-chk-occasion-select" class="etb-chk-occasion-select">
+                            <option value="" disabled selected><?php echo esc_html( ETB_I18n::t( 'Select occasion...' ) ); ?></option>
+                            <option value="Other">Other</option>
+                            <option value="Airport">Airport</option>
+                            <option value="Transfer">Transfer</option>
+                            <option value="Tour">Tour</option>
+                            <option value="Wedding">Wedding</option>
+                            <option value="Bachelor">Bachelor</option>
+                            <option value="Anniversary">Anniversary</option>
+                            <option value="Sightseeing">Sightseeing</option>
+                            <option value="Wine Tour">Wine Tour</option>
+                            <option value="Shuttle">Shuttle</option>
+                        </select>
                     </div>
 
                     <!-- SECTION 2 : WHO IS RIDING? -->

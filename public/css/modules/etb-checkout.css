@@ -2658,111 +2658,65 @@ button#etb-chk-submit-btn {
     margin: 0 0 16px 0 !important;
 }
 
-#etb-chk-occasion-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 10px !important;
-}
-
-.etb-chk-occasion-item {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    cursor: pointer !important;
+#etb-chk-occasion-select {
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 10px 14px !important;
     font-size: 14px !important;
     color: var(--etb-text-primary, #ffffff) !important;
-    padding: 8px 10px !important;
+    background: var(--etb-bg-input, #0f1420) !important;
     border: 1px solid var(--etb-border-main, #232a3b) !important;
     border-radius: 10px !important;
-    background: var(--etb-bg-input, #0f1420) !important;
-    transition: border-color 0.2s ease, background 0.2s ease !important;
-}
-
-.etb-chk-occasion-item input[type="checkbox"] {
-    width: 18px !important;
-    height: 18px !important;
-    margin: 0 !important;
-    accent-color: var(--etb-brand, #fbac18) !important;
-    background: var(--etb-bg-input, #0f1420) !important;
-    border: 1px solid var(--etb-border-main, #232a3b) !important;
-    border-radius: 4px !important;
     cursor: pointer !important;
+    transition: border-color 0.2s ease !important;
     appearance: none !important;
     -webkit-appearance: none !important;
-}
-
-.etb-chk-occasion-item span {
-    color: var(--etb-brand, #fbac18) !important;
-    font-weight: 700 !important;
-    flex: 1 !important;
-}
-
-.etb-chk-occasion-item:hover {
-    border-color: var(--etb-brand, #fbac18) !important;
-    background: rgba(251, 172, 24, 0.05) !important;
-}
-
-.etb-chk-occasion-item input[type="checkbox"]:checked {
-    background: var(--etb-brand, #fbac18) !important;
-    border-color: var(--etb-brand, #fbac18) !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") !important;
-    background-size: 12px 12px !important;
-    background-position: center !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
     background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
+    background-size: 16px !important;
 }
 
-.etb-chk-occasion-item span {
-    position: relative !important;
-    color: var(--etb-brand, #fbac18) !important;
-    font-weight: 700 !important;
-    flex: 1 !important;
+#etb-chk-occasion-select option {
+    background: var(--etb-bg-input, #0f1420) !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    padding: 10px 12px !important;
+    font-size: 14px !important;
 }
 
-.etb-chk-occasion-item input[type="checkbox"]:checked + span {
-    color: var(--etb-brand, #fbac18) !important;
-    text-decoration: underline !important;
+#etb-chk-occasion-select:focus {
+    outline: none !important;
+    border-color: var(--etb-brand, #fbac18) !important;
+    box-shadow: 0 0 0 3px rgba(251, 172, 24, 0.15) !important;
 }
 
-/* Light Mode : la carte occasions suit le thème clair */
-[data-etb-theme="light"] .etb-chk-occasion-item {
+#etb-chk-occasion-select:hover {
+    border-color: var(--etb-brand, #fbac18) !important;
+}
+
+/* Light Mode */
+[data-etb-theme="light"] #etb-chk-occasion-select {
     background: var(--etb-bg-input, #f7f7f7) !important;
+    color: var(--etb-text-primary, #111827) !important;
     border-color: var(--etb-border-main, #e5e5e5) !important;
+}
+
+[data-etb-theme="light"] #etb-chk-occasion-select option {
+    background: var(--etb-bg-input, #f7f7f7) !important;
     color: var(--etb-text-primary, #111827) !important;
 }
 
-[data-etb-theme="light"] .etb-chk-occasion-item span {
-    color: var(--etb-brand-ink, #d97706) !important;
-}
-
-[data-etb-theme="light"] .etb-chk-occasion-item input[type="checkbox"] {
-    accent-color: var(--etb-brand-ink, #d97706) !important;
-    background: var(--etb-bg-input, #f7f7f7) !important;
-    border-color: var(--etb-border-main, #e5e5e5) !important;
-}
-
-[data-etb-theme="light"] .etb-chk-occasion-item input[type="checkbox"]:checked {
-    background: var(--etb-brand-ink, #d97706) !important;
+[data-etb-theme="light"] #etb-chk-occasion-select:focus {
     border-color: var(--etb-brand-ink, #d97706) !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") !important;
-    background-size: 12px 12px !important;
-    background-position: center !important;
-    background-repeat: no-repeat !important;
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.1) !important;
 }
 
-[data-etb-theme="light"] .etb-chk-occasion-item:hover {
+[data-etb-theme="light"] #etb-chk-occasion-select:hover {
     border-color: var(--etb-brand-ink, #d97706) !important;
-    background: rgba(217, 119, 6, 0.08) !important;
 }
 
-[data-etb-theme="light"] .etb-chk-occasion-item input[type="checkbox"]:checked + span {
-    color: var(--etb-brand-ink, #d97706) !important;
-}
-
-/* Responsive : une colonne sur mobile */
-@media (max-width: 640px) {
-    #etb-chk-occasion-grid {
-        grid-template-columns: 1fr !important;
-    }
+[data-etb-theme="light"] #etb-chk-occasion-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
 }
 
 

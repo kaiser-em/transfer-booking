@@ -3067,7 +3067,7 @@
         const pickupSignInput = checkoutRoot.querySelector('#etb-pickup-sign');
         const airportCard     = checkoutRoot.querySelector('#etb-chk-airport-card');
         const occasionCard    = checkoutRoot.querySelector('#etb-chk-occasion-card');
-        const occasionCheckboxes = checkoutRoot.querySelectorAll('.etb-chk-occasion-checkbox');
+        const occasionSelect     = checkoutRoot.querySelector('#etb-chk-occasion-select');
         const phoneInputEl    = checkoutRoot.querySelector('#etb-passenger-phone');
         const bookerPhoneInputEl = checkoutRoot.querySelector('#etb-booker-phone');
 
@@ -4155,11 +4155,9 @@
                 if (flightInputEl)   flightInputEl.value   = legData.flightNumber || '';
                 if (signInputEl)     signInputEl.value     = legData.greetingSign || '';
 
-                // Restaurer les occasions sélectionnées pour ce trajet
-                if (occasionCheckboxes.length && legData.occasions) {
-                    occasionCheckboxes.forEach(cb => {
-                        cb.checked = Array.isArray(legData.occasions) && legData.occasions.includes(cb.value);
-                    });
+                // Restaurer l'occasion sélectionnée pour ce trajet
+                if (occasionSelect && legData.occasions) {
+                    occasionSelect.value = legData.occasions;
                 }
 
                 // 5. Bascule dynamique et intelligente de la boîte Aéroport pour CE trajet
@@ -4251,16 +4249,12 @@
                 });
             }
 
-            // Sélection multiple des occasions
-            const getSelectedOccasions = () => Array.from(occasionCheckboxes)
-                .filter(cb => cb.checked)
-                .map(cb => cb.value);
+            // Sélection occasion (dropdown simple)
+            const getSelectedOccasions = () => occasionSelect ? occasionSelect.value : '';
 
-            occasionCheckboxes.forEach(cb => {
-                cb.addEventListener('change', () => {
-                    perLegState[currentActiveLeg].occasions = getSelectedOccasions();
-                    syncLegsDataInput();
-                });
+            occasionSelect.addEventListener('change', () => {
+                perLegState[currentActiveLeg].occasions = getSelectedOccasions();
+                syncLegsDataInput();
             });
 
             // Mémorise la fonction pour forcer la synchronisation au moment du clic final
@@ -4268,7 +4262,7 @@
                 if (paxInputEl)      perLegState[currentActiveLeg].pax     = parseInt(paxInputEl.value, 10) || 1;
                 if (flightInputEl)   perLegState[currentActiveLeg].flightNumber = flightInputEl.value;
                 if (signInputEl)     perLegState[currentActiveLeg].greetingSign = signInputEl.value;
-                if (occasionCheckboxes.length) perLegState[currentActiveLeg].occasions = getSelectedOccasions();
+                if (occasionSelect) perLegState[currentActiveLeg].occasions = getSelectedOccasions();
                 syncLegsDataInput();
             };
         }
@@ -5662,17 +5656,13 @@
                 booker_phone_country: getCountryIso2(chkRoot.bookerPhoneIti),
                 flight:       g('#etb-flight-number'),
                 occasions:  (function(){
-                    var cbs = chkRoot.querySelectorAll('.etb-chk-occasion-checkbox:checked');
-                    var vals = [];
-                    for (var i = 0; i < cbs.length; i++) vals.push(cbs[i].value);
-                    return vals.join(',');
+                    var sel = chkRoot.querySelector('#etb-chk-occasion-select');
+                    return sel ? sel.value : '';
                 })(),
                 sign:         g('#etb-pickup-sign'),
                 occasions:  (function(){
-                    var cbs = chkRoot.querySelectorAll('.etb-chk-occasion-checkbox:checked');
-                    var vals = [];
-                    for (var i = 0; i < cbs.length; i++) vals.push(cbs[i].value);
-                    return vals.join(',');
+                    var sel = chkRoot.querySelector('#etb-chk-occasion-select');
+                    return sel ? sel.value : '';
                 })(),
                 notes:        g('#etb-chauffeur-notes'),
                 pax:          g('#etb-chk-pax-input') || '1',
