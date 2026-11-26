@@ -2661,20 +2661,20 @@ button#etb-chk-submit-btn {
 #etb-chk-occasion-select {
     width: 100% !important;
     min-height: 44px !important;
-    padding: 10px 14px !important;
+    padding: 10px 40px 10px 14px !important;
     font-size: 14px !important;
     color: var(--etb-text-primary, #ffffff) !important;
-    background: var(--etb-bg-input, #0f1420) !important;
+    background: var(--etb-bg-input, #0f1420) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 14px center !important;
+    background-size: 16px 16px !important;
+    background-origin: padding-box !important;
+    background-clip: padding-box !important;
     border: 1px solid var(--etb-border-main, #232a3b) !important;
     border-radius: 10px !important;
     cursor: pointer !important;
     transition: border-color 0.2s ease !important;
-    appearance: none !important;
     -webkit-appearance: none !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: right 12px center !important;
-    background-size: 16px !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
 }
 
 #etb-chk-occasion-select option {
@@ -2696,7 +2696,10 @@ button#etb-chk-submit-btn {
 
 /* Light Mode */
 [data-etb-theme="light"] #etb-chk-occasion-select {
-    background: var(--etb-bg-input, #f7f7f7) !important;
+    background: var(--etb-bg-input, #f7f7f7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 14px center !important;
+    background-size: 16px 16px !important;
+    background-origin: padding-box !important;
+    background-clip: padding-box !important;
     color: var(--etb-text-primary, #111827) !important;
     border-color: var(--etb-border-main, #e5e5e5) !important;
 }
@@ -2713,10 +2716,6 @@ button#etb-chk-submit-btn {
 
 [data-etb-theme="light"] #etb-chk-occasion-select:hover {
     border-color: var(--etb-brand-ink, #d97706) !important;
-}
-
-[data-etb-theme="light"] #etb-chk-occasion-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
 }
 
 
