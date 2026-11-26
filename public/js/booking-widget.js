@@ -819,7 +819,6 @@
                 // Rafraîchissement immédiat de l'état des heures (AM vs PM)
                 if (typeof refreshPastHoursRestrictions === 'function') {
                     refreshPastHoursRestrictions();
-                    scrollToFirstActive();
                 }
 
                 update12hTime();
