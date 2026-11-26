@@ -2734,3 +2734,30 @@ button#etb-chk-submit-btn {
 button#etb-chk-submit-quote-btn:hover {
     background-color: transparent !important;
 }
+
+/* Placeholder : même couleur que le champ Greeting Sign (etb-pickup-sign) sur tout le checkout */
+.etb-checkout-wrapper input::placeholder,
+.etb-checkout-wrapper textarea::placeholder,
+.etb-checkout-wrapper select::placeholder,
+#etb-guest-booker-fields input::placeholder {
+    color: rgba(148, 163, 184, 0.5) !important;
+    opacity: 1 !important;
+}
+
+.etb-checkout-wrapper input:-webkit-autofill::placeholder {
+    color: rgba(148, 163, 184, 0.5) !important;
+    opacity: 1 !important;
+}
+
+[data-etb-theme="light"] .etb-checkout-wrapper input::placeholder,
+[data-etb-theme="light"] .etb-checkout-wrapper textarea::placeholder,
+[data-etb-theme="light"] .etb-checkout-wrapper select::placeholder,
+[data-etb-theme="light"] #etb-guest-booker-fields input::placeholder {
+    color: rgba(148, 163, 184, 0.5) !important;
+    opacity: 1 !important;
+}
+
+[data-etb-theme="light"] .etb-checkout-wrapper input:-webkit-autofill::placeholder {
+    color: rgba(148, 163, 184, 0.5) !important;
+    opacity: 1 !important;
+}
