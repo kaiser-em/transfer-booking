@@ -1654,7 +1654,7 @@
     left: 0 !important;
     width: 210px !important;
     background: var(--etb-bg-card, #ffffff) !important;
-    border: 1px solid var(--etb-border-main, #e5e5e5) !important;
+    border: 2px solid var(--etb-border-input, #e5e5e5) !important;
     border-radius: 14px !important;
     box-shadow: var(--etb-shadow-base, 0 20px 40px rgba(13, 13, 13, 0.12)) !important;
     display: none !important;
