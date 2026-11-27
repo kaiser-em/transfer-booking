@@ -951,6 +951,17 @@
                     this.classList.add('active');
                     update12hTime();
                     refreshPastHoursRestrictions();
+
+                    // Fermer le sélecteur si l'heure ET la minute sont déjà choisies
+                    if (isTimeFullySelected()) {
+                        timePopup.classList.remove('is-open');
+                        timePopup.style.setProperty('display', 'none', 'important');
+                        triggerAutoTransferPrice();
+                        if (currentMode === 'hourly') {
+                            recalculateHourlyFleet();
+                            updateFleetHeading();
+                        }
+                    }
                 });
                 opt.addEventListener('keydown', function (e) {
                     if (this.classList.contains('etb-time-opt--past')) return;
@@ -1326,18 +1337,13 @@
 
                 // ── DÉCLENCHEMENT DU RECALCUL EN TEMPS RÉEL LORS DU CHANGEMENT D'ADRESSE ──
         const handleAddressChangeLive = () => {
-            // 🔒 UX Fix : Toute modification d'adresse (pickup OU dropoff) invalide
-            // la sélection en cours et masque la barre de confirmation tant qu'aucun
-            // véhicule n'est re-sélectionné.
-            //
-            // ⚠️ Le panier multi-trajets (cartTrips) N'EST JAMAIS TOUCHÉ ici.
-            //    La barre n'est masquée QUE si le panier est vide, ce qui préserve
-            //    intégralement l'affichage multi-booking (le cas échéant).
-            selectedCar = null;
-
+            // Toute modification d'adresse invalide les prix affichés mais
+            // CONSERVE la sélection du véhicule en cours. Le prix est
+            // recalculé en direct et sélectionnéCar.price est resynchronisé
+            // depuis la carte dès que la réponse arrive (voir
+            // refreshLiveTransferPricing / recalculateHourlyFleet).
             carCards.forEach(c => {
-                c.classList.remove('selected');
-                delete c.dataset.calculatedPrice; // cache le prix tant qu'aucun nouveau calcul n'a été fait
+                delete c.dataset.calculatedPrice; // prix marqué obsolète jusqu'au nouveau calcul
                 const btn = c.querySelector('.etb-quick-select-btn');
                 if (btn) {
                     btn.textContent = (c.dataset.isQuote === '1' || isQuoteMode) ? etbT('Request Quote') : etbT('Select');
