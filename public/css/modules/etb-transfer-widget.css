@@ -321,13 +321,13 @@
     text-align: left !important;
 }
 
-/*text select a date */
+/*text select a date 
 span#etb-quick-date-text {
     color: var(--etb-text-secondary) !important;
     font-weight: normal !important;
     font-size: 13px !important;
 }
-
+*/
 
 /* Uniformiser l'input heure avec la date : même couleur, même taille, même graisse */
 #etb-quick-time {
@@ -339,7 +339,9 @@ span#etb-quick-date-text {
 }
 
 #etb-quick-time::placeholder {
-    color: var(--etb-text-secondary, #ffffff) !important;
+     color: var(--etb-text-primary, #ffffff) !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
     opacity: 1 !important;
 }
 
@@ -491,7 +493,7 @@ span#etb-quick-date-text {
     font-size: 15px !important;
     font-weight: 600 !important;
     color: var(--etb-brand-ink) !important;
-    margin: 20px 30px !important;
+    margin: 0px 20px 30px !important;
     letter-spacing: 0.04em !important;
     text-transform: uppercase !important;
     display: flex !important;
@@ -527,7 +529,7 @@ span#etb-quick-date-text {
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    min-height: 430px !important;
+    min-height: 400px !important;
     max-width: 330px !important;
     min-width: 290px !important;
     width: 100% !important;
@@ -738,7 +740,7 @@ span#etb-quick-date-text {
     display: flex !important;
     flex-direction: column !important;
     flex: 1 !important;
-    justify-content: space-between !important;
+    justify-content: flex-start; !important;
 }
 
 .etb-quick-car-title {
