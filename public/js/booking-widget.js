@@ -1524,9 +1524,14 @@
                 const footer      = card.querySelector('.etb-quick-card-footer');
                 const priceBoxEl  = card.querySelector('.etb-quick-price-box');
 
+                // Détermine si le formulaire horaire est complet (date + heure renseignées)
+                // Seul un formulaire complet autorise l'affichage du prix et la sélection de véhicule.
+                const hourlyReady = hourlyFormComplete();
+
                 if (isQuoteOnly) {
                     // --- MODE UPON REQUEST (Prix visible + Demande de validation) ---
-                    card.dataset.calculatedPrice = calculatedPrice > 0 ? calculatedPrice : 'Custom Quote';
+                    if (hourlyReady) card.dataset.calculatedPrice = calculatedPrice > 0 ? calculatedPrice : 'Custom Quote';
+                    else delete card.dataset.calculatedPrice; // pas de sélection tant que les champs ne sont pas remplis
                     card.dataset.isQuote = '0';       // On n'est PAS un Custom Quote
                     card.dataset.isUponRequest = '1'; // NOUVEAU FLAG
 
@@ -1549,7 +1554,8 @@
                     if (allIncl) allIncl.style.display = 'none';
                 } else {
                     // --- MODE NORMAL ---
-                    card.dataset.calculatedPrice = calculatedPrice;
+                    if (hourlyReady) card.dataset.calculatedPrice = calculatedPrice;
+                    else delete card.dataset.calculatedPrice; // pas de sélection tant que les champs ne sont pas remplis
                     card.dataset.isQuote = '0';
 
                     if (priceBox) {
@@ -1582,7 +1588,6 @@
 
                 // Cache le pied de carte (prix + info + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
                 // S'applique aux véhicules Normal ET Upon Request.
-                const hourlyReady = hourlyFormComplete();
                 const hide = !hourlyReady;
                 if (footer) {
                     if (hide) footer.classList.add('etb-quick-footer-hidden');
