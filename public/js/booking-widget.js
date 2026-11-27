@@ -878,6 +878,8 @@
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); }
                     else if (e.key === 'ArrowDown') { e.preventDefault(); const next = nextActiveOpt(opts, idx, 1); if (next) next.focus(); }
                     else if (e.key === 'ArrowUp') { e.preventDefault(); const next = nextActiveOpt(opts, idx, -1); if (next) next.focus(); }
+                    else if (e.key === 'ArrowRight') { e.preventDefault(); const firstMinute = timePopup.querySelector('.etb-minute-opt:not(.etb-time-opt--past)'); if (firstMinute) firstMinute.focus(); }
+                    else if (e.key === 'ArrowLeft') { e.preventDefault(); const lastHour = hourOpts[hourOpts.length - 1]; if (!lastHour.classList.contains('etb-time-opt--past')) lastHour.focus(); }
                     else if (e.key === 'Escape') {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
@@ -915,6 +917,8 @@
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); if (timeInput) timeInput.focus(); }
                     else if (e.key === 'ArrowDown') { e.preventDefault(); const next = nextActiveOpt(opts, idx, 1); if (next) next.focus(); }
                     else if (e.key === 'ArrowUp') { e.preventDefault(); const next = nextActiveOpt(opts, idx, -1); if (next) next.focus(); }
+                    else if (e.key === 'ArrowLeft') { e.preventDefault(); const firstHour = timePopup.querySelector('.etb-hour-opt:not(.etb-time-opt--past)'); if (firstHour) firstHour.focus(); }
+                    else if (e.key === 'ArrowRight') { e.preventDefault(); const lastMinute = minuteOpts[minuteOpts.length - 1]; if (!lastMinute.classList.contains('etb-time-opt--past')) lastMinute.focus(); }
                     else if (e.key === 'Escape') {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
