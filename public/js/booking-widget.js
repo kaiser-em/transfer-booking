@@ -1575,9 +1575,15 @@
                         try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
                     }
 
-                    // Cache le pied de carte (prix + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
+                    // Cache le pied de carte (prix + info + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
                     const hourlyReady = hourlyFormComplete();
-                    if (footer) footer.style.display = hourlyReady ? '' : 'none';
+                    const hide = !hourlyReady;
+                    if (footer) footer.style.display = hide ? 'none' : '';
+                    // Cache aussi les éléments individuels au cas où le footer ne serait pas ciblé
+                    [priceBox, detailEl, selBtn, allIncl].forEach(el => {
+                        if (!el) return;
+                        el.style.display = hide ? 'none' : '';
+                    });
                 }
 
                 // Applique le flag upon request (forçage admin ou quote-only)
