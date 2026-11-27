@@ -510,6 +510,7 @@
                     // MISE À JOUR AUTOMATIQUE EN DIRECT si la flotte est déjà affichée
                     if (currentMode === 'hourly' && fleetSection && fleetSection.style.display !== 'none') {
                         recalculateHourlyFleet();
+                        updateFleetHeading();
                     }
                 });
 
@@ -857,6 +858,13 @@
 
                 // Si le formulaire de transfert est complet, le prix apparaît automatiquement
                 triggerAutoTransferPrice();
+
+                // En mode Horaire, recalcul immédiat de la flotte dès que l'heure est choisie.
+                // Les prix n'apparaissent que si date ET heure sont renseignées (hourlyFormComplete).
+                if (currentMode === 'hourly') {
+                    recalculateHourlyFleet();
+                    updateFleetHeading();
+                }
             };
 
             // Flash rouge temporaire (fond + contour) sur le bloc AM/PM quand l'alerte apparaît
@@ -1416,6 +1424,7 @@
                 // En mode horaire : recalcul et réveil IMMÉDIATS des cartes sur la durée active (ex: 4h)
                 if (currentMode === 'hourly') {
                     recalculateHourlyFleet();
+                    updateFleetHeading();
                     if (fleetSection && fleetSection.style.display !== 'none') {
                         carCards.forEach(c => {
                             if (!c.classList.contains('etb-hidden')) c.style.display = 'flex';
@@ -1917,6 +1926,7 @@
                     if (quoteNoticeEl) quoteNoticeEl.classList.remove('is-visible');
 
                     const count = recalculateHourlyFleet();
+                    updateFleetHeading();
                     if (count > 0) {
                         showFleetSection();
                     } else {
@@ -3811,34 +3821,70 @@
                 // Si Multi-Trajets : on ne touche à rien ici ! Les onglets (switchLegTab) gèrent l'affichage.
                 // Si Mono-Trajet : on applique la logique classique.
                 if (!isMultiTripOrder) {
-                    const isPickupAirport  = checkAirportKeywords(pickupAddr);
-                    const isDropoffAirport = checkAirportKeywords(dropoffAddr);
+                    const normalizeAddress = (str) => {
+                        if (!str) return '';
+                        const s = str.trim();
+                        if (s === '—' || s === '---') return '';
+                        return s;
+                    };
+
+                    const pickupNorm  = normalizeAddress(pickupAddr);
+                    const dropoffNorm = normalizeAddress(dropoffAddr);
+
+                    const isPickupAirport  = checkAirportKeywords(pickupNorm);
+                    const isDropoffAirport = checkAirportKeywords(dropoffNorm);
 
                     const airportTitle = checkoutRoot.querySelector('#etb-chk-airport-title');
                     const airportDesc  = checkoutRoot.querySelector('#etb-chk-airport-desc');
                     const flightLabel  = checkoutRoot.querySelector('#etb-chk-flight-label');
                     const flightHint   = checkoutRoot.querySelector('#etb-chk-flight-hint');
+                    const flightLabelDropoff = checkoutRoot.querySelector('#etb-chk-flight-label-dropoff');
+                    const flightHintDropoff  = checkoutRoot.querySelector('#etb-chk-flight-hint-dropoff');
+                    const flightFieldPickup  = checkoutRoot.querySelector('#etb-chk-flight-field-pickup');
+                    const flightFieldDropoff = checkoutRoot.querySelector('#etb-chk-flight-field-dropoff');
                     const signField    = checkoutRoot.querySelector('#etb-chk-sign-field');
                     const airportGrid  = checkoutRoot.querySelector('#etb-chk-airport-grid');
                     const waitTimeText = checkoutRoot.querySelector('#etb-chk-wait-time-text');
 
-                    if (isPickupAirport) {
+                    const showFlightField = (el) => { if (el) el.style.display = ''; };
+                    const hideFlightField = (el) => { if (el) el.style.display = 'none'; };
+
+                    if (isPickupAirport && isDropoffAirport) {
+                        // Aéroport vers Aéroport (transfert) : 2 champs de vol
+                        airportCard.style.display = 'block';
+                        if (occasionCard) occasionCard.style.display = 'none';
+                        if (airportTitle) airportTitle.textContent = etbT('Airport to Airport Transfer');
+                        if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking on both legs.');
+                        if (flightLabel)  flightLabel.textContent  = etbT('Flight Number (Pickup)');
+                        if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
+                        if (flightLabelDropoff) flightLabelDropoff.textContent = etbT('Flight Number (Drop-off)');
+                        if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('1 hour free waiting time after landing.');
+                        showFlightField(flightFieldPickup);
+                        showFlightField(flightFieldDropoff);
+                        if (signField)    signField.style.display  = 'block';
+                        if (airportGrid)  airportGrid.style.gridTemplateColumns = '';
+                        if (waitTimeText) waitTimeText.textContent = etbT('1 hour free wait + flight tracking (airport to airport)');
+                    } else if (isPickupAirport) {
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = etbT('Airport Arrival');
                         if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking included.');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number');
                         if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
+                        showFlightField(flightFieldPickup);
+                        hideFlightField(flightFieldDropoff);
                         if (signField)    signField.style.display  = 'block';
-                        if (airportGrid)  airportGrid.style.gridTemplateColumns = '';
+                        if (airportGrid)  airportGrid.style.gridTemplateColumns = '1fr';
                         if (waitTimeText) waitTimeText.textContent = etbT('1 hour free wait + flight tracking');
                     } else if (isDropoffAirport) {
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = etbT('Airport Drop-off');
                         if (airportDesc)  airportDesc.textContent  = etbT('We will drop you at the right terminal');
-                        if (flightLabel)  flightLabel.textContent  = etbT('Flight or Terminal (optional)');
-                        if (flightHint)   flightHint.textContent   = etbT('e.g. DL0024 or Terminal 2');
+                        if (flightLabelDropoff) flightLabelDropoff.textContent = etbT('Flight or Terminal (optional)');
+                        if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('e.g. DL0024 or Terminal 2');
+                        hideFlightField(flightFieldPickup);
+                        showFlightField(flightFieldDropoff);
                         if (signField) {
                             signField.style.display = 'none';
                             const signInput = signField.querySelector('input');
@@ -4295,32 +4341,66 @@
 
                 // 5. Bascule dynamique et intelligente de la boîte Aéroport pour CE trajet
                 if (airportCard) {
+                    const normalizeAddress = (str) => {
+                        if (!str) return '';
+                        const s = str.trim();
+                        if (s === '—' || s === '---') return '';
+                        return s;
+                    };
+
                     const checkApt = (str) => {
                         if (!str) return false;
                         return /\b(airport|aeroport|aéroport|terminal|aeropuerto|flughafen|nce|cdg|ory|heathrow|gatwick|jfk)\b/i.test(str);
                     };
 
-                    const pickupStr  = targetBtn.dataset.pickup || '';
-                    const dropoffStr = targetBtn.dataset.dropoff || '';
+                    const pickupStr  = normalizeAddress(targetBtn.dataset.pickup || '');
+                    const dropoffStr = normalizeAddress(targetBtn.dataset.dropoff || '');
                     const routeStr   = targetBtn.dataset.route || '';
 
                     // Détection arrivée ou départ aéroport
-                    const isPickupApt  = (targetBtn.dataset.airportPickup === '1') || checkApt(pickupStr) || (checkApt(routeStr) && !checkApt(dropoffStr));
-                    const isDropoffApt = (targetBtn.dataset.airportDropoff === '1') || checkApt(dropoffStr);
+                    const isPickupApt  = checkApt(pickupStr) || (checkApt(routeStr) && !checkApt(dropoffStr));
+                    const isDropoffApt = checkApt(dropoffStr);
 
                     const airportTitle = checkoutRoot.querySelector('#etb-chk-airport-title');
                     const airportDesc  = checkoutRoot.querySelector('#etb-chk-airport-desc');
                     const flightLabel  = checkoutRoot.querySelector('#etb-chk-flight-label');
                     const flightHint   = checkoutRoot.querySelector('#etb-chk-flight-hint');
+                    const flightLabelDropoff = checkoutRoot.querySelector('#etb-chk-flight-label-dropoff');
+                    const flightHintDropoff  = checkoutRoot.querySelector('#etb-chk-flight-hint-dropoff');
+                    const flightFieldPickup  = checkoutRoot.querySelector('#etb-chk-flight-field-pickup');
+                    const flightFieldDropoff = checkoutRoot.querySelector('#etb-chk-flight-field-dropoff');
                     const signField    = checkoutRoot.querySelector('#etb-chk-sign-field');
 
-                    if (isPickupApt) {
+                    const showFlightField = (el) => { if (el) el.style.display = ''; };
+                    const hideFlightField = (el) => { if (el) el.style.display = 'none'; };
+
+                    if (isPickupApt && isDropoffApt) {
+                        // Aéroport vers Aéroport (transfert) : 2 champs de vol
+                        airportCard.style.display = 'block';
+                        if (occasionCard) occasionCard.style.display = 'none';
+                        if (airportTitle) airportTitle.textContent = `${etbT('Airport to Airport Transfer')} (${etbT('Trip #')}${targetIdx + 1})`;
+                        if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking on both legs.');
+                        if (flightLabel)  flightLabel.textContent  = etbT('Flight Number (Pickup)');
+                        if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
+                        if (flightLabelDropoff) flightLabelDropoff.textContent = etbT('Flight Number (Drop-off)');
+                        if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('1 hour free waiting time after landing.');
+                        showFlightField(flightFieldPickup);
+                        showFlightField(flightFieldDropoff);
+                        if (signField)    signField.style.display  = 'block';
+
+                        // Remplissage automatique de la pancarte si encore vide
+                        if (!legData.greetingSign && typeof updateGreetingSign === 'function') {
+                            updateGreetingSign();
+                        }
+                    } else if (isPickupApt) {
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport Arrival')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking included.');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number');
                         if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
+                        showFlightField(flightFieldPickup);
+                        hideFlightField(flightFieldDropoff);
                         if (signField)    signField.style.display  = 'block';
 
                         // Remplissage automatique de la pancarte si encore vide
@@ -4332,8 +4412,10 @@
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport Departure Terminal')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Helps your chauffeur drop you off directly at the correct terminal gate.');
-                        if (flightLabel)  flightLabel.textContent  = etbT('Flight Number or Departure Terminal (Optional)');
-                        if (flightHint)   flightHint.textContent   = etbT('e.g. Terminal 2E, AF 7704');
+                        if (flightLabelDropoff) flightLabelDropoff.textContent = etbT('Flight Number or Departure Terminal (Optional)');
+                        if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('e.g. Terminal 2E, AF 7704');
+                        hideFlightField(flightFieldPickup);
+                        showFlightField(flightFieldDropoff);
                         if (signField)    signField.style.display  = 'none';
                     } else {
                         // Trajet 100% ville : on affiche la carte Occasions à la place

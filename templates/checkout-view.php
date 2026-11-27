@@ -99,22 +99,38 @@ $hide_tip_section  = ( $is_urgent_booking || $is_upon_request || $is_custom_quot
 $dynamic_wait_time_text = ETB_I18n::t( '15 min free wait time included' );
 $airport_regex          = '/\b(airport|aeroport|aéroport|terminal|aeropuerto|flughafen|nce|cdg|ory|heathrow|gatwick|jfk)\b/iu';
 $has_airport_pickup     = false;
+$has_airport_dropoff    = false;
 $has_city_pickup        = false;
+$has_city_dropoff       = false;
+$is_airport_to_airport  = false;
 
 if ( $is_multi_trip && ! empty( $trips_list ) ) {
     foreach ( $trips_list as $t ) {
-        if ( preg_match( $airport_regex, $t['pickup'] ?? '' ) ) {
+        $p = $t['pickup'] ?? '';
+        $d = $t['dropoff'] ?? '';
+        if ( preg_match( $airport_regex, $p ) ) {
             $has_airport_pickup = true;
         } else {
             $has_city_pickup = true;
         }
+        if ( preg_match( $airport_regex, $d ) ) {
+            $has_airport_dropoff = true;
+        } else {
+            $has_city_dropoff = true;
+        }
     }
 } else {
-    $has_airport_pickup = (bool) preg_match( $airport_regex, $pickup_addr );
-    $has_city_pickup    = ! $has_airport_pickup;
+    $has_airport_pickup  = (bool) preg_match( $airport_regex, $pickup_addr );
+    $has_airport_dropoff = (bool) preg_match( $airport_regex, $dropoff_addr );
+    $has_city_pickup     = ! $has_airport_pickup;
+    $has_city_dropoff    = ! $has_airport_dropoff;
 }
 
-if ( $has_airport_pickup && ! $has_city_pickup ) {
+$is_airport_to_airport = $has_airport_pickup && $has_airport_dropoff;
+
+if ( $is_airport_to_airport ) {
+    $dynamic_wait_time_text = ETB_I18n::t( '1 hour free wait + flight tracking (airport to airport)' );
+} elseif ( $has_airport_pickup && ! $has_city_pickup ) {
     $dynamic_wait_time_text = ETB_I18n::t( '1 hour free wait + flight tracking' );
 } elseif ( $has_airport_pickup && $has_city_pickup ) {
     $dynamic_wait_time_text = ETB_I18n::t( '1 hour for airport pickups · 15 min for city transfers' );
@@ -334,12 +350,21 @@ if ( $etb_is_editing ) {
                         </div>
                         
                         <div id="etb-chk-airport-grid" class="etb-chk-grid-2">
-                            <div id="etb-chk-flight-field">
+                            <!-- Champ vol Pickup -->
+                            <div id="etb-chk-flight-field-pickup">
                                 <div class="etb-floating-field">
                                     <label for="etb-flight-number" id="etb-chk-flight-label"><?php echo esc_html( ETB_I18n::t( 'Flight Number' ) ); ?></label>
                                     <input type="text" name="etb_flight_number" id="etb-flight-number" placeholder="<?php echo esc_attr( ETB_I18n::t( ' ' ) ); ?>" autocomplete="off">
                                 </div>
                                 <small class="etb-chk-hint" id="etb-chk-flight-hint"><?php echo esc_html( ETB_I18n::t( '1 hour free waiting time included after landing.' ) ); ?></small>
+                            </div>
+                            <!-- Champ vol Drop-off -->
+                            <div id="etb-chk-flight-field-dropoff">
+                                <div class="etb-floating-field">
+                                    <label for="etb-flight-number-dropoff" id="etb-chk-flight-label-dropoff"><?php echo esc_html( ETB_I18n::t( 'Flight Number' ) ); ?></label>
+                                    <input type="text" name="etb_flight_number_dropoff" id="etb-flight-number-dropoff" placeholder="<?php echo esc_attr( ETB_I18n::t( ' ' ) ); ?>" autocomplete="off">
+                                </div>
+                                <small class="etb-chk-hint" id="etb-chk-flight-hint-dropoff"><?php echo esc_html( ETB_I18n::t( '1 hour free waiting time included after landing.' ) ); ?></small>
                             </div>
                         </div>
                     </div>
