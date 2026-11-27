@@ -2833,6 +2833,18 @@ span#etb-quick-date-text {
     display: none !important;
 }
 
+/* Cache le pied de carte (prix, info, Select) quand les champs ne sont pas remplis
+   (mode Horaire : date et heure requises). Utilise !important pour l'emporter
+   sur d'éventuelles règles qui forceraient l'affichage. */
+.etb-quick-card-footer.etb-quick-footer-hidden,
+.etb-quick-card-footer.etb-quick-footer-hidden .etb-quick-price-display,
+.etb-quick-card-footer.etb-quick-footer-hidden .etb-quick-price-detail,
+.etb-quick-card-footer.etb-quick-footer-hidden .etb-quick-select-btn,
+.etb-quick-card-footer.etb-quick-footer-hidden .etb-quick-all-inclusive,
+.etb-quick-card-footer.etb-quick-footer-hidden .etb-quick-price-box {
+    display: none !important;
+}
+
 /* Badge compact */
 .etb-quick-car-item[data-is-upon-request="1"] .etb-quick-quote-badge,
 .etb-quick-car-item[data-is-quote="1"] .etb-quick-quote-badge {

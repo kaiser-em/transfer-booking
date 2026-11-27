@@ -1396,7 +1396,10 @@
                     // Il sera réaffiché par recalculateHourlyFleet / refreshLiveTransferPricing
                     // dès que le formulaire sera complet.
                     const footer = c.querySelector('.etb-quick-card-footer');
-                    if (footer) footer.style.display = '';
+                    if (footer) {
+                        footer.style.display = '';
+                        footer.classList.remove('etb-quick-footer-hidden');
+                    }
 
                     const km = c.querySelector('.etb-quick-km-info');
                     if (km) {
@@ -1578,12 +1581,10 @@
                     // Cache le pied de carte (prix + info + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
                     const hourlyReady = hourlyFormComplete();
                     const hide = !hourlyReady;
-                    if (footer) footer.style.display = hide ? 'none' : '';
-                    // Cache aussi les éléments individuels au cas où le footer ne serait pas ciblé
-                    [priceBox, detailEl, selBtn, allIncl].forEach(el => {
-                        if (!el) return;
-                        el.style.display = hide ? 'none' : '';
-                    });
+                    if (footer) {
+                        if (hide) footer.classList.add('etb-quick-footer-hidden');
+                        else footer.classList.remove('etb-quick-footer-hidden');
+                    }
                 }
 
                 // Applique le flag upon request (forçage admin ou quote-only)
@@ -1622,13 +1623,17 @@
 
             // Si le formulaire de transfert n'est pas complet (champs vides),
             // on cache le pied de carte (prix + info + Select) et on attend
-            if (!transferFormComplete()) {
-                carCards.forEach(c => {
-                    const footer = c.querySelector('.etb-quick-card-footer');
-                    if (footer) footer.style.display = 'none';
-                });
-                return;
-            }
+            const tfComplete = transferFormComplete();
+            carCards.forEach(c => {
+                const footer = c.querySelector('.etb-quick-card-footer');
+                if (!footer) return;
+                if (!tfComplete) {
+                    footer.classList.add('etb-quick-footer-hidden');
+                } else {
+                    footer.classList.remove('etb-quick-footer-hidden');
+                }
+            });
+            if (!tfComplete) return;
 
             const fromLat = pickupLatEl ? pickupLatEl.value : '';
             const fromLng = pickupLngEl ? pickupLngEl.value : '';
