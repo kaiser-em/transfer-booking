@@ -1797,6 +1797,7 @@
                         // Trajet non chiffrable ➔ Bascule automatique en Devis
                         triggerCustomQuoteMode();
                     }
+                    updateFleetHeading();
                 } else {
                     // Hors zone (ex: Nice ➔ Paris) ➔ Bascule automatique en Devis en direct !
                     triggerCustomQuoteMode();
@@ -1815,6 +1816,7 @@
                     }
                 });
                 triggerCustomQuoteMode();
+                updateFleetHeading();
             });
         };
        
@@ -2017,6 +2019,7 @@
                         } else {
                             triggerCustomQuoteMode();
                         }
+                        updateFleetHeading();
                         return;
                     }
 
@@ -2147,6 +2150,7 @@
                         // Trajet simple hors zone -> Custom Quote
                         triggerCustomQuoteMode();
                     }
+                    updateFleetHeading();
                 })
                 .catch(err => {
                     console.error('Pricing error:', err);
@@ -2154,6 +2158,7 @@
                     getPriceBtn.classList.remove('etb-loading-glow'); // Éteint le faisceau
                     getPriceBtn.innerHTML = originalBtnText;
                     triggerCustomQuoteMode();
+                    updateFleetHeading();
                 });
             });
         }
