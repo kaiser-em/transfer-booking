@@ -2630,7 +2630,17 @@
                 return;
             }
 
-                       // 2. SI LE PANIER CONTIENT DES TRAJETS
+            // 2. SI LE PANIER CONTIENT DES TRAJETS
+            // Le panneau "Planned Itineraries" est réservé au multi-booking.
+            // En mono-trajet, le panier sert uniquement de transport vers le
+            // checkout (données envoyées via l'API) et ne doit pas s'afficher visuellement.
+            if (!isMultiBookingEnabled) {
+                tripsCartEl.style.display = 'none';
+                tripsListEl.innerHTML = '';
+                if (tripsCountEl) tripsCountEl.textContent = '0';
+                return;
+            }
+
             // Dévoile immédiatement le conteneur parent et le panier (Planned Itineraries)
             if (fleetSection) fleetSection.style.display = 'block';
             tripsCartEl.style.display = 'block';
