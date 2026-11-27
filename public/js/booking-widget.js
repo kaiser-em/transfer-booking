@@ -257,6 +257,56 @@
         const getPriceBtn    = quickRoot.querySelector('#etb-quick-get-price-btn');
         const errorNotice    = quickRoot.querySelector('#etb-quick-error');
         const fleetSection   = quickRoot.querySelector('#etb-quick-fleet-section');
+
+        // ── CALCUL AUTOMATIQUE DU PRIX DE TRANSFERT ──
+        // La flotte est déjà affichée (prix à 0) tant que les champs sont vides.
+        // Dès que le client a renseigné pickup, dropoff, date et heure (adresses
+        // validées avec leurs coordonnées GPS), le prix apparaît sur chaque véhicule
+        // sans qu'il ait besoin de cliquer sur "Show Prices".
+        let autoPriceLocked = false; // Empêche le double-déclenchement pendant un calcul
+
+        const transferFormComplete = () => {
+            if (currentMode !== 'transfer') return false;
+            const pickupVal  = pickupInput ? pickupInput.value.trim() : '';
+            const dropoffVal = dropoffInput ? dropoffInput.value.trim() : '';
+            const dateVal    = dateInput ? dateInput.value.trim() : '';
+            const timeVal    = timeInput ? timeInput.value.trim() : '';
+            if (!pickupVal || !dropoffVal || !dateVal || !timeVal || timeVal === '-- : --') return false;
+            const fromLat = pickupLatEl ? pickupLatEl.value : '';
+            const fromLng = pickupLngEl ? pickupLngEl.value : '';
+            const toLat   = dropoffLatEl ? dropoffLatEl.value : '';
+            const toLng   = dropoffLngEl ? dropoffLngEl.value : '';
+            return !!(fromLat && fromLng && toLat && toLng);
+        };
+
+        const hourlyFormComplete = () => {
+            if (currentMode !== 'hourly') return false;
+            const dateVal = dateInput ? dateInput.value.trim() : '';
+            const timeVal = timeInput ? timeInput.value.trim() : '';
+            if (!dateVal || !timeVal || timeVal === '-- : --') return false;
+            return true;
+        };
+
+        const triggerAutoTransferPrice = () => {
+            if (autoPriceLocked || !transferFormComplete()) return;
+            autoPriceLocked = true;
+            setTimeout(() => {
+                if (getPriceBtn) getPriceBtn.click();
+            }, 300);
+            // Réautorise un nouveau calcul automatique après un délai de sécurité.
+            // Le bouton "Show Prices" reste désactivé pendant le fetch, ce qui
+            // empêche tout appel double en attendant.
+            setTimeout(() => { autoPriceLocked = false; }, 2500);
+        };
+
+        const resetAutoPriceLock = () => { autoPriceLocked = false; };
+
+        // Surveillance des champs : tout saisie invalide le verrou, un changement
+        // achevé relance le calcul automatique dès que le formulaire est complet.
+        if (pickupInput)  { pickupInput.addEventListener('input', resetAutoPriceLock);  pickupInput.addEventListener('change', triggerAutoTransferPrice); }
+        if (dropoffInput) { dropoffInput.addEventListener('input', resetAutoPriceLock); dropoffInput.addEventListener('change', triggerAutoTransferPrice); }
+        if (dateInput)    { dateInput.addEventListener('input', resetAutoPriceLock);    dateInput.addEventListener('change', () => { triggerAutoTransferPrice(); if (currentMode === 'hourly') recalculateHourlyFleet(); }); }
+        if (timeInput)    { timeInput.addEventListener('change', () => { triggerAutoTransferPrice(); if (currentMode === 'hourly') recalculateHourlyFleet(); }); }
         const carCards       = quickRoot.querySelectorAll('.etb-quick-car-item');
         const bookingBar     = quickRoot.querySelector('#etb-quick-booking-bar');
         const selectedNameEl = quickRoot.querySelector('#etb-quick-selected-name');
@@ -267,6 +317,16 @@
         const bookBtnLabel   = quickRoot.querySelector('#etb-quick-book-btn-label');
         const urgentNoticeEl = quickRoot.querySelector('#etb-quick-urgent-notice');
         const uponRequestNoticeEl = quickRoot.querySelector('#etb-quick-upon-request-notice'); // <-- NOUVEAU
+        const fleetHeading        = quickRoot.querySelector('#etb-quick-fleet-heading');
+
+        // Met à jour le titre de la flotte selon que des prix soient affichés ou non
+        const updateFleetHeading = () => {
+            const hasPrice = Array.from(carCards).some(c => c.dataset.calculatedPrice);
+            if (!fleetHeading) return;
+            fleetHeading.textContent = hasPrice
+                ? (fleetHeading.dataset.titleChoose || etbT('Please choose your vehicle'))
+                : (fleetHeading.dataset.titleInfo || etbT('Please provide information for the above fields to see vehicle prices'));
+        };
 
         
 // Éléments du panier Multi-booking et du bouton doré flottant au-dessus de la barre
@@ -530,7 +590,7 @@
 
         // 1bis. Formatage de la date (ex: 2026-09-15 -> 15 Sep 2026)
         const formatCustomDate = (dateVal) => {
-            if (!dateVal) return '-- --- ----';
+            if (!dateVal) return etbT('Select a date');
             const parts = dateVal.split('-');
             if (parts.length !== 3) return dateVal;
             const months = (typeof etbI18n !== 'undefined' && etbI18n.lang === 'fr')
@@ -794,6 +854,9 @@
                 
                 // Réévaluation immédiate du bandeau rouge (< 24h) en direct
                 updateUrgentNoticeLive();
+
+                // Si le formulaire de transfert est complet, le prix apparaît automatiquement
+                triggerAutoTransferPrice();
             };
 
             // Flash rouge temporaire (fond + contour) sur le bloc AM/PM quand l'alerte apparaît
@@ -1248,6 +1311,7 @@
 
             carCards.forEach(c => {
                 c.classList.remove('selected');
+                delete c.dataset.calculatedPrice; // cache le prix tant qu'aucun nouveau calcul n'a été fait
                 const btn = c.querySelector('.etb-quick-select-btn');
                 if (btn) {
                     btn.textContent = (c.dataset.isQuote === '1' || isQuoteMode) ? etbT('Request Quote') : etbT('Select');
@@ -1268,6 +1332,8 @@
                     recalculateHourlyFleet();
                 }
             }
+
+            updateFleetHeading();
         };
 
         if (pickupInput)  pickupInput.addEventListener('change', handleAddressChangeLive);
@@ -1294,12 +1360,8 @@
                 if (quoteNoticeEl) quoteNoticeEl.classList.remove('is-visible');
                 if (errorNotice) errorNotice.style.display = 'none';
 
-                // Si le panier contient des trajets, le conteneur principal reste TOUJOURS visible
-                if (cartTrips.length > 0) {
-                    if (fleetSection) fleetSection.style.display = 'block';
-                } else {
-                    if (fleetSection) fleetSection.style.display = 'none';
-                }
+                // La flotte reste toujours visible, quel que soit le mode ou le panier
+                if (fleetSection) fleetSection.style.display = 'block';
 
                                 // En mode horaire, recalcul direct et affichage instantané de la flotte
                 if (currentMode === 'hourly' && fleetSection && fleetSection.style.display !== 'none') {
@@ -1317,8 +1379,24 @@
 
                 carCards.forEach(c => {
                     c.classList.remove('selected');
+                    delete c.dataset.calculatedPrice; // masque le prix tant qu'aucun calcul transfert n'a été fait
                     const b = c.querySelector('.etb-quick-select-btn');
                     if (b) b.textContent = etbT('Select');
+
+                    // Nettoie les résidus du mode horaire (prix "X hours", all-inclusive, détail)
+                    // Le .etb-quick-price-detail n'est pas caché par le CSS sans data-calculated-price.
+                    const priceBox = c.querySelector('.etb-quick-price-display');
+                    if (priceBox) priceBox.innerHTML = '';
+                    const detailEl = c.querySelector('.etb-quick-price-detail');
+                    if (detailEl) { detailEl.innerHTML = ''; detailEl.style.display = 'none'; }
+                    const allIncl = c.querySelector('.etb-quick-all-inclusive');
+                    if (allIncl) allIncl.style.display = '';
+
+                    // Réinitialise l'affichage du pied de carte (prix + info + Select)
+                    // Il sera réaffiché par recalculateHourlyFleet / refreshLiveTransferPricing
+                    // dès que le formulaire sera complet.
+                    const footer = c.querySelector('.etb-quick-card-footer');
+                    if (footer) footer.style.display = '';
 
                     const km = c.querySelector('.etb-quick-km-info');
                     if (km) {
@@ -1327,12 +1405,10 @@
                     }
                 });
 
+                updateFleetHeading();
+
                 // PRÉSERVATION CRITIQUE DU PANIER ET DE LA BARRE LORS DU CHANGEMENT DE MODE
-                if (cartTrips.length > 0) {
-                    if (fleetSection) fleetSection.style.display = 'block';
-                } else {
-                    if (fleetSection) fleetSection.style.display = 'none';
-                }
+                if (fleetSection) fleetSection.style.display = 'block';
 
                 // En mode horaire : recalcul et réveil IMMÉDIATS des cartes sur la durée active (ex: 4h)
                 if (currentMode === 'hourly') {
@@ -1498,6 +1574,10 @@
                     if (detailEl && priceBoxEl && detailEl.parentNode === priceBoxEl && selBtn) {
                         try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
                     }
+
+                    // Cache le pied de carte (prix + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
+                    const hourlyReady = hourlyFormComplete();
+                    if (footer) footer.style.display = hourlyReady ? '' : 'none';
                 }
 
                 // Applique le flag upon request (forçage admin ou quote-only)
@@ -1531,6 +1611,16 @@
         const refreshLiveTransferPricing = () => {
             // Uniquement si la flotte est affichée et en mode transfert
             if (currentMode !== 'transfer' || !fleetSection || fleetSection.style.display === 'none') {
+                return;
+            }
+
+            // Si le formulaire de transfert n'est pas complet (champs vides),
+            // on cache le pied de carte (prix + info + Select) et on attend
+            if (!transferFormComplete()) {
+                carCards.forEach(c => {
+                    const footer = c.querySelector('.etb-quick-card-footer');
+                    if (footer) footer.style.display = 'none';
+                });
                 return;
             }
 
@@ -1591,7 +1681,7 @@
 
                 // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
                 if (res.success && res.data.dispatcher === 'kymark') {
-                    if (!res.data.zone_found) { triggerCustomQuoteMode(); return; }
+                    if (!res.data.zone_found) { triggerCustomQuoteMode(); updateFleetHeading(); return; }
                     // 🔧 Remise en mode tarif normal + masquage du bandeau Long Distance
                     isQuoteMode = false;
                     if (quoteNoticeEl) quoteNoticeEl.classList.remove('is-visible');
@@ -1632,6 +1722,7 @@
                         kymarkCount++;
                     });
                     if (kymarkCount === 0) triggerCustomQuoteMode();
+                    updateFleetHeading();
                     return;
                 }
 
@@ -1696,6 +1787,7 @@
                 } else {
                     // Hors zone (ex: Nice ➔ Paris) ➔ Bascule automatique en Devis en direct !
                     triggerCustomQuoteMode();
+                    updateFleetHeading();
                 }
             })
             .catch(() => {
@@ -1854,7 +1946,7 @@
 
                     // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
                     if (res.success && res.data.dispatcher === 'kymark') {
-                        if (!res.data.zone_found) { triggerCustomQuoteMode(); return; }
+                        if (!res.data.zone_found) { triggerCustomQuoteMode(); updateFleetHeading(); return; }
                         var kymarkCount = 0;
 
                         // 1. On cache toutes les cartes et on nettoie
@@ -2188,6 +2280,9 @@
         // 4. Sélection d'une voiture : Illumination, mise à jour des détails et affichage du bouton doré
         carCards.forEach(card => {
             card.addEventListener('click', function () {
+                // Empêcher la sélection si aucun prix n'a encore été calculé
+                if (!this.dataset.calculatedPrice) return;
+
                 const isCarQuote = (this.dataset.isQuote === '1' || isQuoteMode);
                 const isUponRequestCar = this.dataset.isUponRequest === '1'; // <-- NOUVEAU
 

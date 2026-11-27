@@ -155,15 +155,15 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
         <div class="etb-quick-col etb-col-date" id="etb-quick-date-col" style="cursor: pointer;">
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Date' ) ); ?></span>
             <div class="etb-quick-date-wrapper">
-                <span class="etb-quick-date-display" id="etb-quick-date-text"><?php echo esc_html( $tomorrow_display ); ?></span>
-                <input type="date" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( ! empty( $etb_tf_date ) ? $etb_tf_date : $tomorrow_str ); ?>" min="<?php echo esc_attr( $today_str ); ?>">
+                <span class="etb-quick-date-display" id="etb-quick-date-text"><?php echo esc_html( $etb_tf_is_edit ? $tomorrow_display : ETB_I18n::t( 'Select a date' ) ); ?></span>
+                <input type="date" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( $etb_tf_date ); ?>" min="<?php echo esc_attr( $today_str ); ?>">
             </div>
         </div>
 
         <!-- Colonne 4 : Heure format 12h (AM / PM) avec crans de 5 min -->
         <div class="etb-quick-col etb-col-time" id="etb-quick-time-col" style="cursor: pointer; position: relative;">
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Start Time *' ) ); ?></span>
-            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="-- : --" readonly style="cursor: pointer; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--etb-text-primary, #0d0d0d); text-align: center; width: 100%; padding: 4px 0;">
+            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Select time' ) ); ?>" readonly style="cursor: pointer; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--etb-text-primary, #0d0d0d); text-align: center; width: 100%; padding: 4px 0;">
             
             <!-- Menu déroulant 12h complet : HOUR au-dessus de MINUTE, AM/PM en bas -->
             <div class="etb-quick-time-picker-popup" id="etb-quick-time-popup" style="display: none;">
@@ -244,9 +244,13 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
     <div class="etb-quick-error-notice" id="etb-quick-error" style="display: none;"></div>
 
 <!-- 3. SECTION FLOTTE DE VÉHICULES (English UI & Custom Quote Ready) -->
-    <div class="etb-quick-fleet-wrapper" id="etb-quick-fleet-section" style="display: none;">
+    <div class="etb-quick-fleet-wrapper" id="etb-quick-fleet-section">
         
-        <h3 class="etb-quick-fleet-heading" id="etb-quick-fleet-heading"><?php echo esc_html( ETB_I18n::t( 'Please choose a Vehicle' ) ); ?></h3>
+        <h3 class="etb-quick-fleet-heading" id="etb-quick-fleet-heading"
+            data-title-choose="<?php echo esc_attr( ETB_I18n::t( 'Please choose your vehicle' ) ); ?>"
+            data-title-info="<?php echo esc_attr( ETB_I18n::t( 'Please provide information for the above fields to see vehicle prices' ) ); ?>">
+            <?php echo esc_html( ETB_I18n::t( 'Please provide information for the above fields to see vehicle prices' ) ); ?>
+        </h3>
         
         <!-- Bandeau d'information pour trajet longue distance / sur mesure -->
         <div class="etb-quick-info-notice" id="etb-quick-quote-notice" style="display: none;"></div>

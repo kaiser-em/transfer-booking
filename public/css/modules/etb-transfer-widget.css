@@ -301,23 +301,46 @@
 }
 
 .etb-quick-label {
-    font-size: 11px !important;
-    font-weight: 700 !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
     color: var(--etb-text-secondary, #64748b) !important;
     margin-bottom: 5px !important;
-    text-transform: uppercase !important;
+    /*text-transform: uppercase !important;*/
     letter-spacing: 0.06em !important;
 }
 
 .etb-quick-date-display {
-    color: var(--etb-text-primary, #0f172a) !important;
-    font-size: 14px !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    font-size: 15px !important;
     font-weight: 600 !important;
     padding: 6px 0 !important;
     border-bottom: 1.5px solid var(--etb-border-input, rgba(255, 255, 255, 0.25)) !important;
     width: 100% !important;
     white-space: nowrap !important;
     pointer-events: none !important;
+    text-align: left !important;
+}
+
+/*text select a date */
+span#etb-quick-date-text {
+    color: var(--etb-text-secondary) !important;
+    font-weight: normal !important;
+    font-size: 13px !important;
+}
+
+
+/* Uniformiser l'input heure avec la date : même couleur, même taille, même graisse */
+#etb-quick-time {
+    color: var(--etb-text-primary, #ffffff) !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    padding: 6px 0 !important;
+    text-align: left !important;
+}
+
+#etb-quick-time::placeholder {
+    color: var(--etb-text-secondary, #ffffff) !important;
+    opacity: 1 !important;
 }
 
 /* Inputs épurés soulignés */
@@ -464,17 +487,21 @@
 }
 
 .etb-quick-fleet-heading {
-    font-family: inter, sans-serif !important;
+       font-family: inter, sans-serif !important;
     font-size: 15px !important;
-    font-weight: 500 !important;
-    color: var(--etb-text-secondary) !important;
-    margin-bottom: 20px !important;
+    font-weight: 600 !important;
+    color: var(--etb-brand-ink) !important;
+    margin: 20px 30px !important;
     letter-spacing: 0.04em !important;
     text-transform: uppercase !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 10px !important;
+    padding: 12px;
+    background-color: var(--etb-accent-light);
+    border-radius: 5px;
+    border: 1px solid var(--etb-accent-glow);
 }
 
 /* ==========================================================================
@@ -2791,6 +2818,19 @@
     min-width: 0 !important;
     width: 100% !important;
     justify-content: flex-end !important;
+}
+
+/* Cache le bloc prix tant qu'aucun tarif n'a été calculé (évite le 0 € initial).
+   Le prix apparaît automatiquement dès que data-calculated-price est renseigné
+   par le JS après calcul (Show Prices / calcul automatique). */
+.etb-quick-car-item:not([data-calculated-price]) .etb-quick-price-display {
+    display: none !important;
+}
+
+/* Cache aussi le bouton Select tant qu'aucun tarif n'a été calculé
+   (premier chargement, champs encore vides). Il réapparaît une fois le prix calculé. */
+.etb-quick-car-item:not([data-calculated-price]) .etb-quick-select-btn {
+    display: none !important;
 }
 
 /* Badge compact */
