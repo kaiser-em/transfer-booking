@@ -1637,26 +1637,22 @@
                 return;
             }
 
-            // Si le formulaire de transfert n'est pas complet (champs vides),
-            // on cache le pied de carte (prix + info + Select) et on attend
-            const tfComplete = transferFormComplete();
+            // Les prix sont toujours visibles : le pied de carte (prix + info +
+            // Select) reste affiché quels que soient l'état du formulaire et
+            // les coordonnées GPS. Aucun masquage conditionnel ici.
             carCards.forEach(c => {
                 const footer = c.querySelector('.etb-quick-card-footer');
                 if (!footer) return;
-                if (!tfComplete) {
-                    footer.classList.add('etb-quick-footer-hidden');
-                } else {
-                    footer.classList.remove('etb-quick-footer-hidden');
-                }
+                footer.classList.remove('etb-quick-footer-hidden');
             });
-            if (!tfComplete) return;
 
             const fromLat = pickupLatEl ? pickupLatEl.value : '';
             const fromLng = pickupLngEl ? pickupLngEl.value : '';
             const toLat   = dropoffLatEl ? dropoffLatEl.value : '';
             const toLng   = dropoffLngEl ? dropoffLngEl.value : '';
 
-            // Si les deux coordonnées GPS ne sont pas complètes, on attend
+            // Sans coordonnées GPS le calcul serveur n'est pas possible : le
+            // pied reste affiché mais aucun calcul n'est lancé.
             if (!fromLat || !fromLng || !toLat || !toLng) {
                 return;
             }
@@ -1975,6 +1971,12 @@
                     getPriceBtn.innerHTML = originalBtnText;
 
                     // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
+                    if (!res.success) {
+                        showError(res.data?.message || etbT('Erreur lors du calcul du prix. Veuillez réessayer.'));
+                        updateFleetHeading();
+                        return;
+                    }
+
                     if (res.success && res.data.dispatcher === 'kymark') {
                         if (!res.data.zone_found) { triggerCustomQuoteMode(); updateFleetHeading(); return; }
                         var kymarkCount = 0;
