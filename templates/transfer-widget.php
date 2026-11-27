@@ -162,12 +162,28 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
 
         <!-- Colonne 4 : Heure format 12h (AM / PM) avec crans de 5 min -->
         <div class="etb-quick-col etb-col-time" id="etb-quick-time-col" style="cursor: pointer; position: relative;">
-            <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Pickup time' ) ); ?></span>
-            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="-- : --" readonly style="cursor: pointer;">
+            <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Start Time *' ) ); ?></span>
+            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="-- : --" readonly style="cursor: pointer; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--etb-text-primary, #0d0d0d); text-align: center; width: 100%; padding: 4px 0;">
             
-            <!-- Menu déroulant 12h complet avec AM/PM en haut et deux colonnes distinctes -->
+            <!-- Menu déroulant 12h complet : HOUR au-dessus de MINUTE, AM/PM en bas -->
             <div class="etb-quick-time-picker-popup" id="etb-quick-time-popup" style="display: none;">
-                <!-- Sélecteur AM / PM en haut, avec icône soleil (AM) et lune (PM) -->
+                <div class="etb-time-col etb-time-hours">
+                    <span class="etb-time-head"><?php echo esc_html( ETB_I18n::t( 'Hour' ) ); ?></span>
+                    <div class="etb-time-scroll">
+                        <?php for ( $h = 1; $h <= 12; $h++ ) : $h_str = sprintf( '%02d', $h ); ?>
+                            <div class="etb-time-opt etb-hour-opt" data-val="<?php echo esc_attr( $h_str ); ?>" tabindex="0" role="option"><?php echo esc_html( $h_str ); ?></div>
+                        <?php endfor; ?>
+                    </div>
+                </div>
+                <div class="etb-time-col etb-time-minutes">
+                    <span class="etb-time-head"><?php echo esc_html( ETB_I18n::t( 'Minute' ) ); ?></span>
+                    <div class="etb-time-scroll">
+                        <?php for ( $m = 0; $m < 60; $m += 5 ) : $m_str = sprintf( '%02d', $m ); ?>
+                            <div class="etb-time-opt etb-minute-opt" data-val="<?php echo esc_attr( $m_str ); ?>" tabindex="0" role="option"><?php echo esc_html( $m_str ); ?></div>
+                        <?php endfor; ?>
+                    </div>
+                </div>
+                <div class="etb-time-alert">Choose AM or PM </div>
                 <div class="etb-quick-ampm-capsule">
                     <button type="button" class="etb-ampm-btn" data-val="AM">
                         <svg class="etb-ampm-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -188,26 +204,6 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
                         </svg>
                         <span>PM</span>
                     </button>
-                </div>
-                <div class="etb-time-alert">Choose AM or PM </div>
-
-                <div class="etb-time-columns-row">
-                    <div class="etb-time-col etb-time-hours">
-                        <span class="etb-time-head"><?php echo esc_html( ETB_I18n::t( 'Hour' ) ); ?></span>
-                        <div class="etb-time-scroll">
-                            <?php for ( $h = 1; $h <= 12; $h++ ) : $h_str = sprintf( '%02d', $h ); ?>
-                                <div class="etb-time-opt etb-hour-opt" data-val="<?php echo esc_attr( $h_str ); ?>" tabindex="0" role="option"><?php echo esc_html( $h_str ); ?></div>
-                            <?php endfor; ?>
-                        </div>
-                    </div>
-                    <div class="etb-time-col etb-time-minutes">
-                        <span class="etb-time-head"><?php echo esc_html( ETB_I18n::t( 'Minute' ) ); ?></span>
-                        <div class="etb-time-scroll">
-                            <?php for ( $m = 0; $m < 60; $m += 5 ) : $m_str = sprintf( '%02d', $m ); ?>
-                                <div class="etb-time-opt etb-minute-opt" data-val="<?php echo esc_attr( $m_str ); ?>" tabindex="0" role="option"><?php echo esc_html( $m_str ); ?></div>
-                            <?php endfor; ?>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
