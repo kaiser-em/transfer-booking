@@ -554,7 +554,7 @@
                 } else if (selectedCar.isUponRequest) {
                     bookBtnLabel.textContent = etbT('Request Availability');
                 } else if (checkIsUrgent()) {
-                    bookBtnLabel.textContent = etbT('Urgent Booking');
+                    bookBtnLabel.textContent = etbT('Request Availability');
                 } else {
                     bookBtnLabel.textContent = etbT('Book Trip');
                 }
@@ -2328,7 +2328,7 @@
                             } else if (isUponRequestCar) {
                                 bookBtnLabel.textContent = etbT('Request Availability');
                             } else if (checkIsUrgent()) {
-                                bookBtnLabel.textContent = etbT('Urgent Booking');
+                                bookBtnLabel.textContent = etbT('Request Availability');
                             } else {
                                 bookBtnLabel.textContent = etbT('Book Trip');
                             }
@@ -2594,7 +2594,7 @@
                             if (selectedCar.isQuote) {
                                 currentLabelEl.textContent = etbT('Request this Quote');
                             } else if (checkIsUrgent()) {
-                                currentLabelEl.textContent = etbT('Urgent Booking');
+                                currentLabelEl.textContent = etbT('Request Availability');
                             } else {
                                 currentLabelEl.textContent = etbT('Book this Trip');
                             }
@@ -3009,7 +3009,7 @@
                     } else if (selectedCar && selectedCar.isUponRequest) {
                         labelEl.textContent = etbT('Request Availability');
                     } else if (checkIsUrgent()) {
-                        labelEl.textContent = etbT('Urgent Booking');
+                        labelEl.textContent = etbT('Request Availability');
                     } else {
                         labelEl.textContent = etbT('Book Trip');
                     }
@@ -3633,7 +3633,7 @@
             } else if (isUponRequestRide) {
                 if (submitText) submitText.textContent = etbT('Submit Request');
             } else if (isUrgentRide) {
-                if (submitText) submitText.textContent = etbT('Urgent Booking');
+                if (submitText) submitText.textContent = etbT('Request Availability');
 
                 // 3. Masquage de la ligne Base Fare redondante
                 if (baseFareRowEl) baseFareRowEl.style.setProperty('display', 'none', 'important');

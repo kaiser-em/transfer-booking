@@ -1434,6 +1434,10 @@ class ETB_Ajax {
         $phone_digits = ! empty( $phone ) ? preg_replace( '/[^0-9+]/', '', $phone ) : '';
         $whatsapp_link = ! empty( $phone_digits ) ? 'https://wa.me/' . ltrim( $phone_digits, '+' ) : '#';
 
+        // Lien WhatsApp admin/company (réglage company_whatsapp) — affiché dans les e-mails client à la place du lien client
+        $admin_whatsapp_digits = ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9+]/', '', $gen_settings['company_whatsapp'] ) : '';
+        $admin_whatsapp_link = ! empty( $admin_whatsapp_digits ) ? 'https://wa.me/' . ltrim( $admin_whatsapp_digits, '+' ) : '#';
+
         // Lien WhatsApp direct vers le réservataire (champ Booker Phone du checkout)
         $booker_phone_digits = ! empty( $booker_phone ) ? preg_replace( '/[^0-9+]/', '', $booker_phone ) : '';
         $booker_whatsapp_link = ! empty( $booker_phone_digits ) ? 'https://wa.me/' . ltrim( $booker_phone_digits, '+' ) : '#';
@@ -1604,8 +1608,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
                 . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your booking request. We have received your transfer details and the total amount below.</p>'
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-                . '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
-                . $booker_whatsapp_block
+                . '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
                 . $itinerary_table_html
                 . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                 . '<p style="margin: 0; font-size: 13px; color: #334155;">Our dispatch team will review your request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong></p>'
@@ -1656,8 +1659,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
                 . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your inquiry. Our dispatch regulation is currently calculating your tailored quotation for your planned itinerary.</p>'
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-                . '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
-                . $booker_whatsapp_block
+                . '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
                 . $itinerary_table_html
                 . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                 . '<p style="margin: 0; font-size: 13px; color: #334155;">Our team will transmit your final quotation with a direct settlement link within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>.</p>'
@@ -3097,12 +3099,12 @@ class ETB_Ajax {
             $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $base_fare, 2 ) . ' ' . esc_html( $currency_sym ) . '</td></tr>';
         }
         if ( $stored_baby_count > 0 ) {
-            $fee_baby = $paid_baby * 50;
+            $fee_baby = max( 0, $stored_baby_count - 1 ) * 50;
             $price_txt = $fee_baby > 0 ? '+' . number_format_i18n( $fee_baby, 2 ) . ' ' . $currency_sym : 'Free';
             $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat (x' . $stored_baby_count . '):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . $price_txt . '</td></tr>';
         }
         if ( $stored_booster_count > 0 ) {
-            $fee_booster = $paid_booster * 50;
+            $fee_booster = max( 0, $stored_booster_count - 2 ) * 50;
             $price_txt = $fee_booster > 0 ? '+' . number_format_i18n( $fee_booster, 2 ) . ' ' . $currency_sym : 'Free';
             $summary_rows_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat (x' . $stored_booster_count . '):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . $price_txt . '</td></tr>';
         }

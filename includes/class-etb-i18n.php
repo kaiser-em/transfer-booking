@@ -181,7 +181,7 @@ class ETB_I18n {
             'Total (All Inclusive)'           => 'Total (tout inclus)',
             'Or book now and Pay Later ➔'     => 'Ou réservez maintenant et payez plus tard ➔',
             'Submit Premium Request'          => 'Envoyer la demande Premium',
-            'Request Urgent Booking'          => 'Demander une réservation urgente',
+            'Request Availability'            => 'Demander une disponibilité',
             'Continue to Payment'             => 'Continuer vers le paiement',
             'Modify Reservation'            => 'Modifier la réservation',
             'Custom Quote'                    => 'Devis personnalisé',
@@ -370,8 +370,8 @@ class ETB_I18n {
             'Transfer #%s' => 'Transfert n°%s',
             'Trip Summary (%d Transfers)' => 'Récapitulatif des trajets (%d transferts)',
             'Upon Request' => 'Sur demande',
-            'Urgent Booking' => 'Réservation urgente',
-            'Urgent Booking Received!' => 'Réservation urgente reçue !',
+            'Request Availability' => 'Demander une disponibilité',
+            'Availability Request Received!' => 'Demande de disponibilité reçue !',
             'You can complete your payment anytime before pickup to confirm your chauffeur.' => 'Vous pouvez effectuer votre paiement à tout moment avant le départ pour confirmer votre chauffeur.',
             'You will receive final confirmation and your payment link within %s.' => 'Vous recevrez la confirmation finale et votre lien de paiement sous %s.',
             'Your booking is confirmed. We will update you once a chauffeur is assigned, typically the day before.' => 'Votre réservation est confirmée. Nous vous informerons dès qu\'un chauffeur sera assigné, généralement la veille.',
@@ -397,7 +397,7 @@ class ETB_I18n {
             'your email' => 'votre e-mail',
             '€/km sup.' => '€/km sup.',
             '✓ Selected' => '✓ Sélectionné',
-            '🔴 Urgent Booking 🔴' => '🔴 Réservation urgente 🔴',
+            '🔴 Request Availability 🔴' => '🔴 Demande de disponibilité 🔴',
             '🚨 URGENT (< 24H) - Transfer Inquiry' => '🚨 URGENT (< 24H) - Demande de transfert',
 
         );
