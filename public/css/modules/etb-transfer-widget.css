@@ -336,6 +336,7 @@
     transition: all 0.25s ease !important;
     max-height: 40px !important;
     height: 37px !important;
+    text-align: left !important;
 }
 
 .etb-quick-col input::placeholder {
@@ -1652,7 +1653,7 @@
     position: absolute !important;
     top: 100% !important;
     left: 0 !important;
-    width: 340px !important;
+    width: 290px !important;
     background: var(--etb-bg-card, #ffffff) !important;
     border: 2px solid var(--etb-border-input, #e5e5e5) !important;
     border-radius: 14px !important;
@@ -1677,17 +1678,22 @@
 }
 
 .etb-time-opt {
-    padding: 12px 0 !important;
+    
     margin: 0 !important;
-    text-align: left !important;
+    text-align: center !important;
     font-size: 17px !important;
-    font-weight: 600 !important;
+    font-weight: normal !important;
     color: var(--etb-text-primary, #0d0d0d) !important;
-    border-radius: 10px !important;
+    border-radius: 5px !important;
     cursor: pointer !important;
     transition: all 0.15s ease !important;
-    border: 2px solid transparent !important;
-    background: transparent !important;
+    border: 1px solid var(--etb-border-main) !important;
+    background: var(--etb-bg-input) !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 40px !important;
+    height: 40px !important;
 }
 
 /* Aucun survol agressif : juste un léger fond */
@@ -1698,26 +1704,27 @@
 
 /* Heure sélectionnée : bordure or, fond transparent */
 .etb-hour-opt.active {
-    border: 2px solid var(--etb-accent-gold, #fbac18) !important;
-    background: #fff !important;
+    /*border: 2px solid var(--etb-accent-gold, #fbac18) !important;*/
+    background: var(--etb-accent-gold, #fbac18) !important;
     color: #0d0d0d !important;
-    font-weight: 800 !important;
-    box-shadow: 0 0 0 1px var(--etb-accent-gold, #fbac18) !important;
+    font-weight: 600 !important;
+    border: 1px solid transparent !important;
+    /*box-shadow: 0 0 0 1px var(--etb-accent-gold, #fbac18) !important;*/
 }
 
 /* Minute sélectionnée : fond gris, pas de bordure */
 .etb-minute-opt.active {
-    background: #e5e7eb !important;
+    background: var(--etb-accent-gold, #fbac18) !important;
     color: #0d0d0d !important;
-    font-weight: 800 !important;
-    border: 2px solid transparent !important;
+    font-weight: 600 !important;
+    border: 1px solid transparent !important;
 }
 
 /* Alerte rouge : choisir AM ou PM avant l'heure */
 .etb-time-alert {
     display: none !important;
     position: absolute !important;
-    top: 62px !important;
+    bottom: 70px !important;
     left: 15px !important;
     right: 15px !important;
     margin: 0 !important;
@@ -1774,7 +1781,7 @@
     border: 1px solid var(--etb-border-main, #e5e5e5) !important;
     border-radius: 10px !important;
     padding: 3px !important;
-    margin-bottom: 10px !important;
+    margin: 10px 0 !important;
     gap: 4px !important;
 }
 
@@ -1786,7 +1793,7 @@
     gap: 6px !important;
     background: transparent !important;
     border: none !important;
-    color: var(--etb-text-muted, #8f8f8f) !important;
+    color: var(--etb-text-secondary, #8f8f8f) !important;
     padding: 10px 0 !important;
     font-size: 12px !important;
     font-weight: 800 !important;
@@ -1835,8 +1842,8 @@
 
 .etb-time-scroll {
     display: grid !important;
-    grid-template-columns: repeat(6, 1fr) !important;
-    gap: 7px !important;
+    grid-template-columns: repeat(6, 40px) !important;
+    gap: 5px !important;
     max-height: none !important;
     overflow: visible !important;
     overscroll-behavior: contain !important;
