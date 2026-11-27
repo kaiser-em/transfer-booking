@@ -842,7 +842,11 @@
                 btn.addEventListener('keydown', function (e) {
                     const amBtn = timePopup.querySelector('.etb-ampm-btn[data-val="AM"]');
                     const pmBtn = timePopup.querySelector('.etb-ampm-btn[data-val="PM"]');
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        const firstHour = timePopup.querySelector('.etb-hour-opt:not(.etb-time-opt--past)');
+                        if (firstHour) firstHour.focus();
+                    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
                         e.preventDefault();
                         e.stopPropagation();
                         if (pmBtn) { selectAmpm('PM'); pmBtn.focus(); }
