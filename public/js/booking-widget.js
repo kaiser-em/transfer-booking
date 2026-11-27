@@ -1520,6 +1520,10 @@
                 const selBtn = card.querySelector('.etb-quick-select-btn');
                 const allIncl = card.querySelector('.etb-quick-all-inclusive');
 
+                // Pied de carte "by the hour" : 3 colonnes | Prix € | All inclusive + détails | Select |
+                const footer      = card.querySelector('.etb-quick-card-footer');
+                const priceBoxEl  = card.querySelector('.etb-quick-price-box');
+
                 if (isQuoteOnly) {
                     // --- MODE UPON REQUEST (Prix visible + Demande de validation) ---
                     card.dataset.calculatedPrice = calculatedPrice > 0 ? calculatedPrice : 'Custom Quote';
@@ -1566,9 +1570,6 @@
                     if (selBtn) selBtn.textContent = etbT('Select');
                     if (allIncl) allIncl.style.display = 'none';
 
-                    // Pied de carte "by the hour" : 3 colonnes | Prix € | All inclusive + détails | Select |
-                    const footer      = card.querySelector('.etb-quick-card-footer');
-                    const priceBoxEl  = card.querySelector('.etb-quick-price-box');
                     if (footer) footer.classList.add('etb-quick-card-footer--hourly');
                     // En mode horaire, il n'y a pas de majoration surge : on retire la classe
                     // pour éviter qu'une carte ne la conserve d'un calcul précédent (mode transfer)
@@ -1577,14 +1578,15 @@
                     if (detailEl && priceBoxEl && detailEl.parentNode === priceBoxEl && selBtn) {
                         try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
                     }
+                }
 
-                    // Cache le pied de carte (prix + info + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
-                    const hourlyReady = hourlyFormComplete();
-                    const hide = !hourlyReady;
-                    if (footer) {
-                        if (hide) footer.classList.add('etb-quick-footer-hidden');
-                        else footer.classList.remove('etb-quick-footer-hidden');
-                    }
+                // Cache le pied de carte (prix + info + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
+                // S'applique aux véhicules Normal ET Upon Request.
+                const hourlyReady = hourlyFormComplete();
+                const hide = !hourlyReady;
+                if (footer) {
+                    if (hide) footer.classList.add('etb-quick-footer-hidden');
+                    else footer.classList.remove('etb-quick-footer-hidden');
                 }
 
                 // Applique le flag upon request (forçage admin ou quote-only)
