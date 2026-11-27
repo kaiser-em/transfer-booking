@@ -1975,12 +1975,6 @@
                     getPriceBtn.innerHTML = originalBtnText;
 
                     // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
-                    if (!res.success) {
-                        showError(res.data?.message || etbT('Erreur lors du calcul du prix. Veuillez réessayer.'));
-                        updateFleetHeading();
-                        return;
-                    }
-
                     if (res.success && res.data.dispatcher === 'kymark') {
                         if (!res.data.zone_found) { triggerCustomQuoteMode(); updateFleetHeading(); return; }
                         var kymarkCount = 0;
@@ -3121,14 +3115,8 @@
                     if (currentMode === 'hourly') {
                         if (getPriceBtn) getPriceBtn.click();
                     } else if (currentMode === 'transfer') {
-                        const fromLat    = pickupLatEl ? pickupLatEl.value : '';
-                        const toLat      = dropoffLatEl ? dropoffLatEl.value : '';
-                        const hasDropoff = dropoffInput && dropoffInput.value.trim() !== '';
-                        
-                        // Si les coordonnées GPS du point A et du point B sont bien restaurées
-                        if (fromLat && toLat && hasDropoff) {
-                            if (getPriceBtn) getPriceBtn.click();
-                        }
+                        // Déclencher le calcul transfert en direct (gère les GPS et l'affichage)
+                        refreshLiveTransferPricing();
                     }
                 }
             }, 100);
