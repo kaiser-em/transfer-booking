@@ -753,15 +753,23 @@
             // Accessibilité clavier : ouvrir le sélecteur depuis le champ (readonly) au clavier
             if (timeInput) {
                 timeInput.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+                    const amBtn = timePopup.querySelector('.etb-ampm-btn[data-val="AM"]');
+                    if (e.key === 'Tab') {
                         e.preventDefault();
                         if (!timePopup.classList.contains('is-open')) {
                             refreshPastHoursRestrictions();
                             timePopup.classList.add('is-open');
                             timePopup.style.setProperty('display', 'flex', 'important');
                         }
-                        const firstOpt = timePopup.querySelector('.etb-hour-opt.active:not(.etb-time-opt--past)') || timePopup.querySelector('.etb-hour-opt:not(.etb-time-opt--past)');
-                        if (firstOpt) firstOpt.focus();
+                        if (amBtn) amBtn.focus();
+                    } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        if (!timePopup.classList.contains('is-open')) {
+                            refreshPastHoursRestrictions();
+                            timePopup.classList.add('is-open');
+                            timePopup.style.setProperty('display', 'flex', 'important');
+                        }
+                        if (amBtn) amBtn.focus();
                     } else if (e.key === 'Escape') {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
