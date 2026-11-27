@@ -856,6 +856,12 @@
                 // Réévaluation immédiate du bandeau rouge (< 24h) en direct
                 updateUrgentNoticeLive();
 
+                // 🛑 Ne déclenche le calcul automatique que lorsque le popup est FERMÉ
+                // (l'utilisateur a fini de choisir heure + minute). Tant qu'il est ouvert,
+                // le clic programmatique sur "Show Prices" échouerait sur la validation
+                // "Please select both hour and minute" car aucune minute n'est encore choisie.
+                if (timePopup.classList.contains('is-open')) return;
+
                 // Si le formulaire de transfert est complet, le prix apparaît automatiquement
                 triggerAutoTransferPrice();
 
@@ -983,6 +989,12 @@
                     if (isTimeFullySelected()) {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
+                        // Popup fermé : déclencher le calcul du prix maintenant que l'heure est complète
+                        triggerAutoTransferPrice();
+                        if (currentMode === 'hourly') {
+                            recalculateHourlyFleet();
+                            updateFleetHeading();
+                        }
                     }
                 });
                 opt.addEventListener('keydown', function (e) {
@@ -1008,6 +1020,12 @@
                     if (isTimeFullySelected()) {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
+                        // Popup fermé : déclencher le calcul du prix maintenant que l'heure est complète
+                        triggerAutoTransferPrice();
+                        if (currentMode === 'hourly') {
+                            recalculateHourlyFleet();
+                            updateFleetHeading();
+                        }
                     }
                 }
             });
