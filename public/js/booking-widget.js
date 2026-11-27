@@ -1975,6 +1975,12 @@
                     getPriceBtn.innerHTML = originalBtnText;
 
                     // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
+                    if (!res.success) {
+                        showError(res.data?.message || etbT('Erreur lors du calcul du prix. Veuillez réessayer.'));
+                        updateFleetHeading();
+                        return;
+                    }
+
                     if (res.success && res.data.dispatcher === 'kymark') {
                         if (!res.data.zone_found) { triggerCustomQuoteMode(); updateFleetHeading(); return; }
                         var kymarkCount = 0;
