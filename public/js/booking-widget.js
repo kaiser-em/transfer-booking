@@ -287,9 +287,16 @@
             return true;
         };
 
-        const triggerAutoTransferPrice = () => {
-            if (autoPriceLocked || !transferFormComplete()) return;
+        // Quand l'utilisateur sélectionne manuellement un véhicule, on bloque le
+        // recalcul automatique pendant 2 secondes afin qu'un fetch intempestif
+        // ne vienne pas désélectionner la carte (les cartes sont toutes cachées
+        // et désélectionnées lors du recalcul des prix).
+        let autoPriceBlocked = false;
+
+        const triggerAutoTransferPrice = (caller = 'inconnu') => {
+            if (autoPriceBlocked || autoPriceLocked || !transferFormComplete()) return;
             autoPriceLocked = true;
+            console.trace('[triggerAutoTransferPrice] appelé depuis:', caller, new Error().stack);
             setTimeout(() => {
                 if (getPriceBtn) getPriceBtn.click();
             }, 300);
@@ -303,10 +310,10 @@
 
         // Surveillance des champs : tout saisie invalide le verrou, un changement
         // achevé relance le calcul automatique dès que le formulaire est complet.
-        if (pickupInput)  { pickupInput.addEventListener('input', resetAutoPriceLock);  pickupInput.addEventListener('change', triggerAutoTransferPrice); }
-        if (dropoffInput) { dropoffInput.addEventListener('input', resetAutoPriceLock); dropoffInput.addEventListener('change', triggerAutoTransferPrice); }
-        if (dateInput)    { dateInput.addEventListener('input', resetAutoPriceLock);    dateInput.addEventListener('change', () => { triggerAutoTransferPrice(); if (currentMode === 'hourly') recalculateHourlyFleet(); }); }
-        if (timeInput)    { timeInput.addEventListener('change', () => { triggerAutoTransferPrice(); if (currentMode === 'hourly') recalculateHourlyFleet(); }); }
+        if (pickupInput)  { pickupInput.addEventListener('input', resetAutoPriceLock);  pickupInput.addEventListener('change', () => triggerAutoTransferPrice('pickup change')); }
+        if (dropoffInput) { dropoffInput.addEventListener('input', resetAutoPriceLock); dropoffInput.addEventListener('change', () => triggerAutoTransferPrice('dropoff change')); }
+        if (dateInput)    { dateInput.addEventListener('input', resetAutoPriceLock);    dateInput.addEventListener('change', () => { triggerAutoTransferPrice('date change'); if (currentMode === 'hourly') recalculateHourlyFleet(); }); }
+        if (timeInput)    { timeInput.addEventListener('change', () => { triggerAutoTransferPrice('time change'); if (currentMode === 'hourly') recalculateHourlyFleet(); }); }
         const carCards       = quickRoot.querySelectorAll('.etb-quick-car-item');
         const bookingBar     = quickRoot.querySelector('#etb-quick-booking-bar');
         const selectedNameEl = quickRoot.querySelector('#etb-quick-selected-name');
@@ -863,7 +870,7 @@
                 if (timePopup.classList.contains('is-open')) return;
 
                 // Si le formulaire de transfert est complet, le prix apparaît automatiquement
-                triggerAutoTransferPrice();
+                triggerAutoTransferPrice('AM/PM selected');
 
                 // En mode Horaire, recalcul immédiat de la flotte dès que l'heure est choisie.
                 // Les prix n'apparaissent que si date ET heure sont renseignées (hourlyFormComplete).
@@ -956,7 +963,7 @@
                     if (isTimeFullySelected()) {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
-                        triggerAutoTransferPrice();
+                        triggerAutoTransferPrice('minute option selected');
                         if (currentMode === 'hourly') {
                             recalculateHourlyFleet();
                             updateFleetHeading();
@@ -1001,7 +1008,7 @@
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
                         // Popup fermé : déclencher le calcul du prix maintenant que l'heure est complète
-                        triggerAutoTransferPrice();
+                        triggerAutoTransferPrice('minute option click');
                         if (currentMode === 'hourly') {
                             recalculateHourlyFleet();
                             updateFleetHeading();
@@ -1032,7 +1039,7 @@
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
                         // Popup fermé : déclencher le calcul du prix maintenant que l'heure est complète
-                        triggerAutoTransferPrice();
+                        triggerAutoTransferPrice('click outside time popup');
                         if (currentMode === 'hourly') {
                             recalculateHourlyFleet();
                             updateFleetHeading();
@@ -1466,7 +1473,9 @@
         const showFleetSection = () => {
             if (fleetSection) {
                 fleetSection.style.display = 'block';
-                fleetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                // Le scroll vers le haut de la flotte est retiré :
+                // quand un véhicule est sélectionné, l'écran doit scroller vers le bas
+                // (barre de confirmation), pas vers la flotte.
             }
 
             // Évaluation immédiate dès l'affichage des prix
@@ -1906,6 +1915,7 @@
         if (getPriceBtn) {
             getPriceBtn.addEventListener('click', function (e) {
                 e.preventDefault();
+                if (autoPriceBlocked) return;
                 if (errorNotice) errorNotice.style.display = 'none';
 
                 // Disparition progressive de la bordure animée de l'état initial
@@ -2060,6 +2070,17 @@
                         } else {
                             triggerCustomQuoteMode();
                         }
+                        // Restaurer la sélection du véhicule si sa carte est toujours affichée
+                        if (selectedCar && selectedCar.id) {
+                            const activeCard = quickRoot.querySelector(`.etb-quick-car-item[data-id="${selectedCar.id}"]`);
+                            if (activeCard && activeCard.style.display !== 'none') {
+                                activeCard.classList.add('selected');
+                                const activeBtn = activeCard.querySelector('.etb-quick-select-btn');
+                                if (activeBtn) activeBtn.textContent = etbT('Selected');
+                            } else {
+                                selectedCar = null;
+                            }
+                        }
                         updateFleetHeading();
                         return;
                     }
@@ -2190,6 +2211,17 @@
                     } else {
                         // Trajet simple hors zone -> Custom Quote
                         triggerCustomQuoteMode();
+                    }
+                    // Restaurer la sélection du véhicule si sa carte est toujours affichée
+                    if (!isQuoteMode && selectedCar && selectedCar.id) {
+                        const activeCard = quickRoot.querySelector(`.etb-quick-car-item[data-id="${selectedCar.id}"]`);
+                        if (activeCard && activeCard.style.display !== 'none') {
+                            activeCard.classList.add('selected');
+                            const activeBtn = activeCard.querySelector('.etb-quick-select-btn');
+                            if (activeBtn) activeBtn.textContent = etbT('Selected');
+                        } else {
+                            selectedCar = null;
+                        }
                     }
                     updateFleetHeading();
                 })
@@ -2388,6 +2420,11 @@
                 this.classList.add('selected');
                 const activeBtn = this.querySelector('.etb-quick-select-btn');
                 if (activeBtn) activeBtn.textContent = etbT('Selected');
+
+                // Bloque le recalcul automatique pendant 2s pour éviter qu'un
+                // fetch intempestif ne vienne désélectionner cette carte.
+                autoPriceBlocked = true;
+                setTimeout(() => { autoPriceBlocked = false; }, 2000);
 
                 const carName    = this.querySelector('h4')?.textContent.trim() || etbT('Vehicle');
                 const carPrice   = this.dataset.calculatedPrice || '0';

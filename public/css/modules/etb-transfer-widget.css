@@ -307,6 +307,7 @@
     margin-bottom: 5px !important;
     /*text-transform: uppercase !important;*/
     letter-spacing: 0.06em !important;
+    text-wrap: nowrap !important;
 }
 
 .etb-quick-date-display {
@@ -504,6 +505,7 @@ span#etb-quick-date-text {
     background-color: var(--etb-accent-light);
     border-radius: 5px;
     border: 1px solid var(--etb-accent-glow);
+    text-align: center;
 }
 
 /* ==========================================================================
