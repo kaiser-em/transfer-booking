@@ -2930,3 +2930,56 @@ background: rgba(251, 172, 24, 0.12);
  line-height: 1.45; 
  text-align: center; width: 60%;
     */
+/* ==========================================================================
+   DARK MODE — Sélecteur d'heure 12H AM/PM (popup time picker)
+   Couleurs uniquement — aucune modification de structure
+   ========================================================================== */
+
+[data-etb-theme="dark"] .etb-quick-time-picker-popup {
+    background: #0b0f19 !important;
+    border-color: #232a3b !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55) !important;
+}
+
+[data-etb-theme="dark"] .etb-time-head {
+    color: #94a3b8 !important;
+    border-bottom-color: #232a3b !important;
+}
+
+[data-etb-theme="dark"] .etb-time-opt {
+    color: #e2e8f0 !important;
+    border-color: #232a3b !important;
+    background: #111622 !important;
+}
+
+[data-etb-theme="dark"] .etb-time-opt:hover {
+    background: #1e2638 !important;
+    color: #ffffff !important;
+}
+
+[data-etb-theme="dark"] .etb-hour-opt.active,
+[data-etb-theme="dark"] .etb-minute-opt.active {
+    background: #0b0f19 !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+
+[data-etb-theme="dark"] .etb-quick-ampm-capsule {
+    background: #0b0f19 !important;
+    border-color: #232a3b !important;
+}
+
+[data-etb-theme="dark"] .etb-ampm-btn {
+    color: #94a3b8 !important;
+}
+
+[data-etb-theme="dark"] .etb-ampm-btn:hover {
+    background: #111622 !important;
+    color: #ffffff !important;
+}
+
+[data-etb-theme="dark"] .etb-ampm-btn.active {
+    background: #111622 !important;
+    color: #fbac18 !important;
+    box-shadow: none !important;
+}
