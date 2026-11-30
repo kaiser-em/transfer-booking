@@ -1691,7 +1691,7 @@ span#etb-quick-date-text {
     box-shadow: var(--etb-shadow-base, 0 20px 40px rgba(13, 13, 13, 0.12)) !important;
     display: none !important;
     flex-direction: column !important;
-    padding: 12px !important;
+    padding: 12px 12px 40px !important;
     z-index: 99999 !important;
     margin-top: 8px !important;
 }
@@ -1751,14 +1751,14 @@ span#etb-quick-date-text {
     border: 1px solid transparent !important;
 }
 
-/* Alerte rouge : choisir AM ou PM avant l'heure (placée juste sous le sélecteur AM/PM) */
+/* Alerte rouge : choisir AM ou PM avant l'heure (en bas du popup quand visible) */
 .etb-time-alert {
     display: none !important;
-    position: relative !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    margin: 8px 0 4px !important;
+    position: absolute !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    margin: 0 !important;
     padding: 6px 10px !important;
     background: #ff00001c !important;
     border: 1px solid #dc2626 !important;
@@ -1768,7 +1768,7 @@ span#etb-quick-date-text {
     text-align: center !important;
     border-radius: 6px !important;
     animation: etbAlertFade 0.2s ease !important;
-    z-index: 10 !important;
+    z-index: 20 !important;
     pointer-events: none !important;
     box-sizing: border-box !important;
     backdrop-filter: blur(20px);
