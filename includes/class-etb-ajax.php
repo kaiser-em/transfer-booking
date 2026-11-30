@@ -1583,7 +1583,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-. '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+. '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
                 . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 16px; margin-bottom: 22px;">'
@@ -1687,7 +1687,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-. '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+. '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
                 . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350f;">'
