@@ -527,6 +527,29 @@ class ETB_Kymark {
                         delete_post_meta( $booking_id, '_etb_kymark_segment_address_error' );
                     }
                 }
+
+                // 8cinq. ÉTAPE 3 — Lien vol vers le segment : POST /v1/trip_flight_links
+                // Lie le numéro de vol au segment S1 pour suivi temps réel dans Kymark
+                // (ex: AF 7306 affiché dans l'itinéraire du segment).
+                if ( ! empty( $data['flight_number'] ) ) {
+                    // Détection direction : pickup à aéroport = arrival, sinon default arrival
+                    $flight_direction = 'arrival';
+                    if ( preg_match( '/\b(airport|aeroport|aéroport|terminal|cdg|nce|ory|jfk|heathrow|gatwick)\b/i', $dropoff_address ) && ! preg_match( '/\b(airport|aeroport|aéroport|terminal|cdg|nce|ory|jfk|heathrow|gatwick)\b/i', $pickup_address ) ) {
+                        $flight_direction = 'departure';
+                    }
+                    $flight_link_payload = array(
+                        'trip_id'    => $trip_uuid,
+                        'segment_id' => $seg_id,
+                        'direction'  => $flight_direction,
+                    );
+                    $flight_res = self::api_request( 'POST', '/trip_flight_links', $flight_link_payload );
+                    if ( is_wp_error( $flight_res ) ) {
+                        // Non bloquant : le segment et les adresses sont déjà créés.
+                        update_post_meta( $booking_id, '_etb_kymark_flight_link_error', $flight_res->get_error_message() );
+                    } else {
+                        delete_post_meta( $booking_id, '_etb_kymark_flight_link_error' );
+                    }
+                }
             }
         }
 
