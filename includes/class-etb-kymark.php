@@ -598,7 +598,6 @@ class ETB_Kymark {
         // 👶 Sièges bébé / rehausseurs — frais structurés sur le shuttle_booking Kymark (point 7)
         $baby_seat_count   = absint( $data['baby_seat_count'] ?? 0 );
         $booster_seat_count = absint( $data['booster_seat_count'] ?? 0 );
-        error_log( 'KYMARK DEBUG fees: baby=' . $baby_seat_count . ' booster=' . $booster_seat_count . ' kymark_id=' . ( $kymark_id ?? 'null' ) . ' trip_uuid=' . ( $trip_uuid ?? 'null' ) );
         if ( ( $baby_seat_count > 0 || $booster_seat_count > 0 ) && ! empty( $kymark_id ) ) {
             $stack = 0;
             $seat_types = array(
@@ -635,11 +634,11 @@ class ETB_Kymark {
                 $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
                 if ( is_wp_error( $fee_res ) ) {
                     $err_msg = $fee_res->get_error_message();
-                    error_log( 'KYMARK DEBUG fees error: ' . $err_msg );
                     update_post_meta( $booking_id, '_etb_kymark_fees_error', $err_msg );
+                    update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'error' => $err_msg, 'payload' => $fee_payload ) ) );
                 } else {
-                    error_log( 'KYMARK DEBUG fees success for type=' . $type );
                     delete_post_meta( $booking_id, '_etb_kymark_fees_error' );
+                    update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'success' => true, 'response' => $fee_res, 'payload' => $fee_payload ) ) );
                 }
             }
         }
