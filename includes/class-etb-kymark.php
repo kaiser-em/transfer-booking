@@ -315,7 +315,7 @@ class ETB_Kymark {
         $pickup_time_raw = trim( (string) ( $data['time'] ?? '' ) );
         $pickup_iso      = '';
         if ( $pickup_date_raw ) {
-            $tz = wp_timezone();
+            $tz = self::get_plugin_timezone();
             if ( $pickup_time_raw && preg_match( '/^\d{1,2}:\d{2}/', $pickup_time_raw ) ) {
                 $pickup_dt = DateTime::createFromFormat( 'Y-m-d H:i', $pickup_date_raw . ' ' . substr( $pickup_time_raw, 0, 5 ), $tz );
             } else {
@@ -1031,6 +1031,21 @@ class ETB_Kymark {
     }
 
     /**
+     * Retourne le fuseau horaire à utiliser pour les calculs de date/heure du plugin.
+     * Priorité : réglage dédié etb_general_settings['timezone'], sinon fuseau WordPress.
+     *
+     * @return DateTimeZone
+     */
+    private static function get_plugin_timezone() {
+        $settings = get_option( 'etb_general_settings', array() );
+        $tz_name  = $settings['timezone'] ?? '';
+        if ( ! empty( $tz_name ) && in_array( $tz_name, timezone_identifiers_list(), true ) ) {
+            return new DateTimeZone( $tz_name );
+        }
+        return wp_timezone();
+    }
+
+    /**
      * Convertit une date + heure de prise en charge (fuseau du site) en timestamp.
      * Accepte "09:00 PM" (sélecteur 12 h du widget) comme "21:00".
      */
@@ -1046,7 +1061,7 @@ class ETB_Kymark {
         }
 
         try {
-            $dt = new DateTimeImmutable( $date . ' ' . $time, wp_timezone() );
+            $dt = new DateTimeImmutable( $date . ' ' . $time, self::get_plugin_timezone() );
             return $dt->getTimestamp();
         } catch ( Exception $e ) {
             return time();
@@ -1154,7 +1169,7 @@ class ETB_Kymark {
             return false;
         }
 
-        $dt = ( new DateTimeImmutable( '@' . (int) $timestamp ) )->setTimezone( wp_timezone() );
+        $dt = ( new DateTimeImmutable( '@' . (int) $timestamp ) )->setTimezone( self::get_plugin_timezone() );
 
         switch ( $rule['rule_type'] ) {
             case 'specific_dates':

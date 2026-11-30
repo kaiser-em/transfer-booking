@@ -102,6 +102,12 @@ class ETB_Settings {
         // Si LimoExpress est branché, c'est lui qui interceptera ce hook pour sauvegarder son Token.
         $new_input = apply_filters( 'etb_sanitize_dispatcher_settings', $new_input, $input );
 
+        // Fuseau horaire personnalisé du plugin (décalage possible avec WordPress pour Kymark)
+        $timezone_list = timezone_identifiers_list();
+        $new_input['timezone'] = ! empty( $input['timezone'] ) && in_array( sanitize_text_field( $input['timezone'] ), $timezone_list, true )
+            ? sanitize_text_field( $input['timezone'] )
+            : '';
+
         return $new_input;
     }
 
@@ -273,6 +279,18 @@ class ETB_Settings {
                                                 <span style="color: #0f172a; font-weight: 600; font-size: 14px;">Activer le multi-booking</span>
                                             </label>
                                             <p class="description">Permet aux clients d'ajouter plusieurs trajets au panier avant de finaliser la réservation (utile pour les transferts aller-retour ou multi-destinations).</p>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">Fuseau horaire du plugin</th>
+                                        <td>
+                                            <select name="etb_general_settings[timezone]" class="regular-text">
+                                                <option value="" <?php echo empty( $options['timezone'] ) ? 'selected' : ''; ?>><?php echo esc_html( wp_timezone()->getName() ); ?> (WordPress)</option>
+                                                <?php foreach ( timezone_identifiers_list() as $tz ) : ?>
+                                                    <option value="<?php echo esc_attr( $tz ); ?>" <?php selected( $options['timezone'] ?? '', $tz ); ?>><?php echo esc_html( $tz ); ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <p class="description">Laissez vide pour utiliser le fuseau horaire de WordPress. Utile pour décaler les heures envoyées à Kymark et éviter les incohérences avec le widget.</p>
                                         </td>
                                     </tr>
                                 </table>
