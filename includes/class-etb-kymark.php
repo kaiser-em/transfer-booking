@@ -45,7 +45,8 @@ class ETB_Kymark {
     const CACHE_STATUSES = 'etb_v1_kymark_statuses_cache';
     const CACHE_ZONES    = 'etb_v1_kymark_zones_cache';
     const CACHE_ROUTES   = 'etb_v1_kymark_routes_cache';
-    const CACHE_VEHICLES = 'etb_v1_kymark_vehicles_cache';
+    const CACHE_VEHICLES   = 'etb_v1_kymark_vehicles_cache';
+    const CACHE_FEES_DISC  = 'etb_v1_kymark_fees_discounts_cache';
 
     /**
      * Mode simulation : si true, aucune requête HTTP n'est envoyée à Kymark.
@@ -598,44 +599,78 @@ class ETB_Kymark {
         $baby_seat_count   = absint( $data['baby_seat_count'] ?? 0 );
         $booster_seat_count = absint( $data['booster_seat_count'] ?? 0 );
         if ( ( $baby_seat_count > 0 || $booster_seat_count > 0 ) && ! empty( $kymark_id ) ) {
-            $fees = array();
+            // Récupération des frais templates Kymark (Baby Seat, Booster…) pour associer le bon fee_discount_id
+            $fees_discounts = self::get_fees_discounts();
+            $fee_discount_ids = array();
+            if ( ! is_wp_error( $fees_discounts ) && is_array( $fees_discounts ) ) {
+                foreach ( $fees_discounts as $fd ) {
+                    $name = strtolower( (string) ( $fd['name'] ?? '' ) );
+                    if ( strpos( $name, 'baby seat' ) !== false ) {
+                        $fee_discount_ids['baby'] = (string) ( $fd['id'] ?? '' );
+                    } elseif ( strpos( $name, 'booster' ) !== false ) {
+                        $fee_discount_ids['booster'] = (string) ( $fd['id'] ?? '' );
+                    }
+                }
+            }
+
+            // Montant total des frais sièges depuis les extra_fees du plugin (déjà inclus dans le prix du trip)
+            $child_seat_fee_trip = 0.0;
+            $extra_fees_trip = (array) ( $data['extra_fees'] ?? array() );
+            foreach ( $extra_fees_trip as $fee ) {
+                if ( ! empty( $fee['active'] ) && ! empty( $fee['category'] ) && 'child_seat_fee' === $fee['category'] ) {
+                    $child_seat_fee_trip = floatval( $fee['amount'] ?? 0 );
+                    break;
+                }
+            }
+
+            // Règles de gratuity du plugin : 1er bébé gratuit, 2 premiers boosters gratuits
+            $paid_baby    = max( 0, $baby_seat_count - 1 );
+            $paid_booster = max( 0, $booster_seat_count - 2 );
+            $total_paid   = $paid_baby + $paid_booster;
+
+            $value_per_seat = 0.0;
+            if ( $total_paid > 0 && $child_seat_fee_trip > 0 ) {
+                $value_per_seat = round( $child_seat_fee_trip / $total_paid, 2 );
+            }
+
             $stack = 0;
-            if ( $baby_seat_count > 0 ) {
-                $fees[] = array(
+            $seat_types = array(
+                'baby'     => array(
+                    'count' => $baby_seat_count,
+                    'paid'  => $paid_baby,
+                    'label' => 'Child seat: Rear-facing seat',
+                    'fee_id'=> $fee_discount_ids['baby'] ?? '',
+                ),
+                'booster'  => array(
+                    'count' => $booster_seat_count,
+                    'paid'  => $paid_booster,
+                    'label' => 'Child seat: Booster seat',
+                    'fee_id'=> $fee_discount_ids['booster'] ?? '',
+                ),
+            );
+
+            foreach ( $seat_types as $type => $info ) {
+                if ( $info['count'] <= 0 ) {
+                    continue;
+                }
+                // Un POST par type de siège (l'API n'accepte pas les tableaux)
+                $seat_value = ( $info['paid'] > 0 ) ? $value_per_seat : 0.0;
+                $fee_payload = array(
                     'booking_id'     => $kymark_id,
                     'company_id'     => $settings['kymark_client_id'] ?? '',
-                    'fee_discount_id'=> null,
+                    'fee_discount_id'=> ! empty( $info['fee_id'] ) ? $info['fee_id'] : null,
                     'source'         => 'one_off_fee',
-                    'label'          => 'Child seat: Rear-facing seat',
+                    'label'          => $info['label'],
                     'applied_value'  => 0,
                     'stack_order'    => $stack++,
-                    'base_mode'      => 'original_base',
+                    'base_mode'      => 'flat',
                     'base_item_ids'  => array(),
-                    'value'          => 0,
+                    'value'          => (float) $seat_value,
                     'value_type'     => 'fixed',
-                    'quantity'       => $baby_seat_count,
+                    'quantity'       => absint( $info['paid'] ),
                     'gst_free'       => false,
                 );
-            }
-            if ( $booster_seat_count > 0 ) {
-                $fees[] = array(
-                    'booking_id'     => $kymark_id,
-                    'company_id'     => $settings['kymark_client_id'] ?? '',
-                    'fee_discount_id'=> null,
-                    'source'         => 'one_off_fee',
-                    'label'          => 'Child seat: Booster seat',
-                    'applied_value'  => 0,
-                    'stack_order'    => $stack++,
-                    'base_mode'      => 'original_base',
-                    'base_item_ids'  => array(),
-                    'value'          => 0,
-                    'value_type'     => 'fixed',
-                    'quantity'       => $booster_seat_count,
-                    'gst_free'       => false,
-                );
-            }
-            if ( ! empty( $fees ) ) {
-                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fees, 'https://api.kymark.app/rest/v1' );
+                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
                 if ( is_wp_error( $fee_res ) ) {
                     update_post_meta( $booking_id, '_etb_kymark_fees_error', $fee_res->get_error_message() );
                 } else {
@@ -1099,11 +1134,17 @@ class ETB_Kymark {
         return self::fetch_list_cached( self::CACHE_VEHICLES, 'vehicles', $force_refresh );
     }
 
+    /** Frais / réductions Kymark (templates « Baby Seat », « Booster »…) — cache 6 h */
+    public static function get_fees_discounts( $force_refresh = false ) {
+        return self::fetch_list_cached( self::CACHE_FEES_DISC, 'fees_discounts', $force_refresh );
+    }
+
     /** Purge manuelle du cache pricing (bouton dans les réglages) */
     public static function refresh_pricing_cache() {
         delete_transient( self::CACHE_ZONES );
         delete_transient( self::CACHE_ROUTES );
         delete_transient( self::CACHE_VEHICLES );
+        delete_transient( self::CACHE_FEES_DISC );
         delete_transient( self::SURGE_CACHE_KEY );
     }
 
