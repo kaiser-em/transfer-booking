@@ -257,6 +257,7 @@
                 // Masque l'alerte et le flash dès qu'AM ou PM est choisi
                 const alertEl = timePopup.querySelector('.etb-time-alert');
                 if (alertEl) alertEl.classList.remove('is-visible');
+                timePopup.classList.remove('etb-time-popup--alert-visible');
                 const capsule = timePopup.querySelector('.etb-quick-ampm-capsule');
                 if (capsule) capsule.classList.remove('bg-red');
                 if (ampmFlashTimer) { clearTimeout(ampmFlashTimer); ampmFlashTimer = null; }
@@ -304,6 +305,7 @@
                     if (!ampmActive) {
                         const alertEl = timePopup.querySelector('.etb-time-alert');
                         if (alertEl) alertEl.classList.add('is-visible');
+                        timePopup.classList.add('etb-time-popup--alert-visible');
                         flashAmpmCapsule();
                         return;
                     }
@@ -316,6 +318,7 @@
                     if (isTimeFullySelected()) {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
+                        timePopup.classList.remove('etb-time-popup--alert-visible');
                         triggerAutoTransferPrice('minute option selected');
                         if (ctx.currentMode === 'hourly') {
                             ctx.recalculateHourlyFleet();
@@ -349,6 +352,7 @@
                     if (!ampmActive) {
                         const alertEl = timePopup.querySelector('.etb-time-alert');
                         if (alertEl) alertEl.classList.add('is-visible');
+                        timePopup.classList.add('etb-time-popup--alert-visible');
                         flashAmpmCapsule();
                         return;
                     }
@@ -360,6 +364,7 @@
                     if (isTimeFullySelected()) {
                         timePopup.classList.remove('is-open');
                         timePopup.style.setProperty('display', 'none', 'important');
+                        timePopup.classList.remove('etb-time-popup--alert-visible');
                         // Popup fermé : déclencher le calcul du prix maintenant que l'heure est complète
                         triggerAutoTransferPrice('minute option click');
                         if (ctx.currentMode === 'hourly') {

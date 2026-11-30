@@ -1696,6 +1696,11 @@ span#etb-quick-date-text {
     margin-top: 8px !important;
 }
 
+/* Alerte visible : plus d’espace en bas pour ne pas masquer les dernières minutes */
+.etb-quick-time-picker-popup.etb-time-popup--alert-visible {
+    padding: 12px 12px 55px !important;
+}
+
 .etb-time-head {
     font-size: 10px !important;
     font-weight: 800 !important;
