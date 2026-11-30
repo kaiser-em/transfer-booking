@@ -524,6 +524,57 @@ class ETB_Kymark {
         if ( ! empty( $kymark_id ) ) {
             update_post_meta( $booking_id, '_etb_kymark_uuid', $kymark_id );
         }
+
+        // 👶 Sièges bébé / rehausseurs — frais structurés sur le shuttle_booking Kymark (point 7)
+        $baby_seat_count   = absint( $data['baby_seat_count'] ?? 0 );
+        $booster_seat_count = absint( $data['booster_seat_count'] ?? 0 );
+        if ( ( $baby_seat_count > 0 || $booster_seat_count > 0 ) && ! empty( $kymark_id ) ) {
+            $fees = array();
+            $stack = 0;
+            if ( $baby_seat_count > 0 ) {
+                $fees[] = array(
+                    'booking_id'     => $kymark_id,
+                    'company_id'     => $settings['kymark_company_id'] ?? '',
+                    'fee_discount_id'=> null,
+                    'source'         => 'one_off_fee',
+                    'label'          => 'Child seat: Rear-facing seat',
+                    'applied_value'  => 0,
+                    'stack_order'    => $stack++,
+                    'base_mode'      => 'original_base',
+                    'base_item_ids'  => array(),
+                    'value'          => 0,
+                    'value_type'     => 'fixed',
+                    'quantity'       => $baby_seat_count,
+                    'gst_free'       => false,
+                );
+            }
+            if ( $booster_seat_count > 0 ) {
+                $fees[] = array(
+                    'booking_id'     => $kymark_id,
+                    'company_id'     => $settings['kymark_company_id'] ?? '',
+                    'fee_discount_id'=> null,
+                    'source'         => 'one_off_fee',
+                    'label'          => 'Child seat: Booster seat',
+                    'applied_value'  => 0,
+                    'stack_order'    => $stack++,
+                    'base_mode'      => 'original_base',
+                    'base_item_ids'  => array(),
+                    'value'          => 0,
+                    'value_type'     => 'fixed',
+                    'quantity'       => $booster_seat_count,
+                    'gst_free'       => false,
+                );
+            }
+            if ( ! empty( $fees ) ) {
+                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fees, 'https://api.kymark.app/rest/v1' );
+                if ( is_wp_error( $fee_res ) ) {
+                    update_post_meta( $booking_id, '_etb_kymark_fees_error', $fee_res->get_error_message() );
+                } else {
+                    delete_post_meta( $booking_id, '_etb_kymark_fees_error' );
+                }
+            }
+        }
+
         delete_post_meta( $booking_id, '_etb_kymark_error' );
         return true;
     }
@@ -536,7 +587,7 @@ class ETB_Kymark {
      * @param array  $payload Body JSON
      * @return array|WP_Error Body décodé ou erreur (message d'API Kymark inclus)
      */
-    private static function api_request( $method, $path, $payload ) {
+    private static function api_request( $method, $path, $payload, $base_url = null ) {
         $settings = get_option( 'etb_general_settings', array() );
         $token    = $settings['kymark_api_token'] ?? '';
         if ( empty( $token ) ) {
@@ -553,10 +604,12 @@ class ETB_Kymark {
             'timeout' => 15,
         );
 
+        $base = $base_url ?? self::API_BASE;
+
         if ( 'PATCH' === $method ) {
-            $response = wp_remote_request( self::API_BASE . $path, array_merge( $args, array( 'method' => 'PATCH' ) ) );
+            $response = wp_remote_request( $base . $path, array_merge( $args, array( 'method' => 'PATCH' ) ) );
         } else {
-            $response = wp_remote_post( self::API_BASE . $path, $args );
+            $response = wp_remote_post( $base . $path, $args );
         }
 
         if ( is_wp_error( $response ) ) {
