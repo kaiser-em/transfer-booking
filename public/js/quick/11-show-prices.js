@@ -217,6 +217,31 @@
                             kymarkCount++;
                         });
 
+                        // Bug fix : tout véhicule non tarifé par l'API reste visible en Custom Quote
+                        carCards.forEach(function(c) {
+                            if (c.style.display === 'none') {
+                                c.dataset.calculatedPrice = 'Custom Quote';
+                                c.dataset.isQuote = '1';
+                                c.dataset.isUponRequest = '0';
+                                var pb = c.querySelector('.etb-quick-price-display');
+                                if (pb) {
+                                    pb.classList.add('is-upon-request');
+                                    pb.innerHTML = '<span class="etb-quick-quote-badge">' + etbT('Upon Request') + '</span>';
+                                }
+                                var db = c.querySelector('.etb-quick-price-detail');
+                                if (db) {
+                                    db.innerHTML = etbT('Select to ask a custom quote');
+                                    db.style.display = 'block';
+                                }
+                                var ai = c.querySelector('.etb-quick-all-inclusive');
+                                if (ai) ai.style.display = 'none';
+                                var sb = c.querySelector('.etb-quick-select-btn');
+                                if (sb) sb.textContent = etbT('Request Quote');
+                                c.style.display = 'flex';
+                                c.classList.remove('selected', 'etb-hidden');
+                            }
+                        });
+
                         if (kymarkCount > 0) {
                             ctx.isQuoteMode = false;
                             if (quoteNoticeEl) quoteNoticeEl.classList.remove('is-visible');
@@ -352,6 +377,31 @@
                                 targetCard.style.display = 'flex';
                                 targetCard.classList.remove('selected', 'etb-hidden');
                                 availableCarsCount++;
+                            }
+                        });
+
+                        // Bug fix : tout véhicule non tarifé par l'API reste visible en Custom Quote
+                        carCards.forEach(function(c) {
+                            if (c.style.display === 'none') {
+                                c.dataset.calculatedPrice = 'Custom Quote';
+                                c.dataset.isQuote = '1';
+                                c.dataset.isUponRequest = '0';
+                                var pb = c.querySelector('.etb-quick-price-display');
+                                if (pb) {
+                                    pb.classList.add('is-upon-request');
+                                    pb.innerHTML = '<span class="etb-quick-quote-badge">' + etbT('Upon Request') + '</span>';
+                                }
+                                var db = c.querySelector('.etb-quick-price-detail');
+                                if (db) {
+                                    db.innerHTML = etbT('Select to ask a custom quote');
+                                    db.style.display = 'block';
+                                }
+                                var ai = c.querySelector('.etb-quick-all-inclusive');
+                                if (ai) ai.style.display = 'none';
+                                var sb = c.querySelector('.etb-quick-select-btn');
+                                if (sb) sb.textContent = etbT('Request Quote');
+                                c.style.display = 'flex';
+                                c.classList.remove('selected', 'etb-hidden');
                             }
                         });
 
