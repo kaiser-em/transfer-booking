@@ -501,6 +501,32 @@ class ETB_Kymark {
             $seg_id = (string) ( $seg_res['data']['id'] ?? $seg_res['id'] ?? '' );
             if ( ! empty( $seg_id ) ) {
                 update_post_meta( $booking_id, '_etb_kymark_segment_id', $seg_id );
+
+                // 8quater. ÉTAPE 2ter — Adresses du segment : POST /rest/v1/trip_segment_addresses
+                // Ressource séparée (pas sur /v1/trip_segments) pour attacher pickup/dropoff au segment.
+                $segment_addresses = array(
+                    array(
+                        'segment_id'  => $seg_id,
+                        'address'     => $pickup_address,
+                        'address_type'=> 'pickup',
+                        'sort_order'  => 0,
+                    ),
+                    array(
+                        'segment_id'  => $seg_id,
+                        'address'     => $dropoff_address,
+                        'address_type'=> 'dropoff',
+                        'sort_order'  => 1,
+                    ),
+                );
+                foreach ( $segment_addresses as $addr_payload ) {
+                    $addr_res = self::api_request( 'POST', '/trip_segment_addresses', $addr_payload, 'https://api.kymark.app/rest/v1' );
+                    if ( is_wp_error( $addr_res ) ) {
+                        // Non bloquant : le segment existe, l'adresse peut être ajoutée plus tard.
+                        update_post_meta( $booking_id, '_etb_kymark_segment_address_error', $addr_res->get_error_message() );
+                    } else {
+                        delete_post_meta( $booking_id, '_etb_kymark_segment_address_error' );
+                    }
+                }
             }
         }
 
