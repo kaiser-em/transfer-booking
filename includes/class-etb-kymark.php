@@ -616,10 +616,9 @@ class ETB_Kymark {
                     continue;
                 }
                 // Un POST par type de siège (l'API n'accepte pas les tableaux)
-                // Champs alignés sur le GET fonctionnel : /rest/v1/trip_fees_discounts?booking_id=eq.xxx
+                // booking_id = ID du trip (/v1/trips), endpoint sur API_BASE
                 $fee_payload = array(
-                    'booking_id'     => $kymark_id,
-                    'company_id'     => $settings['kymark_client_id'] ?? '',
+                    'booking_id'     => $trip_uuid,
                     'fee_discount_id'=> null,
                     'source'         => 'one_off_fee',
                     'label'          => $info['label'],
@@ -632,9 +631,7 @@ class ETB_Kymark {
                     'quantity'       => absint( $info['count'] ),
                     'gst_free'       => false,
                 );
-                // POST sur /rest/v1/trip_fees_discounts (même ressource que le GET booking_id=eq.xxx)
-                // pour lier les frais de sièges au booking Kymark.
-                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload, 'https://api.kymark.app/rest/v1' );
+                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
                 if ( is_wp_error( $fee_res ) ) {
                     update_post_meta( $booking_id, '_etb_kymark_fees_error', $fee_res->get_error_message() );
                 } else {
