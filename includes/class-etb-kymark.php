@@ -599,53 +599,15 @@ class ETB_Kymark {
         $baby_seat_count   = absint( $data['baby_seat_count'] ?? 0 );
         $booster_seat_count = absint( $data['booster_seat_count'] ?? 0 );
         if ( ( $baby_seat_count > 0 || $booster_seat_count > 0 ) && ! empty( $kymark_id ) ) {
-            // Récupération des frais templates Kymark (Baby Seat, Booster…) pour associer le bon fee_discount_id
-            $fees_discounts = self::get_fees_discounts();
-            $fee_discount_ids = array();
-            if ( ! is_wp_error( $fees_discounts ) && is_array( $fees_discounts ) ) {
-                foreach ( $fees_discounts as $fd ) {
-                    $name = strtolower( (string) ( $fd['name'] ?? '' ) );
-                    if ( strpos( $name, 'baby seat' ) !== false ) {
-                        $fee_discount_ids['baby'] = (string) ( $fd['id'] ?? '' );
-                    } elseif ( strpos( $name, 'booster' ) !== false ) {
-                        $fee_discount_ids['booster'] = (string) ( $fd['id'] ?? '' );
-                    }
-                }
-            }
-
-            // Montant total des frais sièges depuis les extra_fees du plugin (déjà inclus dans le prix du trip)
-            $child_seat_fee_trip = 0.0;
-            $extra_fees_trip = (array) ( $data['extra_fees'] ?? array() );
-            foreach ( $extra_fees_trip as $fee ) {
-                if ( ! empty( $fee['active'] ) && ! empty( $fee['category'] ) && 'child_seat_fee' === $fee['category'] ) {
-                    $child_seat_fee_trip = floatval( $fee['amount'] ?? 0 );
-                    break;
-                }
-            }
-
-            // Règles de gratuity du plugin : 1er bébé gratuit, 2 premiers boosters gratuits
-            $paid_baby    = max( 0, $baby_seat_count - 1 );
-            $paid_booster = max( 0, $booster_seat_count - 2 );
-            $total_paid   = $paid_baby + $paid_booster;
-
-            $value_per_seat = 0.0;
-            if ( $total_paid > 0 && $child_seat_fee_trip > 0 ) {
-                $value_per_seat = round( $child_seat_fee_trip / $total_paid, 2 );
-            }
-
             $stack = 0;
             $seat_types = array(
                 'baby'     => array(
                     'count' => $baby_seat_count,
-                    'paid'  => $paid_baby,
                     'label' => 'Child seat: Rear-facing seat',
-                    'fee_id'=> $fee_discount_ids['baby'] ?? '',
                 ),
                 'booster'  => array(
                     'count' => $booster_seat_count,
-                    'paid'  => $paid_booster,
                     'label' => 'Child seat: Booster seat',
-                    'fee_id'=> $fee_discount_ids['booster'] ?? '',
                 ),
             );
 
@@ -654,20 +616,20 @@ class ETB_Kymark {
                     continue;
                 }
                 // Un POST par type de siège (l'API n'accepte pas les tableaux)
-                $seat_value = ( $info['paid'] > 0 ) ? $value_per_seat : 0.0;
+                // Champs alignés sur le GET fonctionnel : /rest/v1/trip_fees_discounts?booking_id=eq.xxx
                 $fee_payload = array(
                     'booking_id'     => $kymark_id,
                     'company_id'     => $settings['kymark_client_id'] ?? '',
-                    'fee_discount_id'=> ! empty( $info['fee_id'] ) ? $info['fee_id'] : null,
+                    'fee_discount_id'=> null,
                     'source'         => 'one_off_fee',
                     'label'          => $info['label'],
                     'applied_value'  => 0,
                     'stack_order'    => $stack++,
                     'base_mode'      => 'flat',
                     'base_item_ids'  => array(),
-                    'value'          => (float) $seat_value,
+                    'value'          => 0.0,
                     'value_type'     => 'fixed',
-                    'quantity'       => absint( $info['paid'] ),
+                    'quantity'       => absint( $info['count'] ),
                     'gst_free'       => false,
                 );
                 // POST sur /rest/v1/trip_fees_discounts (même ressource que le GET booking_id=eq.xxx)
