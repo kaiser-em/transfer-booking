@@ -3260,6 +3260,8 @@ class ETB_Ajax {
         $cust_phone      = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
         $cust_phone_digits = ! empty( $cust_phone ) ? preg_replace( '/[^0-9+]/', '', $cust_phone ) : '';
         $cust_whatsapp_link = ! empty( $cust_phone_digits ) ? 'https://wa.me/' . ltrim( $cust_phone_digits, '+' ) : '#';
+        $admin_whatsapp_digits = ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9+]/', '', $gen_settings['company_whatsapp'] ) : '';
+        $admin_whatsapp_link = ! empty( $admin_whatsapp_digits ) ? 'https://wa.me/' . ltrim( $admin_whatsapp_digits, '+' ) : '#';
         $pickup          = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: '—';
         $dropoff         = get_post_meta( $booking_id, '_etb_dropoff_info', true ) ?: '—';
         $date            = get_post_meta( $booking_id, '_etb_booking_date', true );
@@ -3365,7 +3367,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 14px; margin-bottom: 20px;">We noticed you started reserving your transfers but didn\'t finish the payment step. We have kept your vehicles reserved for you.</p>'
                 . $reminder_table_html
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $customer_name ) . ' (<a href="mailto:' . esc_attr( $customer_email ) . '">' . esc_html( $customer_email ) . '</a> | <a href="tel:' . esc_attr( $cust_phone ) . '">' . esc_html( $cust_phone ) . '</a>)</p>'
-                . ( ! empty( $cust_phone ) ? '<p style="margin: 2px 0;"><a href="' . esc_url( $cust_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $cust_phone ) . '</a></p>' : '' )
+                . ( ! empty( $cust_phone ) ? '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $cust_phone ) . '</a></p>' : '' )
             . '<div style="text-align: center; margin: 26px 0 16px 0;">'
             . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 50px; font-weight: 800; font-size: 14px; display: inline-block;">Complete Your Reservation Now ➔</a>'
             . '</div>'
