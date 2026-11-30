@@ -87,6 +87,7 @@ class ETB_Kymark {
             $new_input['kymark_booking_type_id']    = ! empty( $raw_input['kymark_booking_type_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_booking_type_id'] ) ) : '';
             $new_input['kymark_booking_status_id']  = ! empty( $raw_input['kymark_booking_status_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_booking_status_id'] ) ) : '';
             $new_input['kymark_simulate']           = ! empty( $raw_input['kymark_simulate'] ) ? '1' : '0';
+            $new_input['kymark_company_id']         = ! empty( $raw_input['kymark_company_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_company_id'] ) ) : '';
 
             // Purge automatique des caches
             delete_transient( self::CACHE_CLIENTS );
@@ -153,6 +154,13 @@ class ETB_Kymark {
             <td>
                 <input type="password" name="etb_general_settings[kymark_api_token]" value="<?php echo esc_attr( $options['kymark_api_token'] ?? '' ); ?>" class="regular-text" placeholder="Clé API Kymark...">
                 <p class="description">À récupérer dans le dashboard admin Kymark. Envoyée dans l'en-tête X-API-Key.</p>
+            </td>
+        </tr>
+        <tr class="etb-dispatcher-row kymark-row">
+            <th scope="row">Company ID Kymark</th>
+            <td>
+                <input type="text" name="etb_general_settings[kymark_company_id]" value="<?php echo esc_attr( $options['kymark_company_id'] ?? '' ); ?>" class="regular-text" placeholder="Company ID Kymark...">
+                <p class="description">ID de votre entreprise Kymark (ex: 18ec7eff-69b6-4aee-89ff-65b79dbddec6). Utilisé pour rattacher les frais de siège bébé/rehausseur au bon compte. Si laissé vide, le champ company_id des frais sera envoyé vide.</p>
             </td>
         </tr>
         <tr class="etb-dispatcher-row kymark-row">
