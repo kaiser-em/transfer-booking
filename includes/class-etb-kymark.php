@@ -463,9 +463,11 @@ class ETB_Kymark {
         // 8ter. ÉTAPE 2bis — Segment de trajet : POST /v1/trip_segments
         // Lie flight_number, bagages (soute/cabine) et date de prise en charge au trip créé.
         $segment_payload = array(
-            'trip_id'     => $trip_uuid,
-            'pickup_date' => $pickup_iso,
-            'sort_order'  => 1,
+            'trip_id'          => $trip_uuid,
+            'pickup_date'      => $pickup_iso,
+            'pickup_address'   => $pickup_address,
+            'dropoff_address'  => $dropoff_address,
+            'sort_order'       => 1,
         );
         if ( ! empty( $data['flight_number'] ) ) {
             $segment_payload['flight_number'] = trim( $data['flight_number'] );
@@ -534,7 +536,7 @@ class ETB_Kymark {
             if ( $baby_seat_count > 0 ) {
                 $fees[] = array(
                     'booking_id'     => $kymark_id,
-                    'company_id'     => $settings['kymark_company_id'] ?? '',
+                    'company_id'     => $settings['kymark_client_id'] ?? '',
                     'fee_discount_id'=> null,
                     'source'         => 'one_off_fee',
                     'label'          => 'Child seat: Rear-facing seat',
@@ -551,7 +553,7 @@ class ETB_Kymark {
             if ( $booster_seat_count > 0 ) {
                 $fees[] = array(
                     'booking_id'     => $kymark_id,
-                    'company_id'     => $settings['kymark_company_id'] ?? '',
+                    'company_id'     => $settings['kymark_client_id'] ?? '',
                     'fee_discount_id'=> null,
                     'source'         => 'one_off_fee',
                     'label'          => 'Child seat: Booster seat',

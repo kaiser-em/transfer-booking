@@ -3170,6 +3170,8 @@ class ETB_Ajax {
             $customer_phone = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
             $cust_phone_digits = ! empty( $customer_phone ) ? preg_replace( '/[^0-9+]/', '', $customer_phone ) : '';
             $cust_whatsapp_link = ! empty( $cust_phone_digits ) ? 'https://wa.me/' . ltrim( $cust_phone_digits, '+' ) : '#';
+            $admin_whatsapp_digits = ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9+]/', '', $gen_settings['company_whatsapp'] ) : '';
+            $admin_whatsapp_link = ! empty( $admin_whatsapp_digits ) ? 'https://wa.me/' . ltrim( $admin_whatsapp_digits, '+' ) : '#';
 
                         $message_admin  = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                 . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">'
@@ -3185,7 +3187,7 @@ class ETB_Ajax {
                 . '<p style="margin: 6px 0 0 0; font-size: 12px; color: #166534;">Card: ' . ucfirst( esc_html( $card_brand ) ) . ' •••• ' . esc_html( substr( $card_last4, -4 ) ) . ' (Exp: ' . esc_html( $card_exp ) . ')</p>'
                 . '</div>'
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $customer_name ) . ' (<a href="mailto:' . esc_attr( $customer_email ) . '">' . esc_html( $customer_email ) . '</a> | <a href="tel:' . esc_attr( $customer_phone ) . '">' . esc_html( $customer_phone ) . '</a>)</p>'
-                . '<p style="margin: 4px 0;"><a href="' . esc_url( $cust_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $customer_phone ) . '</a></p>'
+                . '<p style="margin: 4px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $customer_phone ) . '</a></p>'
                 . '<p style="margin: 4px 0;"><strong>Stripe Transaction ID:</strong> <code style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">' . esc_html( $intent_id ) . '</code></p>'
                 
                 // 💡 AJOUTER CETTE LIGNE POUR INCLURE TOUS LES DÉTAILS
