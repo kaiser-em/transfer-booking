@@ -468,6 +468,17 @@ class ETB_Kymark {
             update_post_meta( $booking_id, '_etb_kymark_trip_number', (string) $trip_res['data']['trip_number'] );
         }
 
+        // Détection direction vol : pickup à aéroport = arrival, dropoff à aéroport = departure
+        $is_pickup_airport  = (bool) preg_match( '/\b(airport|aeroport|aéroport|terminal|cdg|nce|ory|jfk|heathrow|gatwick)\b/i', $pickup_address );
+        $is_dropoff_airport = (bool) preg_match( '/\b(airport|aeroport|aéroport|terminal|cdg|nce|ory|jfk|heathrow|gatwick)\b/i', $dropoff_address );
+        if ( $is_dropoff_airport && ! $is_pickup_airport ) {
+            $flight_direction     = 'departure';
+            $effective_flight     = trim( $data['flight_number_dropoff'] ?? '' );
+        } else {
+            $flight_direction     = 'arrival';
+            $effective_flight     = trim( $data['flight_number'] ?? '' );
+        }
+
         // 8ter. ÉTAPE 2bis — Segment de trajet : POST /v1/trip_segments
         // Conforme doc API Kymark : /v1/trip_segments n'accepte PAS de champ adresse
         // (pickup_address/dropoff_address vivent sur le trip parent /v1/trips).
@@ -477,8 +488,8 @@ class ETB_Kymark {
             'pickup_date'  => $pickup_iso,
             'sort_order'   => 1,
         );
-        if ( ! empty( $data['flight_number'] ) ) {
-            $segment_payload['flight_number'] = trim( $data['flight_number'] );
+        if ( ! empty( $effective_flight ) ) {
+            $segment_payload['flight_number'] = $effective_flight;
         }
         $large_bags  = absint( $data['checked_luggage'] ?? 0 );
         $medium_bags = absint( $data['medium_luggage'] ?? 0 );
@@ -502,7 +513,7 @@ class ETB_Kymark {
             if ( ! empty( $seg_id ) ) {
                 update_post_meta( $booking_id, '_etb_kymark_segment_id', $seg_id );
 
-                // 8quater. ÉTAPE 2ter — Adresses du segment : POST /rest/v1/trip_segment_addresses
+                // 8quater. ÉTAPE 2ter — Adresses du segment : POST /trip_segment_addresses
                 // Ressource séparée (pas sur /v1/trip_segments) pour attacher pickup/dropoff au segment.
                 $segment_addresses = array(
                     array(
@@ -531,12 +542,7 @@ class ETB_Kymark {
                 // 8cinq. ÉTAPE 3 — Lien vol vers le segment : POST /v1/trip_flight_links
                 // Lie le numéro de vol au segment S1 pour suivi temps réel dans Kymark
                 // (ex: AF 7306 affiché dans l'itinéraire du segment).
-                if ( ! empty( $data['flight_number'] ) ) {
-                    // Détection direction : pickup à aéroport = arrival, sinon default arrival
-                    $flight_direction = 'arrival';
-                    if ( preg_match( '/\b(airport|aeroport|aéroport|terminal|cdg|nce|ory|jfk|heathrow|gatwick)\b/i', $dropoff_address ) && ! preg_match( '/\b(airport|aeroport|aéroport|terminal|cdg|nce|ory|jfk|heathrow|gatwick)\b/i', $pickup_address ) ) {
-                        $flight_direction = 'departure';
-                    }
+                if ( ! empty( $effective_flight ) ) {
                     $flight_link_payload = array(
                         'trip_id'    => $trip_uuid,
                         'segment_id' => $seg_id,

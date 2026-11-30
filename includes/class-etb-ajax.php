@@ -713,8 +713,9 @@ class ETB_Ajax {
             }
         }
 
-        $flight_number   = sanitize_text_field( $_POST['etb_flight_number'] ?? '' );
-        $pickup_sign     = sanitize_text_field( $_POST['etb_pickup_sign'] ?? '' );
+        $flight_number        = sanitize_text_field( $_POST['etb_flight_number'] ?? '' );
+        $flight_number_dropoff= sanitize_text_field( $_POST['etb_flight_number_dropoff'] ?? '' );
+        $pickup_sign          = sanitize_text_field( $_POST['etb_pickup_sign'] ?? '' );
         $occasion        = sanitize_text_field( $_POST['etb_occasion'] ?? '' );
         $booker_type     = sanitize_text_field( $_POST['etb_booker_type'] ?? 'myself' );
         $first_name      = sanitize_text_field( $_POST['etb_first_name'] ?? '' );
@@ -975,6 +976,7 @@ class ETB_Ajax {
 
         // Métadonnées exclusives Blacklane (Enregistre la pancarte UNIQUEMENT si saisie)
         update_post_meta( $booking_id, '_etb_flight_number', $flight_number );
+        update_post_meta( $booking_id, '_etb_flight_number_dropoff', $flight_number_dropoff );
         update_post_meta( $booking_id, '_etb_waiting_board_text', $pickup_sign );
         update_post_meta( $booking_id, '_etb_occasion', $occasion );
         update_post_meta( $booking_id, '_etb_booker_type', $booker_type );
@@ -1182,6 +1184,7 @@ class ETB_Ajax {
             'note'               => $dispatcher_alert . "\n" . $clean_driver_note,
             'note_for_driver'    => $clean_driver_note, // N'envoie QUE la note client au chauffeur
             'flight_number'      => $flight_number,
+            'flight_number_dropoff'=> $flight_number_dropoff,
             'waiting_board_text' => $pickup_sign, // PAS de forçage si le champ est vide
             'cost_center'        => $cost_center,
             'occasion'           => $occasion,
