@@ -670,7 +670,9 @@ class ETB_Kymark {
                     'quantity'       => absint( $info['paid'] ),
                     'gst_free'       => false,
                 );
-                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
+                // POST sur /rest/v1/trip_fees_discounts (même ressource que le GET booking_id=eq.xxx)
+                // pour lier les frais de sièges au booking Kymark.
+                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload, 'https://api.kymark.app/rest/v1' );
                 if ( is_wp_error( $fee_res ) ) {
                     update_post_meta( $booking_id, '_etb_kymark_fees_error', $fee_res->get_error_message() );
                 } else {
