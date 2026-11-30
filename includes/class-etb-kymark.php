@@ -519,7 +519,7 @@ class ETB_Kymark {
                     ),
                 );
                 foreach ( $segment_addresses as $addr_payload ) {
-                    $addr_res = self::api_request( 'POST', '/trip_segment_addresses', $addr_payload, 'https://api.kymark.app/rest/v1' );
+                    $addr_res = self::api_request( 'POST', '/trip_segment_addresses', $addr_payload );
                     if ( is_wp_error( $addr_res ) ) {
                         // Non bloquant : le segment existe, l'adresse peut être ajoutée plus tard.
                         update_post_meta( $booking_id, '_etb_kymark_segment_address_error', $addr_res->get_error_message() );
