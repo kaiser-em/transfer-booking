@@ -176,7 +176,64 @@ class Elite_Transfer_Booking {
         // Librairie internationale de téléphone (245 pays)
         wp_enqueue_script( 'intl-tel-input-script', 'https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.2.1/js/intlTelInput.min.js', array(), '18.2.1', true );
 
-        wp_enqueue_script( 'etb-booking-script', ETB_URL . 'public/js/booking-widget.js', $script_deps, ETB_VERSION, true );
+        // Front-end JS découpé par fonction (voir public/js/README.md).
+        // L'ORDRE de cette liste est important : chaque fichier dépend du précédent (chaîne de
+        // dépendances WordPress). Le premier garde le handle historique « etb-booking-script »,
+        // qui porte les variables etbAjax / etbI18n (wp_localize_script plus bas).
+        $js_modules = array(
+            'core/namespace',
+            'core/error-shield',
+            'core/utils',
+            'core/kymark-price',
+            'core/theme-detector',
+            'quick/01-dom',
+            'quick/02-auto-price',
+            'quick/03-fleet-dom',
+            'quick/04-multi-trip-toggle',
+            'quick/05-state-urgency',
+            'quick/06-form-inputs',
+            'quick/07-time-picker',
+            'quick/08-address-autocomplete',
+            'quick/09-mode-switch',
+            'quick/10-fleet-pricing',
+            'quick/11-show-prices',
+            'quick/12-car-selection',
+            'quick/13-trips-cart',
+            'quick/14-book-now',
+            'quick/15-session-restore',
+            'quick/init',
+            'checkout/01-dom',
+            'checkout/02-phone-intl',
+            'checkout/03-dom-summary',
+            'checkout/04-pricing',
+            'checkout/05-handoff',
+            'checkout/06-tip-ui',
+            'checkout/07-passenger-booker',
+            'checkout/08-legs',
+            'checkout/09-counters',
+            'checkout/10-card-country',
+            'checkout/11-order-dispatch',
+            'checkout/12-submit',
+            'checkout/init',
+            'payment/01-dom',
+            'payment/02-country-select',
+            'payment/03-tabs',
+            'payment/04-tip',
+            'payment/05-stripe-elements',
+            'payment/06-wallet',
+            'payment/07-card-payment',
+            'payment/init',
+            'bootstrap/start',
+            'bootstrap/return-to-booking',
+            'bootstrap/checkout-persist',
+        );
+        $prev_handle = '';
+        foreach ( $js_modules as $index => $module ) {
+            $handle      = ( 0 === $index ) ? 'etb-booking-script' : 'etb-js-' . str_replace( '/', '-', $module );
+            $handle_deps = ( 0 === $index ) ? $script_deps : array( $prev_handle );
+            wp_enqueue_script( $handle, ETB_URL . 'public/js/' . $module . '.js', $handle_deps, ETB_VERSION, true );
+            $prev_handle = $handle;
+        }
 
        
 

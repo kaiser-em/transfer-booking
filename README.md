@@ -104,7 +104,7 @@ The plugin is built using Object-Oriented PHP and follows the WordPress Coding S
 *   `includes/class-etb-limoexpress.php`: Wrapper for the LimoExpress API (Bookings, Clients, Vehicle Classes).
 *   `includes/class-etb-pricing-engine.php`: Core logic for calculating vehicle and extras pricing.
 *   `includes/class-etb-settings.php`: Admin UI and options sanitization.
-*   `public/js/booking-widget.js`: Vanilla JS frontend engine handling all UI logic, Stripe Elements mounting, and AJAX calls.
+*   `public/js/`: Vanilla JS frontend engine, split by function into modules (`core/`, `quick/`, `checkout/`, `payment/`, `bootstrap/`). See `public/js/README.md` for the architecture and loading order.
 
 ---
 
