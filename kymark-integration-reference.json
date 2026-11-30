@@ -1,0 +1,130 @@
+{
+  "exported_at": "2026-11-30T11:00:00Z",
+  "source": "admin Kymark (manuel)",
+  "endpoints": {
+    "/v1/trips": {
+      "method": "POST",
+      "required_fields": ["dropoff_address", "pickup_address", "pickup_date"],
+      "writable_fields_count": 60,
+      "relevant_fields": {
+        "occasion": { "type": "string", "required": false, "note": "Documentation Required", "purpose": "Occasion du transfert" },
+        "special_instructions": { "type": "string", "required": false, "note": "May be null", "purpose": "Name sign / pancarte d'accueil / instructions spéciales" },
+        "notes": { "type": "string", "required": false, "note": "May be null", "purpose": "Notes opérationnelles" },
+        "customer_record_id": { "type": "string (UUID)", "required": false, "note": "ID d'un enregistrement /v1/customers", "purpose": "Customer Kymark rattaché au passager" },
+        "communication_contact": { "type": "enum (customer, passenger)", "required": false, "note": "May be null", "purpose": "Contact de communication" },
+        "communication_passenger_id": { "type": "string (UUID)", "required": false, "note": "ID d'un enregistrement /v1/trip_passengers", "purpose": "Passager de communication" },
+        "trip_type": { "type": "string", "required": false, "note": "Allowed values: Needs Confirmation", "purpose": "Type de trajet (Standard, Urgent, Upon Request, Custom Quote)" },
+        "vehicle_type": { "type": "enum", "required": false, "note": "sedan, suv, stretch_limo, party_bus, van, luxury_sedan, stretch_suv, mini_bus, limo_bus, charter_bus, limousine", "purpose": "Type de véhicule Kymark" },
+        "vehicle_id": { "type": "string (UUID)", "required": false, "note": "ID d'un enregistrement /v1/vehicles", "purpose": "Véhicule assigné" },
+        "price": { "type": "number", "required": false, "note": "May be null", "purpose": "Prix du trip" },
+        "gratuity": { "type": "number", "required": false, "note": "Pourboire", "purpose": "Driver tip" },
+        "status": { "type": "enum", "required": false, "note": "pending, confirmed, assigned, in_progress, completed, cancelled, quote", "purpose": "Statut du trip" },
+        "payment_status": { "type": "enum", "required": false, "note": "unpaid, partial, paid", "purpose": "Statut paiement" },
+        "shuttle_payment_mode": { "type": "string", "required": false, "note": "pay_now, reserve", "purpose": "Mode de paiement navette" },
+        "passenger_count": { "type": "integer", "required": false, "note": "Database default", "purpose": "Nombre de passagers" },
+        "pickup_date": { "type": "string (date-time ISO 8601)", "required": true, "purpose": "Date/heure de prise en charge" }
+      },
+      "server_set_fields": ["company_id", "created_at", "id", "updated_at"]
+    },
+    "/v1/shuttle_bookings": {
+      "method": "POST",
+      "required_fields": ["rider_email", "rider_name", "seat_count", "seat_price", "total_price", "trip_id"],
+      "writable_fields_count": 12,
+      "relevant_fields": {
+        "trip_id": { "type": "string (UUID)", "required": true, "note": "ID d'un enregistrement /v1/trips", "purpose": "Lien vers le trip parent" },
+        "rider_name": { "type": "string", "required": true, "purpose": "Nom du passager/rider" },
+        "rider_email": { "type": "string", "required": true, "purpose": "Email du passager/rider" },
+        "rider_phone": { "type": "string", "required": false, "note": "May be null", "purpose": "Téléphone du passager/rider" },
+        "seat_count": { "type": "integer", "required": true, "note": "Greater than 0", "purpose": "Nombre de sièges" },
+        "seat_price": { "type": "number", "required": true, "purpose": "Prix par siège" },
+        "total_price": { "type": "number", "required": true, "purpose": "Prix total" },
+        "notes": { "type": "string", "required": false, "note": "May be null", "purpose": "Notes opérationnelles" },
+        "payment_status": { "type": "enum", "required": false, "note": "pending, paid, refunded, cancelled", "purpose": "Statut paiement" },
+        "status": { "type": "enum", "required": false, "note": "confirmed, cancelled", "purpose": "Statut réservation" },
+        "stripe_payment_intent_id": { "type": "string", "required": false, "note": "May be null", "purpose": "ID PaymentIntent Stripe" },
+        "stripe_charge_id": { "type": "string", "required": false, "note": "May be null", "purpose": "ID charge Stripe" }
+      },
+      "server_set_fields": ["company_id", "created_at", "id", "updated_at"]
+    },
+    "/v1/trip_segments": {
+      "method": "POST",
+      "required_fields": ["trip_id"],
+      "writable_fields_count": 19,
+      "relevant_fields": {
+        "trip_id": { "type": "string (UUID)", "required": true, "note": "ID d'un enregistrement /v1/trips", "purpose": "Lien vers le trip parent" },
+        "pickup_date": { "type": "string (date-time ISO 8601)", "required": false, "note": "May be null", "purpose": "Date/heure de prise en charge du segment" },
+        "dropoff_date": { "type": "string (date-time ISO 8601)", "required": false, "note": "May be null", "purpose": "Date/heure de dépose du segment" },
+        "flight_number": { "type": "string", "required": false, "note": "May be null, Documentation Required", "purpose": "Numéro de vol" },
+        "flight_direction": { "type": "string", "required": false, "note": "May be null, Documentation Required", "purpose": "Direction du vol" },
+        "flight_type": { "type": "string", "required": false, "note": "Allowed values: Needs Confirmation", "purpose": "Type de vol" },
+        "large_bags": { "type": "integer", "required": false, "note": "Database default 1", "purpose": "Bagages grands (soute)" },
+        "medium_bags": { "type": "integer", "required": false, "note": "Database default 1", "purpose": "Bagages moyens" },
+        "small_bags": { "type": "integer", "required": false, "note": "Database default 1", "purpose": "Bagages petits (cabine)" },
+        "notes": { "type": "string", "required": false, "note": "May be null", "purpose": "Notes du segment" },
+        "vehicle_id": { "type": "string (UUID)", "required": false, "note": "May be null", "purpose": "Véhicule du segment" },
+        "billed_vehicle_id": { "type": "string (UUID)", "required": false, "note": "ID d'un enregistrement /v1/vehicles", "purpose": "Véhicule facturé" },
+        "sort_order": { "type": "integer", "required": false, "note": "Database default 1", "purpose": "Ordre du segment" },
+        "driver_alert": { "type": "enum", "required": false, "purpose": "Alerte chauffeur" },
+        "driver_id": { "type": "string (UUID)", "required": false, "purpose": "ID chauffeur" },
+        "gnet_vehicle_id": { "type": "string", "required": false, "purpose": "ID véhicule Gnet" }
+      },
+      "server_set_fields": ["company_id", "created_at", "id", "updated_at"]
+    },
+    "/v1/trip_flight_links": {
+      "method": "PATCH",
+      "note": "Documentation Required: le champ liste de cette ressource n'est pas dans le schéma généré, le payload ne peut pas être documenté pour l'instant.",
+      "purpose": "Lien vol vers un trip (à confirmer)"
+    }
+  },
+  "mapping_propose": {
+    "point_1_occasion": {
+      "champ_wp": "_etb_occasion",
+      "champ_api": "occasion",
+      "endpoint": "/v1/trips"
+    },
+    "point_2_segment": {
+      "champ_wp": "construit depuis pickup/dropoff",
+      "champ_api": "trip_id (requis) + champs optionnels",
+      "endpoint": "/v1/trip_segments",
+      "note": "Un segment doit être créé après le trip, lié par trip_id"
+    },
+    "point_3_bagages": {
+      "champ_wp_grand": "_etb_checked_luggage",
+      "champ_wp_petit": "_etb_cabin_bags",
+      "champ_api_grand": "large_bags",
+      "champ_api_petit": "small_bags",
+      "endpoint": "/v1/trip_segments"
+    },
+    "point_4_flight_number": {
+      "champ_wp": "_etb_flight_number",
+      "champ_api": "flight_number",
+      "endpoint": "/v1/trip_segments"
+    },
+    "point_5_name_sign": {
+      "champ_wp": "_etb_waiting_board_text",
+      "champ_api": "special_instructions",
+      "endpoint": "/v1/trips",
+      "note": "Aucun champ dédié name_sign/waiting_board dans /v1/trips ; special_instructions est le plus proche"
+    },
+    "point_6_booker": {
+      "champ_wp": "_etb_booker_name, _etb_booker_email, _etb_booker_phone, _etb_booker_type",
+      "champ_api": "aucun champ dédié dans /v1/trips ou /v1/shuttle_bookings",
+      "endpoint": "à confirmer (notes ou special_instructions, ou /v1/trip_passengers)",
+      "note": "Pas de champ booker dans les schémas actuels"
+    },
+    "point_7_sieges_bebe": {
+      "champ_wp_bebe": "_etb_baby_seat_count",
+      "champ_wp_booster": "_etb_booster_seat_count",
+      "champ_api": "aucun champ dédié baby/booster dans /v1/trips ou /v1/shuttle_bookings",
+      "endpoint": "à confirmer (actuellement dans notes)",
+      "note": "Pas de champ dédié sièges bébé/rehausseur ; actuellement dans les notes texte"
+    }
+  },
+  "notes_actuelles_dans_send_booking": {
+    "flight_number": "✈️ VOL : {flight_number}",
+    "waiting_board_text": "🪧 PANCARTE : {waiting_board_text}",
+    "baby_seat_count": "👶 SIÈGES BÉBÉ : {count} siège(s) bébé",
+    "booster_seat_count": "{count} rehausseur(s)",
+    "cost_center": "🏢 RÉF : {cost_center}"
+  }
+}

@@ -229,6 +229,11 @@ class ETB_Ajax {
             'flight_number'      => get_post_meta( $booking_id, '_etb_flight_number', true ) ?: '',
             'waiting_board_text' => get_post_meta( $booking_id, '_etb_waiting_board_text', true ) ?: '',
             'cost_center'        => get_post_meta( $booking_id, '_etb_cost_center', true ) ?: '',
+            'occasion'         => get_post_meta( $booking_id, '_etb_occasion', true ) ?: '',
+            'booker_name'      => get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '',
+            'booker_email'     => get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '',
+            'booker_phone'     => get_post_meta( $booking_id, '_etb_booker_phone', true ) ?: '',
+            'booker_type'      => get_post_meta( $booking_id, '_etb_booker_type', true ) ?: '',
             'note'               => get_post_meta( $booking_id, '_etb_note', true ) ?: '',
             'pricing'            => $pricing,
         );

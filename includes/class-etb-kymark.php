@@ -290,6 +290,26 @@ class ETB_Kymark {
             }
         }
 
+        // 👤 Booker (si différent du passager) — transmis dans les notes opérationnelles
+        if ( ! empty( $data['booker_name'] ) || ! empty( $data['booker_type'] ) ) {
+            $booker_parts = array();
+            if ( ! empty( $data['booker_type'] ) ) {
+                $booker_parts[] = ucfirst( sanitize_text_field( $data['booker_type'] ) );
+            }
+            if ( ! empty( $data['booker_name'] ) ) {
+                $booker_parts[] = trim( $data['booker_name'] );
+            }
+            if ( ! empty( $data['booker_email'] ) ) {
+                $booker_parts[] = trim( $data['booker_email'] );
+            }
+            if ( ! empty( $data['booker_phone'] ) ) {
+                $booker_parts[] = trim( $data['booker_phone'] );
+            }
+            if ( ! empty( $booker_parts ) ) {
+                $notes .= "\n👤 BOOKER : " . implode( ' | ', $booker_parts );
+            }
+        }
+
         // 6. Résolution véhicule WP → véhicule Kymark (type de course)
         $vehicle_type        = '';
         $kymark_vehicle_uuid = '';
@@ -373,6 +393,9 @@ class ETB_Kymark {
             'quiet_customer_messages' => false,
             'notes'                   => $notes,
         );
+        if ( ! empty( $data['occasion'] ) ) {
+            $trip_payload['occasion'] = sanitize_text_field( $data['occasion'] );
+        }
         if ( ! empty( $vehicle_type ) ) {
             $trip_payload['vehicle_type'] = $vehicle_type;
         }
@@ -435,6 +458,36 @@ class ETB_Kymark {
         update_post_meta( $booking_id, '_etb_kymark_trip_uuid', $trip_uuid );
         if ( ! empty( $trip_res['data']['trip_number'] ) ) {
             update_post_meta( $booking_id, '_etb_kymark_trip_number', (string) $trip_res['data']['trip_number'] );
+        }
+
+        // 8ter. ÉTAPE 2bis — Segment de trajet : POST /v1/trip_segments
+        // Lie flight_number, bagages (soute/cabine) et date de prise en charge au trip créé.
+        $segment_payload = array(
+            'trip_id'     => $trip_uuid,
+            'pickup_date' => $pickup_iso,
+            'sort_order'  => 1,
+        );
+        if ( ! empty( $data['flight_number'] ) ) {
+            $segment_payload['flight_number'] = trim( $data['flight_number'] );
+        }
+        $large_bags  = absint( $data['checked_luggage'] ?? 0 );
+        $small_bags  = absint( $data['cabin_bags'] ?? 0 );
+        if ( $large_bags > 0 ) {
+            $segment_payload['large_bags'] = $large_bags;
+        }
+        if ( $small_bags > 0 ) {
+            $segment_payload['small_bags'] = $small_bags;
+        }
+        $seg_res = self::api_request( 'POST', '/trip_segments', $segment_payload );
+        if ( is_wp_error( $seg_res ) ) {
+            // Non bloquant : le trip est déjà créé, le shuttle_booking suit.
+            update_post_meta( $booking_id, '_etb_kymark_segment_error', $seg_res->get_error_message() );
+        } else {
+            delete_post_meta( $booking_id, '_etb_kymark_segment_error' );
+            $seg_id = (string) ( $seg_res['data']['id'] ?? $seg_res['id'] ?? '' );
+            if ( ! empty( $seg_id ) ) {
+                update_post_meta( $booking_id, '_etb_kymark_segment_id', $seg_id );
+            }
         }
 
         // 9. ÉTAPE 2 — Réservation des sièges rattachée au trip : POST /v1/shuttle_bookings
