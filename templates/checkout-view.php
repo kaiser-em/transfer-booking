@@ -214,6 +214,7 @@ if ( $etb_is_editing ) {
     $etb_fill['phone']      = get_post_meta( $etb_edit_booking_id, '_etb_customer_phone', true );
     $etb_fill['flight']     = get_post_meta( $etb_edit_booking_id, '_etb_flight_number', true );
     $etb_fill['sign']       = get_post_meta( $etb_edit_booking_id, '_etb_waiting_board_text', true );
+    $etb_fill['occasion']   = get_post_meta( $etb_edit_booking_id, '_etb_occasion', true );
 
     // Note : on repart de la note brute du client. Les anciennes réservations n'ont que
     // `_etb_note`, qui contient aussi les mentions ajoutées automatiquement (pourboire,
@@ -1192,6 +1193,7 @@ if ( $etb_is_editing ) {
             'phone':      'etb-passenger-phone',
             'flight':     'etb-flight-number',
             'sign':       'etb-pickup-sign',
+            'occasion':   'etb-chk-occasion-select',
             'notes':      'etb-chauffeur-notes',
             'pax':        'etb-chk-pax-input',
             'bag':        'etb-chk-bag-input',

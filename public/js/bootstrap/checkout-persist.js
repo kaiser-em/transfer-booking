@@ -38,10 +38,6 @@
                 phone_country:  getCountryIso2(chkRoot.phoneIti),
                 booker_phone_country: getCountryIso2(chkRoot.bookerPhoneIti),
                 flight:       g('#etb-flight-number'),
-                occasions:  (function(){
-                    var sel = chkRoot.querySelector('#etb-chk-occasion-select');
-                    return sel ? sel.value : '';
-                })(),
                 sign:         g('#etb-pickup-sign'),
                 occasions:  (function(){
                     var sel = chkRoot.querySelector('#etb-chk-occasion-select');

@@ -329,6 +329,11 @@ class ETB_Ajax {
         $flight_number    = get_post_meta( $booking_id, '_etb_flight_number', true );
         $pickup_sign      = get_post_meta( $booking_id, '_etb_waiting_board_text', true );
         $cost_center      = get_post_meta( $booking_id, '_etb_cost_center', true );
+        $occasion         = get_post_meta( $booking_id, '_etb_occasion', true ) ?: '';
+        $booker_type      = get_post_meta( $booking_id, '_etb_booker_type', true ) ?: '';
+        $booker_name      = get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '';
+        $booker_email     = get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '';
+        $booker_phone     = get_post_meta( $booking_id, '_etb_booker_phone', true ) ?: '';
         $base_fare        = floatval( get_post_meta( $booking_id, '_etb_base_price', true ) );
         $grand_total      = floatval( get_post_meta( $booking_id, '_etb_total_price', true ) );
         $is_multi_trip    = ( '1' === (string) get_post_meta( $booking_id, '_etb_is_multi_trip', true ) );
@@ -386,6 +391,11 @@ class ETB_Ajax {
             'flight_number'      => $flight_number,
             'waiting_board_text' => $pickup_sign,
             'cost_center'        => $cost_center,
+            'occasion'           => $occasion,
+            'booker_type'        => $booker_type,
+            'booker_name'        => $booker_name,
+            'booker_email'       => $booker_email,
+            'booker_phone'       => $booker_phone,
             'pricing'            => array(
                 'grand_total'    => $grand_total,
                 'base_fare'      => $base_fare,
@@ -401,6 +411,7 @@ class ETB_Ajax {
         if ( $is_multi_trip && count( $order_trips ) > 1 ) {
             // Pour le multi-trip, on réutilise la logique existante de handle_submit_checkout
             // mais simplifiée ici car le paiement est déjà fait
+            $legs_data_raw = get_post_meta( $booking_id, '_etb_legs_data', true ) ?: array();
             foreach ( $order_trips as $leg_idx => $leg ) {
                 $child_id = wp_insert_post( array(
                     'post_title'  => sprintf( 'Sous-trajet #%d - %s (%s)', $leg_idx + 1, $full_name, $date ),
@@ -409,7 +420,12 @@ class ETB_Ajax {
                 ) );
                 if ( is_wp_error( $child_id ) || ! $child_id ) continue;
 
+                $leg_meta     = is_array( $legs_data_raw ) ? ( $legs_data_raw[ $leg_idx ] ?? array() ) : array();
+                $leg_occasion = ! empty( $leg_meta['occasions'] ) ? sanitize_text_field( $leg_meta['occasions'] ) : $occasion;
+                update_post_meta( $child_id, '_etb_occasion', $leg_occasion );
+
                 $leg_dispatch_data = $dispatch_data;
+                $leg_dispatch_data['occasion']       = $leg_occasion;
                 $leg_dispatch_data['pickup_address'] = $leg['pickup'] ?? $pickup;
                 $leg_dispatch_data['dropoff_info']   = ( 'hourly' === ( $leg['mode'] ?? $mode ) )
                     ? sprintf( 'By the hour (%sh - As Directed)', $leg['duration'] ?? 1.0 )
@@ -699,6 +715,7 @@ class ETB_Ajax {
 
         $flight_number   = sanitize_text_field( $_POST['etb_flight_number'] ?? '' );
         $pickup_sign     = sanitize_text_field( $_POST['etb_pickup_sign'] ?? '' );
+        $occasion        = sanitize_text_field( $_POST['etb_occasion'] ?? '' );
         $booker_type     = sanitize_text_field( $_POST['etb_booker_type'] ?? 'myself' );
         $first_name      = sanitize_text_field( $_POST['etb_first_name'] ?? '' );
         $last_name       = sanitize_text_field( $_POST['etb_last_name'] ?? '' );
@@ -912,6 +929,9 @@ class ETB_Ajax {
         update_post_meta( $booking_id, '_etb_is_multi_trip', $is_multi_trip_order ? '1' : '0' );
         if ( $is_multi_trip_order ) {
             update_post_meta( $booking_id, '_etb_order_trips', $order_trips );
+            if ( ! empty( $legs_data_raw ) ) {
+                update_post_meta( $booking_id, '_etb_legs_data', $legs_data_raw );
+            }
         }
 
         // Enregistrement des métadonnées
@@ -956,6 +976,7 @@ class ETB_Ajax {
         // Métadonnées exclusives Blacklane (Enregistre la pancarte UNIQUEMENT si saisie)
         update_post_meta( $booking_id, '_etb_flight_number', $flight_number );
         update_post_meta( $booking_id, '_etb_waiting_board_text', $pickup_sign );
+        update_post_meta( $booking_id, '_etb_occasion', $occasion );
         update_post_meta( $booking_id, '_etb_booker_type', $booker_type );
         update_post_meta( $booking_id, '_etb_booker_name', $booker_name );
         update_post_meta( $booking_id, '_etb_booker_email', $booker_email );
@@ -1163,6 +1184,11 @@ class ETB_Ajax {
             'flight_number'      => $flight_number,
             'waiting_board_text' => $pickup_sign, // PAS de forçage si le champ est vide
             'cost_center'        => $cost_center,
+            'occasion'           => $occasion,
+            'booker_type'        => $booker_type,
+            'booker_name'        => $booker_name,
+            'booker_email'       => $booker_email,
+            'booker_phone'       => $booker_phone,
             'pricing'            => array(
                 'grand_total'    => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $grand_total_with_tip,
                 'base_fare'      => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $final_price,
@@ -1240,9 +1266,10 @@ class ETB_Ajax {
                 $leg_pax     = ! empty( $leg_meta['pax'] ) ? absint( $leg_meta['pax'] ) : $passengers_count;
                 $leg_checked = ! empty( $leg_meta['checked'] ) ? absint( $leg_meta['checked'] ) : $checked_luggage;
                 $leg_cabin   = ! empty( $leg_meta['cabin'] ) ? absint( $leg_meta['cabin'] ) : $cabin_bags;
-                $leg_flight  = ! empty( $leg_meta['flightNumber'] ) ? sanitize_text_field( $leg_meta['flightNumber'] ) : '';
-                $leg_sign    = ! empty( $leg_meta['greetingSign'] ) ? sanitize_text_field( $leg_meta['greetingSign'] ) : '';
-                $leg_tot_bag = $leg_checked + $leg_cabin;
+                $leg_flight   = ! empty( $leg_meta['flightNumber'] ) ? sanitize_text_field( $leg_meta['flightNumber'] ) : '';
+                $leg_sign     = ! empty( $leg_meta['greetingSign'] ) ? sanitize_text_field( $leg_meta['greetingSign'] ) : '';
+                $leg_occasion = ! empty( $leg_meta['occasions'] ) ? sanitize_text_field( $leg_meta['occasions'] ) : $occasion;
+                $leg_tot_bag  = $leg_checked + $leg_cabin;
 
                 // Création d'un sous-dossier enfant dans WordPress
                 $child_title = sprintf( 'Trajet %d/%d #%s (%s)', $leg_num, $total_legs, $full_name, $leg['date'] );
@@ -1272,6 +1299,7 @@ class ETB_Ajax {
                     update_post_meta( $child_id, '_etb_cabin_bags', $leg_cabin );
                     update_post_meta( $child_id, '_etb_flight_number', $leg_flight );
                     update_post_meta( $child_id, '_etb_waiting_board_text', $leg_sign );
+                    update_post_meta( $child_id, '_etb_occasion', $leg_occasion );
 
                     // Re-génération de la note opérationnelle propre à CE trajet
                     $leg_flight_info = ! empty( $leg_flight ) ? "✈️ VOL : " . $leg_flight . "\n" : "";
@@ -1330,6 +1358,7 @@ class ETB_Ajax {
                     $leg_dispatch_data['luggage']            = $leg_tot_bag;
                     $leg_dispatch_data['flight_number']      = $leg_flight;
                     $leg_dispatch_data['waiting_board_text'] = $leg_sign;
+                    $leg_dispatch_data['occasion']           = $leg_occasion;
                     $leg_dispatch_data['note_for_driver']    = $leg_op_details;
                     
                     $leg_dispatch_data['dispatcher_alert'] = sprintf( "═ TRAJET %d/%d (COMMANDE GROUPÉE #%d) ═\n", $leg_num, $total_legs, $booking_id ) . $dispatcher_alert;
@@ -1435,21 +1464,16 @@ class ETB_Ajax {
         $clean_name = preg_replace( '/[^\p{L}\p{N}\s\-\.]/u', '', $full_name );
         $clean_name = trim( preg_replace( '/\s+/', ' ', $clean_name ) );
 
-        // Lien WhatsApp direct vers le client (numéro saisi au formulaire)
-        $phone_digits = ! empty( $phone ) ? preg_replace( '/[^0-9+]/', '', $phone ) : '';
-        $whatsapp_link = ! empty( $phone_digits ) ? 'https://wa.me/' . ltrim( $phone_digits, '+' ) : '#';
+        // Lien WhatsApp direct vers le client (pour les e-mails administrateur)
+        $client_whatsapp_btn       = self::build_whatsapp_button_html( $phone );
+        $client_whatsapp_btn_spaced = self::build_whatsapp_button_html( $phone, 'WhatsApp', '4px 0' );
 
-        // Lien WhatsApp admin/company (réglage company_whatsapp) — affiché dans les e-mails client à la place du lien client
-        $admin_whatsapp_digits = ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9+]/', '', $gen_settings['company_whatsapp'] ) : '';
-        $admin_whatsapp_link = ! empty( $admin_whatsapp_digits ) ? 'https://wa.me/' . ltrim( $admin_whatsapp_digits, '+' ) : '#';
-
-        // Lien WhatsApp direct vers le réservataire (champ Booker Phone du checkout)
-        $booker_phone_digits = ! empty( $booker_phone ) ? preg_replace( '/[^0-9+]/', '', $booker_phone ) : '';
-        $booker_whatsapp_link = ! empty( $booker_phone_digits ) ? 'https://wa.me/' . ltrim( $booker_phone_digits, '+' ) : '#';
+        // Lien WhatsApp admin/company (réglage company_whatsapp) — affiché dans les e-mails client
+        $admin_whatsapp_btn = self::build_whatsapp_button_html( $gen_settings['company_whatsapp'] ?? '' );
 
         // Le bouton WhatsApp Booker n'est affiché que si un Booker/Assistant a été choisi au checkout
         $booker_whatsapp_block = ( $booker_type !== 'myself' && ! empty( $booker_phone ) )
-            ? '<p style="margin: 2px 0;"><a href="' . esc_url( $booker_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp Booker ' . esc_html( $booker_phone ) . '</a></p>'
+            ? self::build_whatsapp_button_html( $booker_phone, 'WhatsApp Booker' )
             : '';
 
         // En-têtes officiels stricts pour tous les envois (Client et Admin)
@@ -1583,7 +1607,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-. '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $client_whatsapp_btn
                 . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 16px; margin-bottom: 22px;">'
@@ -1613,7 +1637,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
                 . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your booking request. We have received your transfer details and the total amount below.</p>'
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-                . '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $admin_whatsapp_btn
                 . $itinerary_table_html
                 . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                 . '<p style="margin: 0; font-size: 13px; color: #334155;">Our dispatch team will review your request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong></p>'
@@ -1636,7 +1660,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-. '<p style="margin: 2px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $client_whatsapp_btn
                 . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350f;">'
@@ -1664,7 +1688,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $full_name ) . '</strong>,</p>'
                 . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your inquiry. Our dispatch regulation is currently calculating your tailored quotation for your planned itinerary.</p>'
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-                . '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $admin_whatsapp_btn
                 . $itinerary_table_html
                 . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                 . '<p style="margin: 0; font-size: 13px; color: #334155;">Our team will transmit your final quotation with a direct settlement link within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>.</p>'
@@ -1687,7 +1711,7 @@ class ETB_Ajax {
                 . '</div>'
                 . '<div style="padding: 28px;">'
                 . '<p style="margin: 2px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-. '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                . $client_whatsapp_btn
                 . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350f;">'
@@ -1788,7 +1812,7 @@ class ETB_Ajax {
                     . '</div>'
                     . '<div style="padding: 28px;">'
                     . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $full_name ) . ' (<a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a> | ' . esc_html( $email ) . ')</p>'
-                    . '<p style="margin: 4px 0;"><a href="' . esc_url( $whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $phone ) . '</a></p>'
+                    . $client_whatsapp_btn_spaced
                     . $booker_whatsapp_block
                     . '<p style="margin: 4px 0;"><strong>Vehicle:</strong> ' . esc_html( $vehicle_title ) . '</p>'
                     . '<p style="margin: 4px 0;"><strong>Route:</strong> ' . esc_html( $pickup ) . ' ➔ ' . esc_html( $dropoff_label ) . '</p>'
@@ -3167,11 +3191,8 @@ class ETB_Ajax {
             $subject_admin  = sprintf( '💰 [PAYMENT RECEIVED] %s %s collected for Mission #%s — %s', number_format_i18n( $amount, 2 ), $currency_sym, $final_ref, $customer_name );
             $admin_edit_url = admin_url( 'post.php?post=' . $booking_id . '&action=edit' );
             $headers_admin  = ETB_Settings::get_mail_headers( $customer_email, $customer_name );
-            $customer_phone = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
-            $cust_phone_digits = ! empty( $customer_phone ) ? preg_replace( '/[^0-9+]/', '', $customer_phone ) : '';
-            $cust_whatsapp_link = ! empty( $cust_phone_digits ) ? 'https://wa.me/' . ltrim( $cust_phone_digits, '+' ) : '#';
-            $admin_whatsapp_digits = ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9+]/', '', $gen_settings['company_whatsapp'] ) : '';
-            $admin_whatsapp_link = ! empty( $admin_whatsapp_digits ) ? 'https://wa.me/' . ltrim( $admin_whatsapp_digits, '+' ) : '#';
+            $customer_phone     = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
+            $cust_whatsapp_btn  = self::build_whatsapp_button_html( $customer_phone, 'WhatsApp', '4px 0' );
 
                         $message_admin  = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                 . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">'
@@ -3187,7 +3208,7 @@ class ETB_Ajax {
                 . '<p style="margin: 6px 0 0 0; font-size: 12px; color: #166534;">Card: ' . ucfirst( esc_html( $card_brand ) ) . ' •••• ' . esc_html( substr( $card_last4, -4 ) ) . ' (Exp: ' . esc_html( $card_exp ) . ')</p>'
                 . '</div>'
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $customer_name ) . ' (<a href="mailto:' . esc_attr( $customer_email ) . '">' . esc_html( $customer_email ) . '</a> | <a href="tel:' . esc_attr( $customer_phone ) . '">' . esc_html( $customer_phone ) . '</a>)</p>'
-                . '<p style="margin: 4px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $customer_phone ) . '</a></p>'
+                . $cust_whatsapp_btn
                 . '<p style="margin: 4px 0;"><strong>Stripe Transaction ID:</strong> <code style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">' . esc_html( $intent_id ) . '</code></p>'
                 
                 // 💡 AJOUTER CETTE LIGNE POUR INCLURE TOUS LES DÉTAILS
@@ -3264,11 +3285,8 @@ class ETB_Ajax {
         $company_name    = ! empty( $gen_settings['company_subtitle'] ) ? sanitize_text_field( $gen_settings['company_subtitle'] ) : get_bloginfo( 'name' );
         $currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
         $total_price     = floatval( get_post_meta( $booking_id, '_etb_total_price', true ) );
-        $cust_phone      = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
-        $cust_phone_digits = ! empty( $cust_phone ) ? preg_replace( '/[^0-9+]/', '', $cust_phone ) : '';
-        $cust_whatsapp_link = ! empty( $cust_phone_digits ) ? 'https://wa.me/' . ltrim( $cust_phone_digits, '+' ) : '#';
-        $admin_whatsapp_digits = ! empty( $gen_settings['company_whatsapp'] ) ? preg_replace( '/[^0-9+]/', '', $gen_settings['company_whatsapp'] ) : '';
-        $admin_whatsapp_link = ! empty( $admin_whatsapp_digits ) ? 'https://wa.me/' . ltrim( $admin_whatsapp_digits, '+' ) : '#';
+        $cust_phone         = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: '';
+        $admin_whatsapp_btn = self::build_whatsapp_button_html( $gen_settings['company_whatsapp'] ?? '' );
         $pickup          = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: '—';
         $dropoff         = get_post_meta( $booking_id, '_etb_dropoff_info', true ) ?: '—';
         $date            = get_post_meta( $booking_id, '_etb_booking_date', true );
@@ -3374,7 +3392,7 @@ class ETB_Ajax {
                 . '<p style="font-size: 14px; margin-bottom: 20px;">We noticed you started reserving your transfers but didn\'t finish the payment step. We have kept your vehicles reserved for you.</p>'
                 . $reminder_table_html
                 . '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $customer_name ) . ' (<a href="mailto:' . esc_attr( $customer_email ) . '">' . esc_html( $customer_email ) . '</a> | <a href="tel:' . esc_attr( $cust_phone ) . '">' . esc_html( $cust_phone ) . '</a>)</p>'
-                . ( ! empty( $cust_phone ) ? '<p style="margin: 2px 0;"><a href="' . esc_url( $admin_whatsapp_link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 WhatsApp ' . esc_html( $cust_phone ) . '</a></p>' : '' )
+                . $admin_whatsapp_btn
             . '<div style="text-align: center; margin: 26px 0 16px 0;">'
             . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 50px; font-weight: 800; font-size: 14px; display: inline-block;">Complete Your Reservation Now ➔</a>'
             . '</div>'
@@ -3390,6 +3408,24 @@ class ETB_Ajax {
 
         // Marqueur anti-doublon (pour ne jamais relancer deux fois)
         update_post_meta( $booking_id, '_etb_abandoned_reminder_sent', '1' );
+    }
+
+    /**
+     * Construit le bouton HTML WhatsApp pour un numéro donné (vide si absent).
+     *
+     * @param string $raw_phone Numéro brut (client, admin ou booker)
+     * @param string $prefix    Libellé avant le numéro (défaut : 'WhatsApp')
+     * @param string $margin    Marge CSS du paragraphe conteneur
+     * @return string
+     */
+    private static function build_whatsapp_button_html( $raw_phone, $prefix = 'WhatsApp', $margin = '2px 0' ) {
+        $raw_phone = trim( (string) $raw_phone );
+        $digits    = preg_replace( '/[^0-9+]/', '', $raw_phone );
+        if ( empty( $digits ) ) {
+            return '';
+        }
+        $link = 'https://wa.me/' . ltrim( $digits, '+' );
+        return '<p style="margin: ' . esc_attr( $margin ) . ';"><a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 ' . esc_html( trim( $prefix . ' ' . $raw_phone ) ) . '</a></p>';
     }
 
 }

@@ -126,8 +126,8 @@
                 if (signInputEl)     signInputEl.value     = legData.greetingSign || '';
 
                 // Restaurer l'occasion sélectionnée pour ce trajet
-                if (occasionSelect && legData.occasions) {
-                    occasionSelect.value = legData.occasions;
+                if (occasionSelect) {
+                    occasionSelect.value = legData.occasions || '';
                 }
 
                 // 5. Bascule dynamique et intelligente de la boîte Aéroport pour CE trajet
