@@ -573,7 +573,7 @@ class ETB_Kymark {
             'seat_price'     => (float) round( $base_ride_price, 2 ),
             'total_price'    => (float) round( $grand_total, 2 ),
             'status'         => $is_standard ? 'confirmed' : 'quote',
-            'payment_status' => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
+            'payment_status' => $is_standard ? ( $is_paid ? 'paid' : 'pending' ) : 'pending',
             'notes'          => $notes,
         );
         if ( ! empty( $data['payment_intent_id'] ) ) {
