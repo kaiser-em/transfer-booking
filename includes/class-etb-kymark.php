@@ -469,21 +469,25 @@ class ETB_Kymark {
         }
 
         // 8ter. ÉTAPE 2bis — Segment de trajet : POST /v1/trip_segments
-        // Lie flight_number, bagages (soute/cabine) et date de prise en charge au trip créé.
+        // Conforme doc API Kymark : /v1/trip_segments n'accepte PAS de champ adresse
+        // (pickup_address/dropoff_address vivent sur le trip parent /v1/trips).
+        // Le segment ne porte que : trip_id (requis), dates, vol, bagages, sort_order.
         $segment_payload = array(
-            'trip_id'          => $trip_uuid,
-            'pickup_date'      => $pickup_iso,
-            'pickup_address'   => $pickup_address,
-            'dropoff_address'  => $dropoff_address,
-            'sort_order'       => 1,
+            'trip_id'      => $trip_uuid,
+            'pickup_date'  => $pickup_iso,
+            'sort_order'   => 1,
         );
         if ( ! empty( $data['flight_number'] ) ) {
             $segment_payload['flight_number'] = trim( $data['flight_number'] );
         }
         $large_bags  = absint( $data['checked_luggage'] ?? 0 );
+        $medium_bags = absint( $data['medium_luggage'] ?? 0 );
         $small_bags  = absint( $data['cabin_bags'] ?? 0 );
         if ( $large_bags > 0 ) {
             $segment_payload['large_bags'] = $large_bags;
+        }
+        if ( $medium_bags > 0 ) {
+            $segment_payload['medium_bags'] = $medium_bags;
         }
         if ( $small_bags > 0 ) {
             $segment_payload['small_bags'] = $small_bags;

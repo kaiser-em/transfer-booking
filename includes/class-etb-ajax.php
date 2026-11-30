@@ -2175,6 +2175,12 @@ class ETB_Ajax {
 
             $sanitized_trips[] = array(
                 'index'        => 1,
+                'segments'     => array(
+                    array(
+                        'id'         => 'S1',
+                        'sort_order' => 1,
+                    ),
+                ),
                 'mode'         => $mode,
                 'pickup'       => $pickup,
                 'dropoff'      => ( 'hourly' === $mode ) ? sprintf( 'By the hour (%sh)', $duration ) : $dropoff,
