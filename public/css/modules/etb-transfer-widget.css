@@ -1691,7 +1691,7 @@ span#etb-quick-date-text {
     box-shadow: var(--etb-shadow-base, 0 20px 40px rgba(13, 13, 13, 0.12)) !important;
     display: none !important;
     flex-direction: column !important;
-    padding: 12px 12px 30px !important;
+    padding: 12px 12px 40px !important;
     z-index: 99999 !important;
     margin-top: 8px !important;
 }
@@ -1708,7 +1708,7 @@ span#etb-quick-date-text {
     text-transform: uppercase !important;
     letter-spacing: 0.08em !important;
     text-align: left !important;
-    padding-top: 4px !important;
+    padding-bottom: 4px !important;
     border-bottom: 1px solid var(--etb-border-main, #e5e5e5) !important;
     margin-bottom: 6px !important;
 }
@@ -1723,8 +1723,8 @@ span#etb-quick-date-text {
     border-radius: 5px !important;
     cursor: pointer !important;
     transition: all 0.15s ease !important;
-    /*border: 1px solid var(--etb-border-main) !important;*/
-    background:#dfdfdf61 !important;
+    border: 1px solid var(--etb-border-main) !important;
+    background: var(--etb-bg-input) !important;
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
@@ -2936,21 +2936,20 @@ background: rgba(251, 172, 24, 0.12);
    ========================================================================== */
 
 [data-etb-theme="dark"] .etb-quick-time-picker-popup {
-    background: #e0e0e0 !important;
+    background: #0b0f19 !important;
     border-color: #232a3b !important;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55) !important;
 }
 
 [data-etb-theme="dark"] .etb-time-head {
-    color: #30353b !important;
+    color: #94a3b8 !important;
     border-bottom-color: #232a3b !important;
 }
 
 [data-etb-theme="dark"] .etb-time-opt {
-    color:  #232a3b !important;
-    border: none !important;
+    color: #e2e8f0 !important;
     border-color: #232a3b !important;
-    background: #f7f7f7 !important;
+    background: #111622 !important;
 }
 
 [data-etb-theme="dark"] .etb-time-opt:hover {
@@ -2966,13 +2965,12 @@ background: rgba(251, 172, 24, 0.12);
 }
 
 [data-etb-theme="dark"] .etb-quick-ampm-capsule {
-    background: #f7f7f7 !important;
+    background: #0b0f19 !important;
     border-color: #232a3b !important;
-    border: none !important;
 }
 
 [data-etb-theme="dark"] .etb-ampm-btn {
-    color: #22272d !important;
+    color: #94a3b8 !important;
 }
 
 [data-etb-theme="dark"] .etb-ampm-btn:hover {
