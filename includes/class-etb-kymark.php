@@ -599,24 +599,34 @@ class ETB_Kymark {
         $baby_seat_count   = absint( $data['baby_seat_count'] ?? 0 );
         $booster_seat_count = absint( $data['booster_seat_count'] ?? 0 );
         if ( ( $baby_seat_count > 0 || $booster_seat_count > 0 ) && ! empty( $kymark_id ) ) {
+            // Règles de gratuité du plugin (identiques à class-etb-ajax.php ligne 736)
+            // 1er bébé gratuit, 2 premiers boosters gratuits, prix unitaire 50 €
+            $paid_baby    = max( 0, $baby_seat_count - 1 );
+            $paid_booster = max( 0, $booster_seat_count - 2 );
+            $price_per_seat = 50.0;
+
             $stack = 0;
             $seat_types = array(
                 'baby'     => array(
-                    'count' => $baby_seat_count,
-                    'label' => 'Child seat: Rear-facing seat',
+                    'paid_count' => $paid_baby,
+                    'free_count' => max( 0, $baby_seat_count - $paid_baby ),
+                    'label'      => 'Child seat: Rear-facing seat',
                 ),
                 'booster'  => array(
-                    'count' => $booster_seat_count,
-                    'label' => 'Child seat: Booster seat',
+                    'paid_count' => $paid_booster,
+                    'free_count' => max( 0, $booster_seat_count - $paid_booster ),
+                    'label'      => 'Child seat: Booster seat',
                 ),
             );
 
             foreach ( $seat_types as $type => $info ) {
-                if ( $info['count'] <= 0 ) {
-                    continue;
-                }
                 // Un POST par type de siège (l'API n'accepte pas les tableaux)
                 // booking_id = ID du trip (/v1/trips), endpoint sur API_BASE
+                // On envoie uniquement les sièges payants avec leur valeur unitaire.
+                // Les sièges gratuits (value = 0) ne sont pas envoyés à Kymark.
+                if ( $info['paid_count'] <= 0 ) {
+                    continue;
+                }
                 $fee_payload = array(
                     'booking_id'     => $trip_uuid,
                     'fee_discount_id'=> null,
@@ -626,9 +636,9 @@ class ETB_Kymark {
                     'stack_order'    => $stack++,
                     'base_mode'      => 'flat',
                     'base_item_ids'  => array(),
-                    'value'          => 0.0,
+                    'value'          => (float) $price_per_seat,
                     'value_type'     => 'fixed',
-                    'quantity'       => absint( $info['count'] ),
+                    'quantity'       => absint( $info['paid_count'] ),
                     'gst_free'       => false,
                 );
                 $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
