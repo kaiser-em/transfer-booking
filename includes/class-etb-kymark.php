@@ -487,15 +487,10 @@ class ETB_Kymark {
         $large_bags  = absint( $data['checked_luggage'] ?? 0 );
         $medium_bags = absint( $data['medium_luggage'] ?? 0 );
         $small_bags  = absint( $data['cabin_bags'] ?? 0 );
-        if ( $large_bags > 0 ) {
-            $segment_payload['large_bags'] = $large_bags;
-        }
-        if ( $medium_bags > 0 ) {
-            $segment_payload['medium_bags'] = $medium_bags;
-        }
-        if ( $small_bags > 0 ) {
-            $segment_payload['small_bags'] = $small_bags;
-        }
+        // Toujours envoyer les 3 compteurs (même 0) car Kymark applique un défaut DB à 1 si omis.
+        $segment_payload['large_bags']  = $large_bags;
+        $segment_payload['medium_bags'] = $medium_bags;
+        $segment_payload['small_bags']  = $small_bags;
         $seg_res = self::api_request( 'POST', '/trip_segments', $segment_payload );
         if ( is_wp_error( $seg_res ) ) {
             // Non bloquant : le trip est déjà créé, le shuttle_booking suit.

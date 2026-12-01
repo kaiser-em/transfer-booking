@@ -221,6 +221,7 @@ class ETB_Ajax {
             'time'               => get_post_meta( $booking_id, '_etb_booking_time', true ) ?: '',
             'luggage'            => absint( get_post_meta( $booking_id, '_etb_luggage', true ) ),
             'checked_luggage'    => absint( get_post_meta( $booking_id, '_etb_checked_luggage', true ) ),
+            'medium_luggage'     => absint( get_post_meta( $booking_id, '_etb_medium_luggage', true ) ),
             'cabin_bags'         => absint( get_post_meta( $booking_id, '_etb_cabin_bags', true ) ),
             'baby_seat_count'    => $baby_seat_count,
             'booster_seat_count' => $booster_seat_count,
@@ -322,8 +323,9 @@ class ETB_Ajax {
         $vehicle_ids      = get_post_meta( $booking_id, '_etb_vehicles', true ) ?: array();
         $passengers_count = absint( get_post_meta( $booking_id, '_etb_adults', true ) );
         $checked_luggage  = absint( get_post_meta( $booking_id, '_etb_checked_luggage', true ) );
+        $medium_luggage   = absint( get_post_meta( $booking_id, '_etb_medium_luggage', true ) );
         $cabin_bags       = absint( get_post_meta( $booking_id, '_etb_cabin_bags', true ) );
-        $total_luggage    = $checked_luggage + $cabin_bags;
+        $total_luggage    = $checked_luggage + $medium_luggage + $cabin_bags;
         $baby_seat_count  = absint( get_post_meta( $booking_id, '_etb_baby_seat_count', true ) );
         $booster_seat_count = absint( get_post_meta( $booking_id, '_etb_booster_seat_count', true ) );
         $total_child_seats  = $baby_seat_count + $booster_seat_count;
@@ -375,6 +377,7 @@ class ETB_Ajax {
             'children'           => 0,
             'luggage'            => $total_luggage,
             'checked_luggage'    => $checked_luggage,
+            'medium_luggage'     => $medium_luggage,
             'cabin_bags'         => $cabin_bags,
             'baby_seat_count'    => $baby_seat_count,
             'booster_seat_count' => $booster_seat_count,
@@ -426,11 +429,33 @@ class ETB_Ajax {
 
                 $leg_meta     = is_array( $legs_data_raw ) ? ( $legs_data_raw[ $leg_idx ] ?? array() ) : array();
                 $leg_occasion = ! empty( $leg_meta['occasions'] ) ? sanitize_text_field( $leg_meta['occasions'] ) : $occasion;
+                $leg_pax      = ! empty( $leg_meta['pax'] ) ? absint( $leg_meta['pax'] ) : $passengers_count;
+                $leg_large    = isset( $leg_meta['large'] ) ? absint( $leg_meta['large'] ) : ( ! empty( $leg_meta['checked'] ) ? absint( $leg_meta['checked'] ) : $checked_luggage );
+                $leg_medium   = isset( $leg_meta['medium'] ) ? absint( $leg_meta['medium'] ) : $medium_luggage;
+                $leg_small    = isset( $leg_meta['small'] ) ? absint( $leg_meta['small'] ) : ( ! empty( $leg_meta['cabin'] ) ? absint( $leg_meta['cabin'] ) : $cabin_bags );
+                $leg_tot_bag  = $leg_large + $leg_medium + $leg_small;
+                $leg_flight   = ! empty( $leg_meta['flightNumber'] ) ? sanitize_text_field( $leg_meta['flightNumber'] ) : $flight_number;
+                $leg_sign     = ! empty( $leg_meta['greetingSign'] ) ? sanitize_text_field( $leg_meta['greetingSign'] ) : $pickup_sign;
+
                 update_post_meta( $child_id, '_etb_occasion', $leg_occasion );
+                update_post_meta( $child_id, '_etb_adults', $leg_pax );
+                update_post_meta( $child_id, '_etb_luggage', $leg_tot_bag );
+                update_post_meta( $child_id, '_etb_checked_luggage', $leg_large );
+                update_post_meta( $child_id, '_etb_medium_luggage', $leg_medium );
+                update_post_meta( $child_id, '_etb_cabin_bags', $leg_small );
+                update_post_meta( $child_id, '_etb_flight_number', $leg_flight );
+                update_post_meta( $child_id, '_etb_waiting_board_text', $leg_sign );
 
                 $leg_dispatch_data = $dispatch_data;
-                $leg_dispatch_data['occasion']       = $leg_occasion;
-                $leg_dispatch_data['pickup_address'] = $leg['pickup'] ?? $pickup;
+                $leg_dispatch_data['occasion']           = $leg_occasion;
+                $leg_dispatch_data['adults']             = $leg_pax;
+                $leg_dispatch_data['checked_luggage']    = $leg_large;
+                $leg_dispatch_data['medium_luggage']     = $leg_medium;
+                $leg_dispatch_data['cabin_bags']         = $leg_small;
+                $leg_dispatch_data['luggage']            = $leg_tot_bag;
+                $leg_dispatch_data['flight_number']      = $leg_flight;
+                $leg_dispatch_data['waiting_board_text'] = $leg_sign;
+                $leg_dispatch_data['pickup_address']     = $leg['pickup'] ?? $pickup;
                 $leg_dispatch_data['dropoff_info']   = ( 'hourly' === ( $leg['mode'] ?? $mode ) )
                     ? sprintf( 'By the hour (%sh - As Directed)', $leg['duration'] ?? 1.0 )
                     : ( $leg['dropoff'] ?? $dropoff );
@@ -766,11 +791,19 @@ class ETB_Ajax {
         // On regroupe les deux conditions nécessitant une validation manuelle
         $requires_manual_approval = ( $is_urgent || $is_upon_request );
 
-       // Nouveautés : Passagers, Bagages (Checked + Cabin) et Pourboire chauffeur
+       // Nouveautés : Passagers, Bagages (Small + Medium + Large) et Pourboire chauffeur
         $passengers_count   = max( 1, absint( $_POST['etb_passengers_count'] ?? 1 ) );
-        $checked_luggage    = max( 0, absint( $_POST['etb_luggage_count'] ?? 0 ) );
-        $cabin_bags         = max( 0, absint( $_POST['etb_cabin_bag_count'] ?? 0 ) );
-        $total_luggage_sum  = $checked_luggage + $cabin_bags;
+        $checked_luggage    = max( 0, absint( $_POST['etb_luggage_count'] ?? 0 ) );      // Large bags
+        $medium_luggage     = max( 0, absint( $_POST['etb_medium_bag_count'] ?? 0 ) );   // Medium bags
+        $cabin_bags         = max( 0, absint( $_POST['etb_cabin_bag_count'] ?? 0 ) );    // Small bags
+        $total_luggage_sum  = $checked_luggage + $medium_luggage + $cabin_bags;
+
+        // Récapitulatif lisible des bagages : "3 Small, 2 Medium, 4 Large"
+        $luggage_summary_parts = array();
+        if ( $cabin_bags > 0 )     $luggage_summary_parts[] = sprintf( '%d Small', $cabin_bags );
+        if ( $medium_luggage > 0 ) $luggage_summary_parts[] = sprintf( '%d Medium', $medium_luggage );
+        if ( $checked_luggage > 0 ) $luggage_summary_parts[] = sprintf( '%d Large', $checked_luggage );
+        $luggage_summary = ! empty( $luggage_summary_parts ) ? implode( ', ', $luggage_summary_parts ) : '0';
         $tip_percentage     = max( 0, absint( $_POST['etb_driver_tip'] ?? 0 ) );
         $tip_amount         = max( 0.0, floatval( $_POST['etb_tip_amount'] ?? 0.0 ) );
         
@@ -951,6 +984,7 @@ class ETB_Ajax {
         update_post_meta( $booking_id, '_etb_adults', $passengers_count );
         update_post_meta( $booking_id, '_etb_luggage', $total_luggage_sum ); // Total cumulé
         update_post_meta( $booking_id, '_etb_checked_luggage', $checked_luggage );
+        update_post_meta( $booking_id, '_etb_medium_luggage', $medium_luggage );
         update_post_meta( $booking_id, '_etb_cabin_bags', $cabin_bags );
         update_post_meta( $booking_id, '_etb_child_seat_fee', $child_seat_fee );
         update_post_meta( $booking_id, '_etb_vehicles', array( $vehicle_id => 1 ) );
@@ -1168,8 +1202,9 @@ class ETB_Ajax {
             'adults'             => $passengers_count,
             'children'           => 0,
             'luggage'            => $total_luggage_sum, // Total envoyé au champ suitcase_count de LimoExpress
-            'checked_luggage'    => $checked_luggage,
-            'cabin_bags'         => $cabin_bags,
+            'checked_luggage'    => $checked_luggage,   // Large bags
+            'medium_luggage'     => $medium_luggage,    // Medium bags
+            'cabin_bags'         => $cabin_bags,        // Small bags
             'baby_seat_count'    => $baby_seat_count,
             'booster_seat_count' => $booster_seat_count,
             'total_child_seats'  => $total_child_seats,
@@ -1271,12 +1306,17 @@ class ETB_Ajax {
                 // Extraction des données de cet onglet précis (Capacités, Vol, Pancarte)
                 $leg_meta    = $legs_data_raw[ $leg_idx ] ?? array();
                 $leg_pax     = ! empty( $leg_meta['pax'] ) ? absint( $leg_meta['pax'] ) : $passengers_count;
-                $leg_checked = ! empty( $leg_meta['checked'] ) ? absint( $leg_meta['checked'] ) : $checked_luggage;
-                $leg_cabin   = ! empty( $leg_meta['cabin'] ) ? absint( $leg_meta['cabin'] ) : $cabin_bags;
+                // 3 types de bagages par segment (Small / Medium / Large).
+                // Repli rétrocompatible sur les anciennes clés "checked" / "cabin".
+                $leg_large   = isset( $leg_meta['large'] ) ? absint( $leg_meta['large'] ) : ( ! empty( $leg_meta['checked'] ) ? absint( $leg_meta['checked'] ) : $checked_luggage );
+                $leg_medium  = isset( $leg_meta['medium'] ) ? absint( $leg_meta['medium'] ) : $medium_luggage;
+                $leg_small   = isset( $leg_meta['small'] ) ? absint( $leg_meta['small'] ) : ( ! empty( $leg_meta['cabin'] ) ? absint( $leg_meta['cabin'] ) : $cabin_bags );
+                $leg_checked = $leg_large; // Alias historique (Kymark : large_bags)
+                $leg_cabin   = $leg_small;  // Alias historique (Kymark : small_bags)
                 $leg_flight   = ! empty( $leg_meta['flightNumber'] ) ? sanitize_text_field( $leg_meta['flightNumber'] ) : '';
                 $leg_sign     = ! empty( $leg_meta['greetingSign'] ) ? sanitize_text_field( $leg_meta['greetingSign'] ) : '';
                 $leg_occasion = ! empty( $leg_meta['occasions'] ) ? sanitize_text_field( $leg_meta['occasions'] ) : $occasion;
-                $leg_tot_bag  = $leg_checked + $leg_cabin;
+                $leg_tot_bag  = $leg_large + $leg_medium + $leg_small;
 
                 // Création d'un sous-dossier enfant dans WordPress
                 $child_title = sprintf( 'Trajet %d/%d #%s (%s)', $leg_num, $total_legs, $full_name, $leg['date'] );
@@ -1302,8 +1342,9 @@ class ETB_Ajax {
                     // Enregistrement des capacités spécifiques en base
                     update_post_meta( $child_id, '_etb_adults', $leg_pax );
                     update_post_meta( $child_id, '_etb_luggage', $leg_tot_bag );
-                    update_post_meta( $child_id, '_etb_checked_luggage', $leg_checked );
-                    update_post_meta( $child_id, '_etb_cabin_bags', $leg_cabin );
+                    update_post_meta( $child_id, '_etb_checked_luggage', $leg_large );
+                    update_post_meta( $child_id, '_etb_medium_luggage', $leg_medium );
+                    update_post_meta( $child_id, '_etb_cabin_bags', $leg_small );
                     update_post_meta( $child_id, '_etb_flight_number', $leg_flight );
                     update_post_meta( $child_id, '_etb_waiting_board_text', $leg_sign );
                     update_post_meta( $child_id, '_etb_occasion', $leg_occasion );
@@ -1313,10 +1354,11 @@ class ETB_Ajax {
                     $leg_sign_info   = ! empty( $leg_sign ) ? "🪧 PANCARTE : " . $leg_sign . "\n" : "";
                     
                     $leg_luggage_str = (string) $leg_tot_bag;
-                    if ( $leg_checked > 0 || $leg_cabin > 0 ) {
+                    if ( $leg_large > 0 || $leg_medium > 0 || $leg_small > 0 ) {
                         $l_parts = array();
-                        if ( $leg_checked > 0 ) $l_parts[] = sprintf( '%d Checked', $leg_checked );
-                        if ( $leg_cabin > 0 ) $l_parts[] = sprintf( '%d Cabin', $leg_cabin );
+                        if ( $leg_small > 0 )  $l_parts[] = sprintf( '%d Small', $leg_small );
+                        if ( $leg_medium > 0 ) $l_parts[] = sprintf( '%d Medium', $leg_medium );
+                        if ( $leg_large > 0 )  $l_parts[] = sprintf( '%d Large', $leg_large );
                         $leg_luggage_str = sprintf( '%d (%s)', $leg_tot_bag, implode( ' + ', $l_parts ) );
                     }
 
@@ -1360,8 +1402,9 @@ class ETB_Ajax {
                     $leg_dispatch_data['trip_mode']          = $leg['mode'];
                     $leg_dispatch_data['vehicles']           = array( $leg['vehicle_id'] => 1 );
                     $leg_dispatch_data['adults']             = $leg_pax;
-                    $leg_dispatch_data['checked_luggage']    = $leg_checked;
-                    $leg_dispatch_data['cabin_bags']         = $leg_cabin;
+                    $leg_dispatch_data['checked_luggage']    = $leg_large;
+                    $leg_dispatch_data['medium_luggage']     = $leg_medium;
+                    $leg_dispatch_data['cabin_bags']         = $leg_small;
                     $leg_dispatch_data['luggage']            = $leg_tot_bag;
                     $leg_dispatch_data['flight_number']      = $leg_flight;
                     $leg_dispatch_data['waiting_board_text'] = $leg_sign;
@@ -1548,7 +1591,7 @@ class ETB_Ajax {
             // Lignes de totaux adaptées (Devis VS Prix fixé)
             $itinerary_table_html .= '<table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px;">'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Total Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $passengers_count ) . ' Pax</td></tr>'
-                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Total Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $checked_luggage ) . ' Checked, ' . esc_html( $cabin_bags ) . ' Cabin</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Total Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $luggage_summary ) . '</td></tr>'
                 . ( $final_price > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $final_price, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
                 . $baby_row_html
                 . $booster_row_html
@@ -1563,7 +1606,7 @@ class ETB_Ajax {
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Drop-off:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $dropoff_label ) . '</td></tr>'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $formatted_dt ) . ' at ' . esc_html( $time ) . '</td></tr>'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $passengers_count ) . ' Pax</td></tr>'
-                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $checked_luggage ) . ' Checked, ' . esc_html( $cabin_bags ) . ' Cabin</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $luggage_summary ) . '</td></tr>'
                 . ( $flight_number ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Flight:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $flight_number ) . '</td></tr>' : '' )
                 . ( $pickup_sign ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Greeting Sign:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $pickup_sign ) . '</td></tr>' : '' )
                 . ( ! empty( $notes ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Requests:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #e65a15; font-style: italic;">' . esc_html( $notes ) . '</td></tr>' : '' )
@@ -3058,11 +3101,19 @@ class ETB_Ajax {
                 // Récupération des infos passagers/bagages/sièges pour le reçu
         $paid_pax       = get_post_meta( $booking_id, '_etb_adults', true ) ?: 1;
         $paid_checked   = get_post_meta( $booking_id, '_etb_checked_luggage', true ) ?: 0;
+        $paid_medium    = get_post_meta( $booking_id, '_etb_medium_luggage', true ) ?: 0;
         $paid_cabin     = get_post_meta( $booking_id, '_etb_cabin_bags', true ) ?: 0;
         $paid_baby      = get_post_meta( $booking_id, '_etb_baby_seat_count', true ) ?: 0;
         $paid_booster   = get_post_meta( $booking_id, '_etb_booster_seat_count', true ) ?: 0;
         $paid_tip       = get_post_meta( $booking_id, '_etb_tip_amount', true ) ?: 0;
         $paid_tip_pct   = get_post_meta( $booking_id, '_etb_tip_percentage', true ) ?: 0;
+
+        // Récapitulatif bagages (Small / Medium / Large) pour le reçu
+        $paid_bag_parts = array();
+        if ( $paid_cabin > 0 )    $paid_bag_parts[] = sprintf( '%d Small', $paid_cabin );
+        if ( $paid_medium > 0 )   $paid_bag_parts[] = sprintf( '%d Medium', $paid_medium );
+        if ( $paid_checked > 0 )  $paid_bag_parts[] = sprintf( '%d Large', $paid_checked );
+        $paid_luggage_summary = ! empty( $paid_bag_parts ) ? implode( ', ', $paid_bag_parts ) : '0';
 
         $paid_items_html = '';
 
@@ -3096,7 +3147,7 @@ class ETB_Ajax {
             // Totaux globaux pour le multi-trajets
             $paid_items_html .= '<table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px;">'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Total Passengers:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $paid_pax ) . ' Pax</td></tr>'
-                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Total Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $paid_checked ) . ' Checked, ' . esc_html( $paid_cabin ) . ' Cabin</td></tr>';
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Total Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $paid_luggage_summary ) . '</td></tr>';
             
             // Ajout des sièges et du pourboire
             $paid_items_html .= $extras_rows_html; 
@@ -3127,7 +3178,7 @@ class ETB_Ajax {
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Pickup:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $single_pickup ) . '</td></tr>'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Drop-off:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $single_dropoff ) . '</td></tr>'
                 . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Passengers:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $paid_pax ) . ' Pax</td></tr>'
-                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $paid_checked ) . ' Checked, ' . esc_html( $paid_cabin ) . ' Cabin</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $paid_luggage_summary ) . '</td></tr>'
                 . ( ! empty( $single_flight ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Flight:</td><td style="padding: 8px 0; text-align: right; font-weight: 700; color: #0284c7;">' . esc_html( $single_flight ) . '</td></tr>' : '' )
                 . $extras_rows_html
                 . '</table>'
@@ -3329,9 +3380,17 @@ class ETB_Ajax {
                         // Récupération des infos pour le rappel
             $rem_pax     = get_post_meta( $booking_id, '_etb_adults', true ) ?: 1;
             $rem_checked = get_post_meta( $booking_id, '_etb_checked_luggage', true ) ?: 0;
+            $rem_medium  = get_post_meta( $booking_id, '_etb_medium_luggage', true ) ?: 0;
             $rem_cabin   = get_post_meta( $booking_id, '_etb_cabin_bags', true ) ?: 0;
             $rem_baby    = get_post_meta( $booking_id, '_etb_baby_seat_count', true ) ?: 0;
             $rem_booster = get_post_meta( $booking_id, '_etb_booster_seat_count', true ) ?: 0;
+
+            // Récapitulatif bagages (Small / Medium / Large) pour la relance
+            $rem_bag_parts = array();
+            if ( $rem_cabin > 0 )   $rem_bag_parts[] = sprintf( '%d Small', $rem_cabin );
+            if ( $rem_medium > 0 )  $rem_bag_parts[] = sprintf( '%d Medium', $rem_medium );
+            if ( $rem_checked > 0 ) $rem_bag_parts[] = sprintf( '%d Large', $rem_checked );
+            $rem_luggage_summary = ! empty( $rem_bag_parts ) ? implode( ', ', $rem_bag_parts ) : '0';
             
             $reminder_table_html = '';
 
@@ -3356,7 +3415,7 @@ class ETB_Ajax {
 
                 $reminder_table_html .= '<table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px;">'
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Passengers:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_pax ) . ' Pax</td></tr>'
-                    . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_checked ) . ' Checked, ' . esc_html( $rem_cabin ) . ' Cabin</td></tr>';
+                    . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Luggage:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_luggage_summary ) . '</td></tr>';
                 
                 // Détails Sièges
                 if ($rem_base_price > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $rem_base_price, 2 ) . ' ' . $currency_symbol . '</td></tr>';
@@ -3380,7 +3439,7 @@ class ETB_Ajax {
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Drop-off:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $dropoff ) . '</td></tr>'
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $formatted_dt ) . ' at ' . esc_html( $time ) . '</td></tr>'
                     . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_pax ) . ' Pax</td></tr>'
-                    . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_checked ) . ' Checked, ' . esc_html( $rem_cabin ) . ' Cabin</td></tr>';
+                    . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $rem_luggage_summary ) . '</td></tr>';
                 
                 if ($rem_base_price > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Base Fare:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . number_format_i18n( $rem_base_price, 2 ) . ' ' . $currency_symbol . '</td></tr>';
                 if ($rem_baby > 0) $reminder_table_html .= '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat (x'.$rem_baby.'):</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">' . (max(0, $rem_baby-1) > 0 ? '+' . number_format_i18n(max(0, $rem_baby-1)*50, 2) . ' ' . $currency_symbol : 'Free') . '</td></tr>';

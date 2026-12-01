@@ -14,9 +14,9 @@
         const {
             checkoutRoot, submitText, modeInput, pickupInput, dropoffInput, durationInput,
             dateInput, timeInput, vehicleIdInput, priceInput, airportCard, occasionCard,
-            paxInputEl, paxHint, bagInputEl, bagHint, payTipRowEl, sumPax, sumBag, sumPickup,
-            sumDropoff, sumDropoffRow, sumDuration, sumDurationRow, sumDatetime, sumBasePrice,
-            sumTotalPrice, tipAmountInput, tipRow, currency, recalculateTotalWithTip
+            paxInputEl, paxHint, bagInputEl, cabinBagInputEl, payTipRowEl, sumPax, sumBag,
+            sumPickup, sumDropoff, sumDropoffRow, sumDuration, sumDurationRow, sumDatetime,
+            sumBasePrice, sumTotalPrice, tipAmountInput, tipRow, currency, recalculateTotalWithTip
         } = ctx;
 
         // 3. Hydratation automatique depuis le serveur (Quote Token) ou les paramètres
@@ -329,20 +329,24 @@
             }
 
             // Initialisation des compteurs de passagers/bagages avec plafond fixe
-            const maxPaxAllowed = parseInt(sumPax ? sumPax.textContent : 3, 10) || 3;
-            const maxBagAllowed = parseInt(sumBag ? sumBag.textContent : 2, 10) || 2;
+            const maxPaxAllowed = parseInt(paxInputEl && paxInputEl.dataset && paxInputEl.dataset.max, 10) || parseInt(sumPax ? sumPax.textContent : 3, 10) || 3;
 
-            if (paxHint) paxHint.textContent = `${etbT('Max:')} ${maxPaxAllowed}`;
-            if (bagHint) bagHint.textContent = '-'; /*`Max: ${maxBagAllowed}`;*/
+            if (typeof ctx.rebuildPaxOptions === 'function') {
+                ctx.rebuildPaxOptions(maxPaxAllowed, 1);
+            } else if (paxHint) {
+                paxHint.textContent = `${etbT('Max:')} ${maxPaxAllowed}`;
+            }
 
-            if (paxInputEl) {
-                paxInputEl.value = '1';
-                paxInputEl.dataset.max = maxPaxAllowed;
+            // Le récapitulatif affiche le nombre de passagers sélectionné (pas la capacité)
+            if (ctx.sumPax && paxInputEl) {
+                ctx.sumPax.textContent = String(parseInt(paxInputEl.value, 10) || 1);
             }
-            if (bagInputEl) {
-                bagInputEl.value = Math.min(1, maxBagAllowed);
-                bagInputEl.dataset.max = maxBagAllowed;
-            }
+
+            // Les bagages démarrent vides : le bouton affiche "Add Bags"
+            // (la sélection se fait via le popup Small / Medium / Large).
+            if (bagInputEl)       bagInputEl.value       = '0';
+            if (ctx.mediumBagInputEl) ctx.mediumBagInputEl.value = '0';
+            if (cabinBagInputEl)  cabinBagInputEl.value  = '0';
 
             // Calcul initial du pourboire à 0%
             recalculateTotalWithTip(0);
@@ -370,9 +374,19 @@
                     setField('#etb-chauffeur-notes', cd.notes);
                     setField('#etb-chk-pax-input', cd.pax);
                     setField('#etb-chk-bag-input', cd.bag);
+                    setField('#etb-chk-medium-bag-input', cd.medium);
                     setField('#etb-chk-cabin-bag-input', cd.cabin);
                     setField('#etb-chk-baby-seats', cd.baby);
                     setField('#etb-chk-booster-seats', cd.booster);
+
+                    // Le select Passagers doit contenir l'option restaurée (plafond véhicule)
+                    if (cd.pax && typeof ctx.rebuildPaxOptions === 'function') {
+                        var restoredMax = parseInt(paxInputEl ? paxInputEl.dataset.max : 0, 10) || parseInt(sumPax ? sumPax.textContent : 3, 10) || 3;
+                        ctx.rebuildPaxOptions(restoredMax, cd.pax);
+                    }
+
+                    // Rafaîchit l'aperçu du bouton Bags ("9S, 3M, 4L") après restauration
+                    if (typeof ctx.refreshBagsPreview === 'function') ctx.refreshBagsPreview();
 
                     // Bascule Moi / Invité
                     if (cd.booker_type) {

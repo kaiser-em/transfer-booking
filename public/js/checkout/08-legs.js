@@ -12,9 +12,9 @@
     etbApp.checkout.register('legs', function (ctx) {
         const { escapeHtml, etbT } = etbApp.utils;
         const {
-            checkoutRoot, airportCard, occasionCard, occasionSelect, paxMinusBtn, paxPlusBtn,
-            paxInputEl, paxHint, bagMinusBtn, bagPlusBtn, bagInputEl, cabinBagMinusBtn,
-            cabinBagPlusBtn, cabinBagInputEl, updateGreetingSign
+            checkoutRoot, airportCard, occasionCard, occasionSelect,
+            paxInputEl, paxHint, bagInputEl, mediumBagInputEl, cabinBagInputEl,
+            updateGreetingSign
         } = ctx;
 
         // ── GESTION DES ONGLETS DE TRAJETS ET CAPACITÉS INDÉPENDANTES (VIP PER-LEG) ──
@@ -43,8 +43,9 @@
                 const maxBag = parseInt(btn.dataset.maxBag, 10) || 2;
                 perLegState.push({
                     pax: 1,
-                    checked: Math.min(1, maxBag),
-                    cabin: 0,
+                    small: 0,
+                    medium: 0,
+                    large: 0,
                     maxPax: maxPax,
                     maxBag: maxBag
                 });
@@ -56,13 +57,27 @@
                 }
             };
 
+            // Lit les 3 champs cachés de bagages (Small / Medium / Large)
+            const readBagInputs = () => ({
+                small:  cabinBagInputEl   ? parseInt(cabinBagInputEl.value, 10) || 0 : 0,
+                medium: mediumBagInputEl  ? parseInt(mediumBagInputEl.value, 10) || 0 : 0,
+                large:  bagInputEl        ? parseInt(bagInputEl.value, 10) || 0 : 0
+            });
+
+            // Écrit les 3 champs cachés + rafraîchit l'aperçu du bouton Bags
+            const writeBagInputs = (legData) => {
+                if (cabinBagInputEl)  cabinBagInputEl.value  = legData.small || 0;
+                if (mediumBagInputEl) mediumBagInputEl.value = legData.medium || 0;
+                if (bagInputEl)       bagInputEl.value       = legData.large || 0;
+                if (typeof ctx.refreshBagsPreview === 'function') ctx.refreshBagsPreview();
+            };
+
             const switchLegTab = (targetIdx) => {
                 if (targetIdx < 0 || targetIdx >= perLegState.length) return;
 
                 // 1. Sauvegarde des valeurs du trajet qui était ouvert (Capacités + Vol + Pancarte)
-                if (paxInputEl)      perLegState[currentActiveLeg].pax          = parseInt(paxInputEl.value, 10) || 1;
-                if (bagInputEl)      perLegState[currentActiveLeg].checked      = parseInt(bagInputEl.value, 10) || 0;
-                if (cabinBagInputEl) perLegState[currentActiveLeg].cabin        = parseInt(cabinBagInputEl.value, 10) || 0;
+                if (paxInputEl) perLegState[currentActiveLeg].pax = parseInt(paxInputEl.value, 10) || 1;
+                Object.assign(perLegState[currentActiveLeg], readBagInputs());
                 if (flightInputEl)   perLegState[currentActiveLeg].flightNumber = flightInputEl.value;
                 if (signInputEl)     perLegState[currentActiveLeg].greetingSign = signInputEl.value;
 
@@ -114,14 +129,13 @@
                 }
 
                 // 4. Adaptation dynamique des capacités MAX du véhicule actif
-                if (paxHint) paxHint.textContent = etbT('Max:') + ' ' + legData.maxPax;
-                if (paxInputEl) {
-                    paxInputEl.dataset.max = legData.maxPax;
-                    paxInputEl.value       = Math.min(legData.pax, legData.maxPax);
+                if (paxInputEl && typeof ctx.rebuildPaxOptions === 'function') {
+                    ctx.rebuildPaxOptions(legData.maxPax, legData.pax);
+                } else if (paxHint) {
+                    paxHint.textContent = etbT('Max:') + ' ' + legData.maxPax;
                 }
 
-                if (bagInputEl)      bagInputEl.value      = legData.checked;
-                if (cabinBagInputEl) cabinBagInputEl.value = legData.cabin;
+                writeBagInputs(legData);
                 if (flightInputEl)   flightInputEl.value   = legData.flightNumber || '';
                 if (signInputEl)     signInputEl.value     = legData.greetingSign || '';
 
@@ -233,17 +247,13 @@
             // Initialisation avec le premier onglet actif
             switchLegTab(0);
 
-            // Synchronisation continue dès que l'utilisateur clique sur +/-
-            [paxMinusBtn, paxPlusBtn, bagMinusBtn, bagPlusBtn, cabinBagMinusBtn, cabinBagPlusBtn].forEach(btn => {
-                if (btn) {
-                    btn.addEventListener('click', () => {
-                        if (paxInputEl)      perLegState[currentActiveLeg].pax     = parseInt(paxInputEl.value, 10) || 1;
-                        if (bagInputEl)      perLegState[currentActiveLeg].checked = parseInt(bagInputEl.value, 10) || 0;
-                        if (cabinBagInputEl) perLegState[currentActiveLeg].cabin   = parseInt(cabinBagInputEl.value, 10) || 0;
-                        syncLegsDataInput();
-                    });
-                }
-            });
+            // Synchronisation continue dès que l'utilisateur change le select Passagers
+            if (paxInputEl) {
+                paxInputEl.addEventListener('change', () => {
+                    perLegState[currentActiveLeg].pax = parseInt(paxInputEl.value, 10) || 1;
+                    syncLegsDataInput();
+                });
+            }
 
             // Synchronisation en TEMPS RÉEL du vol et de la pancarte
             if (flightInputEl) {
@@ -269,7 +279,8 @@
 
             // Mémorise la fonction pour forcer la synchronisation au moment du clic final
             window.etbForceSyncActiveLeg = () => {
-                if (paxInputEl)      perLegState[currentActiveLeg].pax     = parseInt(paxInputEl.value, 10) || 1;
+                if (paxInputEl) perLegState[currentActiveLeg].pax = parseInt(paxInputEl.value, 10) || 1;
+                Object.assign(perLegState[currentActiveLeg], readBagInputs());
                 if (flightInputEl)   perLegState[currentActiveLeg].flightNumber = flightInputEl.value;
                 if (signInputEl)     perLegState[currentActiveLeg].greetingSign = signInputEl.value;
                 if (occasionSelect) perLegState[currentActiveLeg].occasions = getSelectedOccasions();

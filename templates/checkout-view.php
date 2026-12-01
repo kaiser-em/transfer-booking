@@ -232,6 +232,7 @@ if ( $etb_is_editing ) {
     $etb_fill['tip']        = absint( get_post_meta( $etb_edit_booking_id, '_etb_tip_percentage', true ) );
     $etb_fill['pax']        = get_post_meta( $etb_edit_booking_id, '_etb_adults', true );
     $etb_fill['bag']        = get_post_meta( $etb_edit_booking_id, '_etb_checked_luggage', true );
+    $etb_fill['medium']     = get_post_meta( $etb_edit_booking_id, '_etb_medium_luggage', true );
     $etb_fill['cabin']      = get_post_meta( $etb_edit_booking_id, '_etb_cabin_bags', true );
     $etb_fill['baby']       = get_post_meta( $etb_edit_booking_id, '_etb_baby_seat_count', true );
     $etb_fill['booster']    = get_post_meta( $etb_edit_booking_id, '_etb_booster_seat_count', true );
@@ -571,72 +572,165 @@ if ( $etb_is_editing ) {
                             </div>
                         <?php endif; ?>
 
-                        <!-- Sélecteur 3 colonnes : Passengers | Checked Luggage | Cabin Bags -->
-                        <div class="etb-chk-capacity-box etb-chk-capacity-3col" style="margin-top: 15px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start;">
-                            
-                            <!-- 1. Passengers -->
-                            <div class="etb-chk-cap-item" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
-                                <div class="etb-chk-cap-label" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
-                                    <span class="etb-cap-svg-wrap" style="color: var(--etb-accent-gold); display: flex; align-items: center; justify-content: center; height: 32px; width: 100%; margin-bottom: 6px; flex-shrink: 0;">
-                                        <svg viewBox="0 5 100 88" style="height: 26px; width: auto; max-width: 32px; display: block;" fill="currentColor">
-                                            <path d="m88.484 31.117c0 8.0312-6.5117 14.539-14.539 14.539-8.0312 0-14.543-6.5078-14.543-14.539s6.5117-14.539 14.543-14.543c8.0273 0 14.539 6.5117 14.539 14.543z"/>
-                                            <path d="m0.90234 73.273c-3.0547 6.2812 2.0391 15.633 9.6914 17.562 16.133 3.6016 32.57 3.6016 48.703 0 7.6562-1.9336 12.75-11.281 9.6914-17.562-5.7109-11.867-18.844-22.293-34.047-22.391-15.203 0.10156-28.336 10.523-34.047 22.391z"/>
-                                            <path d="m54.445 25.965c0 10.77-8.7305 19.504-19.5 19.504-10.77 0-19.504-8.7344-19.504-19.504 0-10.77 8.7344-19.5 19.504-19.5 10.77-0.003906 19.5 8.7305 19.5 19.5z"/>
-                                            <path d="m99.328 66.391c-4.2578-8.8516-14.051-16.625-25.383-16.695-5.1719 0.03125-10.023 1.6719-14.176 4.2812 6.0273 4.4648 11.02 10.426 14.141 16.91 1.5391 3.1641 1.8438 6.8906 0.93359 10.605 5.7734-0.0625 11.539-0.73047 17.258-2.0078 5.707-1.4414 9.5078-8.4141 7.2266-13.094z"/>
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <strong><?php echo esc_html( ETB_I18n::t( 'Passengers' ) ); ?></strong>
-                                        <small id="etb-chk-max-pax-hint" style="display: block; color: var(--etb-text-secondary, #94a3b8); font-size: 11px;"><?php echo esc_html( ETB_I18n::t( 'Max:' ) ); ?> <?php echo esc_html( $pax_count ); ?></small>
+                        <!-- Sélecteur 2 colonnes : Passengers (custom dropdown) | Bags (popup 3 types) -->
+                        <div class="etb-chk-capacity-box etb-chk-capacity-2col" style="margin-top: 15px;">
+
+                            <!-- 1. Passengers : dropdown personnalisé plafonné par la capacité du véhicule -->
+                            <div class="etb-chk-cap-item etb-chk-pax-card">
+                                <span class="etb-cap-svg-wrap" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="9" cy="7" r="4"></circle>
+                                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                    </svg>
+                                </span>
+                                <div class="etb-chk-cap-info">
+                                    <div class="etb-chk-cap-title-row">
+                                        <span id="etb-chk-pax-label" class="etb-chk-cap-title"><?php echo esc_html( ETB_I18n::t( 'Passengers' ) ); ?></span>
+                                        <span class="etb-chk-cap-sub" id="etb-chk-max-pax-hint"><?php echo esc_html( ETB_I18n::t( 'Max:' ) ); ?> <?php echo esc_html( $pax_count ); ?></span>
                                     </div>
                                 </div>
-                                <div class="etb-chk-qty-control" style="margin-top: 10px;">
-                                    <button type="button" class="etb-chk-qty-btn etb-pax-minus">-</button>
-                                    <input type="number" name="etb_passengers_count" id="etb-chk-pax-input" value="1" min="1" readonly>
-                                    <button type="button" class="etb-chk-qty-btn etb-pax-plus">+</button>
+                                <input type="hidden" name="etb_passengers_count" id="etb-chk-pax-input" value="1" data-max="<?php echo esc_attr( max( 1, (int) $pax_count ) ); ?>">
+                                <div class="etb-luxury-select etb-pax-custom-select" data-value="1">
+                                    <button type="button" id="etb-chk-pax-trigger" class="etb-luxury-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="etb-chk-pax-label">
+                                        <span class="etb-luxury-select-value">1</span>
+                                        <span class="etb-luxury-select-chevron" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </span>
+                                    </button>
+                                    <div class="etb-luxury-select-menu" role="listbox" aria-labelledby="etb-chk-pax-label" hidden>
+                                        <?php for ( $pax_opt = 1; $pax_opt <= max( 1, (int) $pax_count ); $pax_opt++ ) : ?>
+                                            <button type="button" role="option" data-value="<?php echo esc_attr( $pax_opt ); ?>" aria-selected="<?php echo ( 1 === $pax_opt ) ? 'true' : 'false'; ?>" class="etb-luxury-select-option<?php echo ( 1 === $pax_opt ) ? ' is-selected' : ''; ?>">
+                                                <span class="etb-luxury-select-opt-label"><?php echo esc_html( $pax_opt ); ?></span>
+                                                <svg class="etb-luxury-select-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                            </button>
+                                        <?php endfor; ?>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- 2. Checked Luggage (Big Bags) -->
-                            <div class="etb-chk-cap-item" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
-                                <div class="etb-chk-cap-label" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
-                                    <span class="etb-cap-svg-wrap" style="color: var(--etb-accent-gold); display: flex; align-items: center; justify-content: center; height: 32px; width: 100%; margin-bottom: 6px; flex-shrink: 0;">
-                                        <svg viewBox="20 4 60 92" style="height: 26px; width: auto; max-width: 32px; display: block;" fill="currentColor">
-                                            <path d="m67.926 16.59h-2.0273v-5.4023c0-3.4102-2.7734-6.1875-6.1875-6.1875h-19.426c-3.4102 0-6.1875 2.7734-6.1875 6.1875v5.4023h-2.0273c-6.4961 0-11.781 5.2852-11.781 11.781v46.938c0 5.7852 4.1953 10.602 9.7031 11.586-0.71094 0.85938-1.1562 1.9453-1.1562 3.1484 0 2.7383 2.2188 4.957 4.957 4.957s4.957-2.2188 4.957-4.957c0-1.1133-0.37891-2.125-0.99609-2.9531h24.492c-0.61719 0.82812-0.99609 1.8438-0.99609 2.9531 0 2.7383 2.2188 4.957 4.957 4.957s4.957-2.2188 4.957-4.957c0-1.2031-0.44531-2.2891-1.1562-3.1484 5.5078-0.98438 9.7031-5.8008 9.7031-11.586l-0.003907-46.938c0-6.4961-5.2852-11.781-11.781-11.781zm-0.046875 18.418v33.664c0 1.1055-0.89453 2-2 2-1.1055 0-2-0.89453-2-2v-33.664c0-1.1055 0.89453-2 2-2 1.1055 0 2 0.89453 2 2zm-27.781-23.82c0-0.10156 0.085938-0.1875 0.1875-0.1875h19.426c0.10547 0 0.1875 0.085938 0.1875 0.1875v5.4023h-19.805v-5.4023zm-7.9766 23.82c0-1.1055 0.89453-2 2-2 1.1055 0 2 0.89453 2 2v33.664c0 1.1055-0.89453 2-2 2-1.1055 0-2-0.89453-2-2zm19.879 33.664c0 1.1055-0.89453 2-2 2s-2-0.89453-2-2v-33.664c0-1.1055 0.89453-2 2-2s2 0.89453 2 2z"/>
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <strong><?php echo esc_html( ETB_I18n::t( 'Checked Luggage' ) ); ?></strong>
-                                        <small style="display: block; color: var(--etb-text-secondary, #94a3b8); font-size: 11px;"><?php echo esc_html( ETB_I18n::t( 'Large suitcase' ) ); ?></small>
+                            <!-- 2. Bags : bouton + popup de sélection (Small / Medium / Large) -->
+                            <div class="etb-chk-cap-item etb-chk-bags-card">
+                                <span class="etb-cap-svg-wrap" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="6" y="7" width="12" height="13" rx="2"></rect>
+                                        <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path>
+                                        <line x1="10" y1="11" x2="10" y2="16"></line>
+                                        <line x1="14" y1="11" x2="14" y2="16"></line>
+                                    </svg>
+                                </span>
+                                <div class="etb-chk-cap-info">
+                                    <div class="etb-chk-cap-title-row">
+                                        <span class="etb-chk-cap-title"><?php echo esc_html( ETB_I18n::t( 'Bags' ) ); ?></span>
+                                        <span class="etb-chk-cap-sub"><?php echo esc_html( ETB_I18n::t( 'Small / Medium / Large' ) ); ?></span>
                                     </div>
                                 </div>
-                                <div class="etb-chk-qty-control" style="margin-top: 10px;">
-                                    <button type="button" class="etb-chk-qty-btn etb-bag-minus">-</button>
-                                    <input type="number" name="etb_luggage_count" id="etb-chk-bag-input" value="<?php echo min( 1, $bag_count ); ?>" min="0" readonly>
-                                    <button type="button" class="etb-chk-qty-btn etb-bag-plus">+</button>
-                                </div>
+                                <button type="button" id="etb-chk-bags-trigger" class="etb-chk-bags-trigger is-empty" aria-haspopup="dialog" aria-controls="etb-bags-modal">
+                                    <span class="etb-chk-bags-trigger-empty"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> <?php echo esc_html( ETB_I18n::t( 'Add Bags' ) ); ?></span>
+                                    <span class="etb-chk-bags-preview" id="etb-chk-bags-preview" hidden></span>
+                                    <span class="etb-chk-bags-edit" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1l1-4l9.5-9.5z"></path></svg>
+                                    </span>
+                                </button>
                             </div>
 
-                            <!-- 3. Cabin Bags (Hand luggage) -->
-                            <div class="etb-chk-cap-item" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
-                                <div class="etb-chk-cap-label" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
-                                    <span class="etb-cap-svg-wrap" style="color: var(--etb-accent-gold); display: flex; align-items: center; justify-content: center; height: 32px; width: 100%; margin-bottom: 6px; flex-shrink: 0;">
-                                        <svg viewBox="10 5 80 85" style="height: 26px; width: auto; max-width: 32px; display: block;" fill="currentColor">
-                                            <path d="m25 11.109c-3.0469 0-5.5547 2.5078-5.5547 5.5547v12.965h3.7031v-12.961c0-1.043 0.80859-1.8516 1.8516-1.8516h11.109c1.043 0 1.8516 0.80859 1.8516 1.8516l0.003906 12.961h3.7031v-12.961c0-3.0469-2.5117-5.5586-5.5586-5.5586zm-8.332 22.223c-3.0469 0-5.5586 2.5117-5.5586 5.5586v37.031h9.2617v-29.625c0-0.49219 0.19531-0.96094 0.54297-1.3086 0.34766-0.34766 0.81641-0.54297 1.3086-0.54297 0.49219 0 0.96094 0.19531 1.3086 0.54297 0.34766 0.34766 0.54297 0.81641 0.54297 1.3086v29.625h9.2578v-24.07c0-1.9648 0.78125-3.8477 2.1719-5.2383 1.3867-1.3867 3.2734-2.168 5.2383-2.168h9.2578v-5.5547c0-3.0469-2.5078-5.5547-5.5547-5.5547zm42.594 0c-3.0469 0-5.5547 2.5078-5.5547 5.5547l-0.003906 5.5586h3.7031v-5.5547c0-1.043 0.80859-1.8516 1.8516-1.8516h7.4062c1.043 0 1.8516 0.80859 1.8516 1.8516l0.003906 5.5547h3.7031v-5.5547c0-3.0469-2.5078-5.5547-5.5547-5.5547zm-16.668 14.816c-3.0469 0-5.5547 2.5078-5.5547 5.5547l-0.003906 22.219h9.2617v-16.172c0-1.0234 0.82812-1.8516 1.8516-1.8516 1.0234 0 1.8516 0.82812 1.8516 1.8516v16.172h25.926v-16.172c0-1.0234 0.82812-1.8516 1.8516-1.8516 1.0234 0 1.8516 0.82812 1.8516 1.8516v16.172h9.2578l0.003906-22.219c0-3.0469-2.5078-5.5547-5.5547-5.5547zm-31.484 31.477v3.707c0 3.0469 2.5078 5.5547 5.5547 5.5547h17.656l0.003907 0.003906c-0.64844-1.1289-0.99219-2.4062-0.99219-3.707v-5.5586zm25.926 0v3.707c0 3.0469 2.5078 5.5547 5.5547 5.5547h40.742c3.0469 0 5.5547-2.5078 5.5547-5.5547v-3.707z"/>
+                        </div>
+
+                        <!-- Champs cachés : les 3 types de bagages (soumis avec le formulaire) -->
+                        <input type="hidden" name="etb_cabin_bag_count" id="etb-chk-cabin-bag-input" value="0">
+                        <input type="hidden" name="etb_medium_bag_count" id="etb-chk-medium-bag-input" value="0">
+                        <input type="hidden" name="etb_luggage_count" id="etb-chk-bag-input" value="0">
+
+                        <!-- ══════════ POPUP SÉLECTION DES BAGAGES ══════════ -->
+                        <div class="etb-bags-modal" id="etb-bags-modal" role="dialog" aria-modal="true" aria-labelledby="etb-bags-modal-title" hidden>
+                            <div class="etb-bags-modal-backdrop" data-etb-bags-close></div>
+                            <div class="etb-bags-modal-panel">
+                                <div class="etb-bags-modal-header">
+                                    <span class="etb-bags-modal-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="4" y="7" width="16" height="13" rx="2"></rect>
+                                            <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path>
+                                            <path d="M4 12h16"></path>
                                         </svg>
                                     </span>
-                                    <div>
-                                        <strong><?php echo esc_html( ETB_I18n::t( 'Cabin Bags' ) ); ?></strong>
-                                        <small style="display: block; color: var(--etb-text-secondary, #94a3b8); font-size: 11px;"><?php echo esc_html( ETB_I18n::t( 'Hand luggage' ) ); ?></small>
+                                    <div class="etb-bags-modal-heading">
+                                        <strong id="etb-bags-modal-title"><?php echo esc_html( ETB_I18n::t( 'Baggage' ) ); ?></strong>
+                                        <small id="etb-bags-modal-segment" hidden></small>
+                                    </div>
+                                    <button type="button" class="etb-bags-modal-close" data-etb-bags-close aria-label="<?php echo esc_attr( ETB_I18n::t( 'Close' ) ); ?>">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    </button>
+                                </div>
+
+                                <div class="etb-bags-modal-body">
+                                    <?php
+                                    $etb_bag_types = array(
+                                        'small'  => array( 'label' => 'Small Bags',  'hint' => 'Cabin' ),
+                                        'medium' => array( 'label' => 'Medium Bags', 'hint' => 'Checked' ),
+                                        'large'  => array( 'label' => 'Large Bags',  'hint' => 'Hold' ),
+                                    );
+                                    ?>
+                                    <?php foreach ( $etb_bag_types as $etb_bag_key => $etb_bag_meta ) : ?>
+                                        <div class="etb-bags-row" data-bag-type="<?php echo esc_attr( $etb_bag_key ); ?>">
+                                            <span class="etb-bags-row-icon" aria-hidden="true">
+                                                <?php if ( 'small' === $etb_bag_key ) : ?>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                                        <rect x="3" y="8" width="18" height="12" rx="2"></rect>
+                                                        <path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                        <path d="M3 13h18"></path>
+                                                    </svg>
+                                                <?php elseif ( 'medium' === $etb_bag_key ) : ?>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                                        <rect x="6" y="7" width="12" height="13" rx="2"></rect>
+                                                        <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path>
+                                                        <line x1="10" y1="11" x2="10" y2="16"></line>
+                                                        <line x1="14" y1="11" x2="14" y2="16"></line>
+                                                    </svg>
+                                                <?php else : ?>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                                        <rect x="4" y="6" width="16" height="14" rx="2.5"></rect>
+                                                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                                                        <line x1="8.5" y1="10" x2="8.5" y2="16"></line>
+                                                        <line x1="12" y1="10" x2="12" y2="16"></line>
+                                                        <line x1="15.5" y1="10" x2="15.5" y2="16"></line>
+                                                    </svg>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span class="etb-bags-row-text">
+                                                <strong><?php echo esc_html( ETB_I18n::t( $etb_bag_meta['label'] ) ); ?></strong>
+                                                <small><?php echo esc_html( ETB_I18n::t( $etb_bag_meta['hint'] ) ); ?></small>
+                                            </span>
+                                            <span class="etb-bags-row-qty">
+                                                <div class="etb-luxury-select etb-bags-custom-select" data-bag-type="<?php echo esc_attr( $etb_bag_key ); ?>" data-value="0">
+                                                    <button type="button" class="etb-luxury-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="<?php echo esc_attr( ETB_I18n::t( $etb_bag_meta['label'] ) ); ?>">
+                                                        <span class="etb-luxury-select-value">0</span>
+                                                        <span class="etb-luxury-select-chevron" aria-hidden="true">
+                                                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                                        </span>
+                                                    </button>
+                                                    <div class="etb-luxury-select-menu" role="listbox" aria-label="<?php echo esc_attr( ETB_I18n::t( $etb_bag_meta['label'] ) ); ?>" hidden>
+                                                        <?php for ( $etb_bag_q = 0; $etb_bag_q <= 20; $etb_bag_q++ ) : ?>
+                                                            <button type="button" role="option" data-value="<?php echo esc_attr( $etb_bag_q ); ?>" aria-selected="<?php echo ( 0 === $etb_bag_q ) ? 'true' : 'false'; ?>" class="etb-luxury-select-option<?php echo ( 0 === $etb_bag_q ) ? ' is-selected' : ''; ?>">
+                                                                <span class="etb-luxury-select-opt-label"><?php echo esc_html( $etb_bag_q ); ?></span>
+                                                                <svg class="etb-luxury-select-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                            </button>
+                                                        <?php endfor; ?>
+                                                    </div>
+                                                </div>
+                                            </span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+
+                                <div class="etb-bags-modal-footer">
+                                    <span class="etb-bags-total" id="etb-bags-total"><strong>0</strong> <?php echo esc_html( ETB_I18n::t( 'Bags' ) ); ?></span>
+                                    <div class="etb-bags-footer-actions">
+                                        <button type="button" class="etb-bags-btn etb-bags-btn-clear" id="etb-bags-clear"><?php echo esc_html( ETB_I18n::t( 'Clear' ) ); ?></button>
+                                        <button type="button" class="etb-bags-btn etb-bags-btn-save" id="etb-bags-save"><?php echo esc_html( ETB_I18n::t( 'Save & Close' ) ); ?></button>
                                     </div>
                                 </div>
-                                <div class="etb-chk-qty-control" style="margin-top: 10px;">
-                                    <button type="button" class="etb-chk-qty-btn etb-cabin-bag-minus">-</button>
-                                    <input type="number" name="etb_cabin_bag_count" id="etb-chk-cabin-bag-input" value="0" min="0" readonly>
-                                    <button type="button" class="etb-chk-qty-btn etb-cabin-bag-plus">+</button>
-                                </div>
                             </div>
-
                         </div>
                     </div> <!-- Fin .etb-checkout-card (Section 2) qui manquait ! -->
 
@@ -1136,6 +1230,7 @@ if ( $etb_is_editing ) {
 
                 var pax    = el( 'etb-chk-pax-input' )    ? el( 'etb-chk-pax-input' ).value    : '1';
                 var bag    = el( 'etb-chk-bag-input' )    ? el( 'etb-chk-bag-input' ).value    : '0';
+                var medium = el( 'etb-chk-medium-bag-input' ) ? el( 'etb-chk-medium-bag-input' ).value : '0';
                 var cabin  = el( 'etb-chk-cabin-bag-input' ) ? el( 'etb-chk-cabin-bag-input' ).value : '0';
                 var baby   = el( 'etb-chk-baby-seats' )   ? el( 'etb-chk-baby-seats' ).value   : '0';
                 var booster= el( 'etb-chk-booster-seats' ) ? el( 'etb-chk-booster-seats' ).value : '0';
@@ -1157,8 +1252,9 @@ if ( $etb_is_editing ) {
                 lines.push( '● Date & Time : ' + ( data.formatted_datetime_display || '—' ) );
                 lines.push( '' );
                 lines.push( '● Passengers : ' + pax );
-                lines.push( '● Checked Luggage : ' + bag );
-                lines.push( '● Cabin Bags : ' + cabin );
+                lines.push( '● Small Bags : ' + cabin );
+                lines.push( '● Medium Bags : ' + medium );
+                lines.push( '● Large Bags : ' + bag );
 
                 if ( parseInt( baby, 10 ) > 0 ) {
                     lines.push( '● Baby Seat : ' + baby + ' ' + txt( 'etb-chk-breakdown-baby-seats' ) );
@@ -1198,6 +1294,7 @@ if ( $etb_is_editing ) {
             'notes':      'etb-chauffeur-notes',
             'pax':        'etb-chk-pax-input',
             'bag':        'etb-chk-bag-input',
+            'medium':     'etb-chk-medium-bag-input',
             'cabin':      'etb-chk-cabin-bag-input',
             'baby':       'etb-chk-baby-seats',
             'booster':    'etb-chk-booster-seats'
@@ -1207,6 +1304,26 @@ if ( $etb_is_editing ) {
             var el = document.getElementById( map[key] );
             if ( el ) el.value = fill[key] != null ? fill[key] : '';
         }
+
+        // Le select Passagers doit contenir l'option restaurée (plafond véhicule)
+        var paxSel = document.getElementById( 'etb-chk-pax-input' );
+        if ( paxSel && fill.pax ) {
+            var opt = paxSel.querySelector( 'option[value="' + parseInt( fill.pax, 10 ) + '"]' );
+            if ( ! opt ) {
+                var maxPax = parseInt( fill.pax, 10 ) || 1;
+                var html = '';
+                for ( var i = 1; i <= maxPax; i++ ) html += '<option value="' + i + '">' + i + '</option>';
+                paxSel.innerHTML = html;
+            }
+            paxSel.value = String( parseInt( fill.pax, 10 ) || 1 );
+        }
+
+        // Rafraîchit l'aperçu du bouton Bags ("9S, 3M, 4L") après restauration
+        window.addEventListener( 'load', function () {
+            setTimeout( function () {
+                if ( typeof window.etbRefreshBagsPreview === 'function' ) window.etbRefreshBagsPreview();
+            }, 350 );
+        } );
 
         // Restauration du pourboire : on coche la bonne pilule (None / 10% / 15% / 20%)
         // Cela met à jour aussi le total affiché via recalculateTotalWithTip().

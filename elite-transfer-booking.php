@@ -18,7 +18,7 @@ if ( defined( 'ETB_VERSION' ) ) {
     } );
 } else {
 
-define( 'ETB_VERSION', '1.2.5' );
+define( 'ETB_VERSION', '1.3.3' );
 define( 'ETB_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ETB_URL', plugin_dir_url( __FILE__ ) );
 define( 'ETB_TRANSIENT_PREFIX', 'etb_v1_' );
@@ -214,6 +214,7 @@ class Elite_Transfer_Booking {
             'checkout/10-card-country',
             'checkout/11-order-dispatch',
             'checkout/12-submit',
+            'checkout/13-bags-modal',
             'checkout/init',
             'payment/01-dom',
             'payment/02-country-select',

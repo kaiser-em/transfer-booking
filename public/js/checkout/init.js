@@ -27,6 +27,7 @@
         'passenger-booker',
         'legs',
         'counters',
+        'bags-modal',
         'card-country',
         'order-dispatch',
         'submit',

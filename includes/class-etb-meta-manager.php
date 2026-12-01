@@ -869,7 +869,15 @@ class ETB_Meta_Manager {
         $status_children = absint( get_post_meta( $booking_id, '_etb_children', true ) );
         $status_pax      = ( $status_adults > 0 ? $status_adults : 1 ) + $status_children;
         $status_checked  = absint( get_post_meta( $booking_id, '_etb_checked_luggage', true ) );
+        $status_medium   = absint( get_post_meta( $booking_id, '_etb_medium_luggage', true ) );
         $status_cabin    = absint( get_post_meta( $booking_id, '_etb_cabin_bags', true ) );
+
+        // Récapitulatif bagages (Small / Medium / Large)
+        $status_bag_parts = array();
+        if ( $status_cabin > 0 )    $status_bag_parts[] = sprintf( '%d Small', $status_cabin );
+        if ( $status_medium > 0 )   $status_bag_parts[] = sprintf( '%d Medium', $status_medium );
+        if ( $status_checked > 0 )  $status_bag_parts[] = sprintf( '%d Large', $status_checked );
+        $status_luggage_summary = ! empty( $status_bag_parts ) ? implode( ', ', $status_bag_parts ) : '0';
         $status_baby     = absint( get_post_meta( $booking_id, '_etb_baby_seat_count', true ) );
         $status_booster  = absint( get_post_meta( $booking_id, '_etb_booster_seat_count', true ) );
         $status_tip      = floatval( get_post_meta( $booking_id, '_etb_tip_amount', true ) );
@@ -951,7 +959,7 @@ class ETB_Meta_Manager {
             . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Drop-off:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_dropoff ) . '</td></tr>'
             . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $formatted_dt ) . '</td></tr>'
             . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pax ) . ' Pax</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_checked ) . ' Checked, ' . esc_html( $status_cabin ) . ' Cabin</td></tr>'
+            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_luggage_summary ) . '</td></tr>'
             . ( $status_baby > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_baby ) . '</td></tr>' : '' )
             . ( $status_booster > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_booster ) . '</td></tr>' : '' )
             . ( $status_tip > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $status_tip, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )

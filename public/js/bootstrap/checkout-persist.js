@@ -46,6 +46,7 @@
                 notes:        g('#etb-chauffeur-notes'),
                 pax:          g('#etb-chk-pax-input') || '1',
                 bag:          g('#etb-chk-bag-input') || '0',
+                medium:       g('#etb-chk-medium-bag-input') || '0',
                 cabin:        g('#etb-chk-cabin-bag-input') || '0',
                 baby:         g('#etb-chk-baby-seats') || '0',
                 booster:      g('#etb-chk-booster-seats') || '0',
@@ -62,7 +63,7 @@
 
         // Les boutons +/- et les pilules de pourboire modifient l'état sans event input : sauvegarde au clic
         chkRoot.addEventListener('click', function (e) {
-            if (e.target.closest('.etb-pax-minus,.etb-pax-plus,.etb-bag-minus,.etb-bag-plus,.etb-cabin-bag-minus,.etb-cabin-bag-plus,.etb-seat-minus,.etb-seat-plus,.etb-booster-minus,.etb-booster-plus,.etb-tip-pill')) {
+            if (e.target.closest('.etb-pax-minus,.etb-pax-plus,.etb-bag-minus,.etb-bag-plus,.etb-cabin-bag-minus,.etb-cabin-bag-plus,.etb-seat-minus,.etb-seat-plus,.etb-booster-minus,.etb-booster-plus,.etb-tip-pill,#etb-bags-save,#etb-bags-clear')) {
                 setTimeout(saveCheckoutData, 0);
             }
         });

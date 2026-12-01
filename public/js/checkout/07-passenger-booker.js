@@ -12,7 +12,7 @@
     etbApp.checkout.register('passenger-booker', function (ctx) {
         const {
             checkoutRoot, firstNameInput, lastNameInput, pickupSignInput, airportCard,
-            toggleMyself, toggleGuest, guestFields, paxMinusBtn, paxPlusBtn, paxInputEl
+            toggleMyself, toggleGuest, guestFields, paxInputEl
         } = ctx;
 
         // 5. Bascule Booker Type (Myself / Guest)
@@ -24,8 +24,8 @@
             });
 
             toggleGuest.addEventListener('click', function () {
-                toggleGuest.classList.add('active');
                 toggleMyself.classList.remove('active');
+                toggleGuest.classList.add('active');
                 guestFields.style.display = 'block';
             });
         }
@@ -37,23 +37,20 @@
             if (pickupSignInput && !pickupSignInput.dataset.manualEdit) {
                 const isSignVisible = airportCard && airportCard.style.display !== 'none' && checkoutRoot.querySelector('#etb-chk-sign-field')?.style.display !== 'none';
                 if (isSignVisible && (fName || lName)) {
-                    // 1. Prénom : Première lettre en majuscule, reste en minuscule (ex: "krasimir" -> "Krasimir")
                     const formattedFirst = fName ? fName.split(/(\s+|-)/).map(part => {
                         if (part.trim() === '' || part === '-') return part;
                         return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
                     }).join('') : '';
 
-                    // 2. Nom : Tout en majuscule (ex: "ivanov" -> "IVANOV")
                     const formattedLast = lName ? lName.toUpperCase() : '';
 
-                    // 3. Combinaison harmonieuse
                     if (formattedFirst && formattedLast) {
                         pickupSignInput.value = `${formattedFirst} ${formattedLast}`;
                     } else {
                         pickupSignInput.value = formattedLast || formattedFirst;
                     }
                 } else {
-                    pickupSignInput.value = ''; // Reste vide si masqué
+                    pickupSignInput.value = '';
                 }
             }
         };
@@ -61,7 +58,6 @@
 
         if (firstNameInput) firstNameInput.addEventListener('input', updateGreetingSign);
 
-        // Majuscule automatique sur le nom de famille (Last Name) lors de la saisie
         if (lastNameInput) {
             lastNameInput.addEventListener('input', function () {
                 const start = this.selectionStart;
@@ -80,20 +76,18 @@
             });
         }
 
-        // 7. Compteurs Passagers et Bagages
-        if (paxMinusBtn && paxPlusBtn && paxInputEl) {
-            paxMinusBtn.addEventListener('click', function () {
-                let val = parseInt(paxInputEl.value, 10) || 1;
-                if (val > 1) {
-                    paxInputEl.value = val - 1;
-                }
-            });
-
-            paxPlusBtn.addEventListener('click', function () {
-                let val = parseInt(paxInputEl.value, 10) || 1;
+        // 7. Select Passagers
+        if (paxInputEl) {
+            paxInputEl.addEventListener('change', function () {
                 const maxLimit = parseInt(paxInputEl.dataset.max, 10) || 3;
-                if (val < maxLimit) {
-                    paxInputEl.value = val + 1;
+                let val = parseInt(paxInputEl.value, 10) || 1;
+                if (val > maxLimit) {
+                    val = maxLimit;
+                    paxInputEl.value = String(val);
+                }
+                if (ctx.sumPax) ctx.sumPax.textContent = String(val);
+                if (typeof window.etbForceSyncActiveLeg === 'function') {
+                    window.etbForceSyncActiveLeg();
                 }
             });
         }

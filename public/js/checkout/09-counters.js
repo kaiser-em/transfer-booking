@@ -11,44 +11,12 @@
 
     etbApp.checkout.register('counters', function (ctx) {
         const {
-            checkoutRoot, bagMinusBtn, bagPlusBtn, bagInputEl, cabinBagMinusBtn, cabinBagPlusBtn,
-            cabinBagInputEl, seatMinusBtn, seatPlusBtn, seatInput, boosterMinusBtn, boosterPlusBtn,
+            checkoutRoot, seatMinusBtn, seatPlusBtn, seatInput, boosterMinusBtn, boosterPlusBtn,
             boosterInput, recalculateTotalWithTip
         } = ctx;
 
-        if (bagMinusBtn && bagPlusBtn && bagInputEl) {
-            bagMinusBtn.addEventListener('click', function () {
-                let val = parseInt(bagInputEl.value, 10) || 0;
-                if (val > 0) {
-                    bagInputEl.value = val - 1;
-                }
-            });
-
-            bagPlusBtn.addEventListener('click', function () {
-                let val = parseInt(bagInputEl.value, 10) || 0;
-                // Déverrouillé : le client peut ajouter ses bagages librement (jusqu'à 20)
-                if (val < 20) {
-                    bagInputEl.value = val + 1;
-                }
-            });
-        }
-
-        // Compteur Cabin Bags (Bagages cabine) déverrouillé jusqu'à 20
-        if (cabinBagMinusBtn && cabinBagPlusBtn && cabinBagInputEl) {
-            cabinBagMinusBtn.addEventListener('click', function () {
-                let val = parseInt(cabinBagInputEl.value, 10) || 0;
-                if (val > 0) {
-                    cabinBagInputEl.value = val - 1;
-                }
-            });
-
-            cabinBagPlusBtn.addEventListener('click', function () {
-                let val = parseInt(cabinBagInputEl.value, 10) || 0;
-                if (val < 20) {
-                    cabinBagInputEl.value = val + 1;
-                }
-            });
-        }
+        // Les compteurs de bagages (+/-) ont été remplacés par le popup "Bags"
+        // (module checkout/13-bags-modal) : voir #etb-chk-bags-trigger.
 
         // Récupère le pourcentage de pourboire actuellement sélectionné
         const getCurrentTipPercent = () => {

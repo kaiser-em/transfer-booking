@@ -79,31 +79,85 @@
         const guestFields     = checkoutRoot.querySelector('#etb-guest-booker-fields');
         ctx.guestFields = guestFields;
 
-        // Compteurs passagers, bagages et sièges enfants
-        const paxMinusBtn     = checkoutRoot.querySelector('.etb-pax-minus');
-        ctx.paxMinusBtn = paxMinusBtn;
-        const paxPlusBtn      = checkoutRoot.querySelector('.etb-pax-plus');
-        ctx.paxPlusBtn = paxPlusBtn;
+        // Compteurs passagers (anciens boutons +/- retirés : select plafonné)
         const paxInputEl      = checkoutRoot.querySelector('#etb-chk-pax-input');
         ctx.paxInputEl = paxInputEl;
         const paxHint         = checkoutRoot.querySelector('#etb-chk-max-pax-hint');
         ctx.paxHint = paxHint;
+        ctx.paxMinusBtn = null;
+        ctx.paxPlusBtn  = null;
 
-        const bagMinusBtn     = checkoutRoot.querySelector('.etb-bag-minus');
-        ctx.bagMinusBtn = bagMinusBtn;
-        const bagPlusBtn      = checkoutRoot.querySelector('.etb-bag-plus');
-        ctx.bagPlusBtn = bagPlusBtn;
+        /**
+         * Reconstruit les options du dropdown personnalisé Passagers (1..maxPax)
+         * et applique la valeur désirée en la plafonnant.
+         */
+        ctx.rebuildPaxOptions = function (maxPax, desired) {
+            maxPax = parseInt(maxPax, 10) || 1;
+            if (!paxInputEl) return 1;
+            var current = parseInt(paxInputEl.value, 10) || 1;
+            var next    = Math.min(parseInt(desired, 10) || current, maxPax);
+            if (next < 1) next = 1;
+
+            var paxCustomEl = checkoutRoot.querySelector('.etb-pax-custom-select');
+            var paxMenuEl   = paxCustomEl ? (paxCustomEl._portalMenu || paxCustomEl.querySelector('.etb-luxury-select-menu')) : null;
+            var existingOpts = paxMenuEl ? paxMenuEl.querySelectorAll('.etb-luxury-select-option').length : 0;
+
+            if (paxInputEl.dataset.max !== String(maxPax) || existingOpts !== maxPax) {
+                if (paxMenuEl) {
+                    var html = '';
+                    var checkSvg = '<svg class="etb-luxury-select-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                    for (var i = 1; i <= maxPax; i++) {
+                        var isSel = (i === next);
+                        html += '<button type="button" role="option" data-value="' + i + '" aria-selected="' + (isSel ? 'true' : 'false') + '" class="etb-luxury-select-option' + (isSel ? ' is-selected' : '') + '"><span class="etb-luxury-select-opt-label">' + i + '</span>' + checkSvg + '</button>';
+                    }
+                    paxMenuEl.innerHTML = html;
+                }
+                paxInputEl.dataset.max = String(maxPax);
+            }
+            paxInputEl.value = String(next);
+            if (typeof ctx.syncPaxCustomSelect === 'function') {
+                ctx.syncPaxCustomSelect(next);
+            }
+            if (paxHint) paxHint.textContent = etbApp.utils.etbT('Max:') + ' ' + maxPax;
+            return next;
+        };
+
         const bagInputEl      = checkoutRoot.querySelector('#etb-chk-bag-input');
         ctx.bagInputEl = bagInputEl;
-        const bagHint         = checkoutRoot.querySelector('#etb-chk-max-bag-hint');
-        ctx.bagHint = bagHint;
+        ctx.bagMinusBtn = null;
+        ctx.bagPlusBtn  = null;
+        ctx.bagHint     = null;
 
-        const cabinBagMinusBtn = checkoutRoot.querySelector('.etb-cabin-bag-minus');
-        ctx.cabinBagMinusBtn = cabinBagMinusBtn;
-        const cabinBagPlusBtn  = checkoutRoot.querySelector('.etb-cabin-bag-plus');
-        ctx.cabinBagPlusBtn = cabinBagPlusBtn;
         const cabinBagInputEl  = checkoutRoot.querySelector('#etb-chk-cabin-bag-input');
         ctx.cabinBagInputEl = cabinBagInputEl;
+        ctx.cabinBagMinusBtn = null;
+        ctx.cabinBagPlusBtn  = null;
+
+        // ── NOUVEAU : popup Bagages (3 types : Small / Medium / Large) ──
+        const mediumBagInputEl = checkoutRoot.querySelector('#etb-chk-medium-bag-input');
+        ctx.mediumBagInputEl = mediumBagInputEl;
+        const bagsTriggerBtn   = checkoutRoot.querySelector('#etb-chk-bags-trigger');
+        ctx.bagsTriggerBtn = bagsTriggerBtn;
+        const bagsPreviewEl    = checkoutRoot.querySelector('#etb-chk-bags-preview');
+        ctx.bagsPreviewEl = bagsPreviewEl;
+        const bagsModalEl      = checkoutRoot.querySelector('#etb-bags-modal');
+        ctx.bagsModalEl = bagsModalEl;
+        const bagsSegmentEl    = checkoutRoot.querySelector('#etb-bags-modal-segment');
+        ctx.bagsSegmentEl = bagsSegmentEl;
+        const bagsSaveBtn      = checkoutRoot.querySelector('#etb-bags-save');
+        ctx.bagsSaveBtn = bagsSaveBtn;
+        const bagsClearBtn     = checkoutRoot.querySelector('#etb-bags-clear');
+        ctx.bagsClearBtn = bagsClearBtn;
+        ctx.bagSelectEls = {
+            small:  checkoutRoot.querySelector('#etb-bag-small-select'),
+            medium: checkoutRoot.querySelector('#etb-bag-medium-select'),
+            large:  checkoutRoot.querySelector('#etb-bag-large-select')
+        };
+        ctx.bagLabelEls = {
+            small:  checkoutRoot.querySelector('#etb-bags-row-small-label'),
+            medium: checkoutRoot.querySelector('#etb-bags-row-medium-label'),
+            large:  checkoutRoot.querySelector('#etb-bags-row-large-label')
+        };
 
         const seatMinusBtn    = checkoutRoot.querySelector('.etb-seat-minus');
         ctx.seatMinusBtn = seatMinusBtn;

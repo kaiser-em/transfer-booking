@@ -331,19 +331,23 @@ class ETB_LimoExpress {
         $dropoff_info     = ! empty( $data['dropoff_info'] ) ? $data['dropoff_info'] : $pickup_address;
         $total_passengers = intval( $data['adults'] ) + intval( $data['children'] );
 
-        // Détail des bagages (Checked Luggage + Cabin Bags)
+        // Détail des bagages (Small + Medium + Large)
         $total_luggage_sum = intval( $data['luggage'] ?? 0 );
-        $checked_luggage   = isset( $data['checked_luggage'] ) ? intval( $data['checked_luggage'] ) : $total_luggage_sum;
-        $cabin_bags        = isset( $data['cabin_bags'] ) ? intval( $data['cabin_bags'] ) : 0;
+        $checked_luggage   = isset( $data['checked_luggage'] ) ? intval( $data['checked_luggage'] ) : $total_luggage_sum; // Large
+        $medium_luggage    = isset( $data['medium_luggage'] ) ? intval( $data['medium_luggage'] ) : 0;
+        $cabin_bags        = isset( $data['cabin_bags'] ) ? intval( $data['cabin_bags'] ) : 0; // Small
 
         $luggage_detail_str = (string) $total_luggage_sum;
-        if ( $checked_luggage > 0 || $cabin_bags > 0 ) {
+        if ( $checked_luggage > 0 || $medium_luggage > 0 || $cabin_bags > 0 ) {
             $luggage_parts = array();
-            if ( $checked_luggage > 0 ) {
-                $luggage_parts[] = sprintf( '%d Grand', $checked_luggage );
-            }
             if ( $cabin_bags > 0 ) {
-                $luggage_parts[] = sprintf( '%d Petit', $cabin_bags );
+                $luggage_parts[] = sprintf( '%d Small', $cabin_bags );
+            }
+            if ( $medium_luggage > 0 ) {
+                $luggage_parts[] = sprintf( '%d Medium', $medium_luggage );
+            }
+            if ( $checked_luggage > 0 ) {
+                $luggage_parts[] = sprintf( '%d Large', $checked_luggage );
             }
             $luggage_detail_str = sprintf( '%d (%s)', $total_luggage_sum, implode( ' + ', $luggage_parts ) );
         }
