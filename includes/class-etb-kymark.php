@@ -373,18 +373,10 @@ class ETB_Kymark {
         $is_submit_request = ! empty( $data['is_submit_request'] );
         $is_standard       = ! $is_urgent_booking && ! $is_upon_request && ! $is_custom_quote && ! $is_submit_request;
 
-        // Extraction du siège bébé depuis les extra_fees pour l'inclure dans le prix du trip
-        $child_seat_fee_trip = 0.0;
-        $extra_fees_trip = (array) ( $data['extra_fees'] ?? array() );
-        foreach ( $extra_fees_trip as $fee ) {
-            if ( ! empty( $fee['active'] ) && ! empty( $fee['category'] ) && 'child_seat_fee' === $fee['category'] ) {
-                $child_seat_fee_trip = floatval( $fee['amount'] ?? 0 );
-                break;
-            }
-        }
-
         // 8. ÉTAPE 1 — Création de la course : POST /v1/trips
-        //    Le 'price' inclut le tarif de transport + siège bébé (facturés comme prix de course).
+        //    Le 'price' inclut uniquement le tarif de transport (base_fare).
+        //    Les sièges bébé / rehausseurs sont envoyés séparément via
+        //    POST /v1/trip_fees_discounts pour éviter le double comptage.
         //    Le tip est envoyé séparément via 'gratuity'. Le total client reste
         //    dans le shuttle_booking (total_price).
         //    Le flux Booking standard est inchangé (status confirmed). Les autres types
@@ -395,7 +387,7 @@ class ETB_Kymark {
             'dropoff_address'         => $dropoff_address,
             'pickup_date'             => $pickup_iso,
             'passenger_count'         => $total_passengers,
-            'price'                   => (float) round( (float) ( $data['pricing']['base_fare'] ?? $grand_total ) + $child_seat_fee_trip, 2 ),
+            'price'                   => (float) round( (float) ( $data['pricing']['base_fare'] ?? $grand_total ), 2 ),
             'status'                  => $is_standard ? 'confirmed' : 'quote',
             'payment_status'          => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
             'pricing_model'           => 'flat_rate',
