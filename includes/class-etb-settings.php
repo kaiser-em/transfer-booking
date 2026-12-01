@@ -72,6 +72,9 @@ class ETB_Settings {
         $new_input['address_provider']    = ! empty( $input['address_provider'] ) ? sanitize_text_field( $input['address_provider'] ) : 'google';
         $new_input['google_maps_api_key'] = ! empty( $input['google_maps_api_key'] ) ? sanitize_text_field( trim( $input['google_maps_api_key'] ) ) : '';
         $new_input['mapbox_token']         = ! empty( $input['mapbox_token'] ) ? sanitize_text_field( trim( $input['mapbox_token'] ) ) : '';
+
+        // Clé API OAG (Flight Info) pour le checker de vol dans le checkout
+        $new_input['oag_api_key'] = ! empty( $input['oag_api_key'] ) ? sanitize_text_field( trim( $input['oag_api_key'] ) ) : '';
         $new_input['checkout_page_url']    = ! empty( $input['checkout_page_url'] ) ? esc_url_raw( trim( $input['checkout_page_url'] ) ) : '';
         $new_input['payment_page_url']     = ! empty( $input['payment_page_url'] ) ? esc_url_raw( trim( $input['payment_page_url'] ) ) : '';
         $new_input['transfer_page_url']    = ! empty( $input['transfer_page_url'] ) ? esc_url_raw( trim( $input['transfer_page_url'] ) ) : '';
@@ -389,6 +392,13 @@ class ETB_Settings {
                                         <td>
                                             <input type="password" name="etb_general_settings[google_maps_api_key]" value="<?php echo esc_attr( $options['google_maps_api_key'] ?? '' ); ?>" class="regular-text" placeholder="AIzaSy...">
                                             <p class="description">Activez les bibliothèques <strong>Places API</strong> et <strong>Maps JavaScript API</strong> sur Google Cloud Console.</p>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">Clé API OAG Flight Info</th>
+                                        <td>
+                                            <input type="password" name="etb_general_settings[oag_api_key]" value="<?php echo esc_attr( $options['oag_api_key'] ?? '' ); ?>" class="regular-text" placeholder="Clé API OAG...">
+                                            <p class="description">Clé API pour le <strong>checker de vol</strong> dans le checkout (état du vol en temps réel). Créer un compte développeur sur <a href="https://developer.oag.com/" target="_blank">OAG Developer Portal</a>.</p>
                                         </td>
                                     </tr>
                                     <tr id="etb_row_mapbox_key" style="<?php echo ( 'mapbox' === $provider ) ? '' : 'display: none;'; ?>">
