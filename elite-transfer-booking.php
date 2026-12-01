@@ -226,6 +226,7 @@ class Elite_Transfer_Booking {
             'bootstrap/start',
             'bootstrap/return-to-booking',
             'bootstrap/checkout-persist',
+            'checkout/14-flight-checker',
         );
         $prev_handle = '';
         foreach ( $js_modules as $index => $module ) {
