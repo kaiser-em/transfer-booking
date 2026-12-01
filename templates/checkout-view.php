@@ -510,6 +510,7 @@ if ( $etb_is_editing ) {
                                             data-vehicle="<?php echo esc_attr( $leg['vehicle_name'] ); ?>"
                                             data-route="<?php echo esc_attr( $route_label ); ?>"
                                             data-date="<?php echo esc_attr( $leg_date_formatted ); ?>"
+                                            data-raw-date="<?php echo esc_attr( $leg['date'] ?? '' ); ?>"
                                             data-max-pax="<?php echo esc_attr( $leg['pax'] ); ?>"
                                             data-max-bag="<?php echo esc_attr( $leg['bag'] ); ?>"
                                             data-mode="<?php echo esc_attr( $leg['mode'] ?? 'transfer' ); ?>"

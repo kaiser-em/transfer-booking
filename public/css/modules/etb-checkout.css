@@ -151,7 +151,7 @@ html, body {
 /* Champs & Grilles de saisie */
 .etb-chk-grid-2 {
     display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
+    grid-template-columns: 1fr !important;
     gap: 8px !important;
 }
 
@@ -2759,4 +2759,346 @@ button#etb-chk-submit-quote-btn:hover {
 [data-etb-theme="light"] .etb-checkout-wrapper input:-webkit-autofill::placeholder {
     color: rgba(148, 163, 184, 0.5) !important;
     opacity: 1 !important;
+}
+
+/* ==========================================================================
+   FLIGHT CHECKER OAG (CHECKOUT) — BOUTON INTÉGRÉ & THÉMATISATION DARK / LIGHT
+   ========================================================================== */
+.etb-floating-field.etb-has-flight-checker {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 8px 10px 8px 14px !important;
+    height: 62px !important;
+    min-height: 62px !important;
+}
+
+.etb-floating-field.etb-has-flight-checker .etb-flight-field-main {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+}
+
+.etb-floating-field.etb-has-flight-checker .etb-flight-field-main label {
+    margin-bottom: 3px !important;
+    line-height: 1.2 !important;
+}
+
+.etb-floating-field.etb-has-flight-checker .etb-flight-field-main input {
+    height: auto !important;
+    min-height: 22px !important;
+    line-height: 1.25 !important;
+    width: 100% !important;
+}
+
+.etb-chk-flight-check-btn {
+    flex: 0 0 auto !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    border: 1.5px solid var(--etb-brand, #fbac18) !important;
+    background: var(--etb-brand-soft, rgba(251, 172, 24, 0.12)) !important;
+    color: var(--etb-brand-ink, #fbac18) !important;
+    font-family: var(--etb-font-family, inherit) !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: 0.01em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease !important;
+}
+
+.etb-chk-flight-check-btn[hidden] {
+    display: none !important;
+}
+
+.etb-chk-flight-check-btn svg {
+    flex-shrink: 0 !important;
+    stroke: currentColor !important;
+}
+
+.etb-chk-flight-check-btn:hover:not(:disabled) {
+    background: var(--etb-brand, #fbac18) !important;
+    border-color: var(--etb-brand, #fbac18) !important;
+    color: var(--etb-on-brand, #201503) !important;
+}
+
+.etb-chk-flight-check-btn:disabled,
+.etb-chk-flight-check-btn.is-loading {
+    opacity: 0.65 !important;
+    cursor: wait !important;
+}
+
+.etb-flight-checker-panel {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 12px !important;
+    padding: 14px 16px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid var(--etb-border-light, rgba(255, 255, 255, 0.14)) !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    box-sizing: border-box !important;
+}
+
+.etb-flight-checker-panel[hidden] {
+    display: none !important;
+}
+
+[data-etb-theme="light"] .etb-flight-checker-panel {
+    background: var(--etb-bg-surface, #f9f9f9) !important;
+    border-color: var(--etb-border-main, #e5e5e5) !important;
+    color: var(--etb-text-primary, #0d0d0d) !important;
+}
+
+.etb-fc-loading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    color: var(--etb-text-secondary, #94a3b8) !important;
+    font-size: 13px !important;
+}
+
+.etb-fc-loading strong {
+    color: var(--etb-text-primary, #ffffff) !important;
+    background: transparent !important;
+}
+
+.etb-fc-alert {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+.etb-fc-alert--error {
+    background: var(--etb-danger-bg, rgba(248, 113, 113, 0.12)) !important;
+    border: 1px solid var(--etb-danger-border, rgba(248, 113, 113, 0.4)) !important;
+    color: var(--etb-danger, #f87171) !important;
+}
+
+.etb-fc-alert-icon {
+    flex-shrink: 0 !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+}
+
+.etb-fc-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 12px !important;
+    border-bottom: 1px solid var(--etb-border-light, rgba(255, 255, 255, 0.1)) !important;
+}
+
+[data-etb-theme="light"] .etb-fc-head {
+    border-bottom-color: var(--etb-border-main, #e5e5e5) !important;
+}
+
+.etb-fc-flight-id {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+}
+
+.etb-fc-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 3px 8px !important;
+    border-radius: 6px !important;
+    background: var(--etb-brand-soft, rgba(251, 172, 24, 0.12)) !important;
+    border: 1px solid rgba(251, 172, 24, 0.35) !important;
+    color: var(--etb-brand-ink, #fbac18) !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+}
+
+.etb-fc-code {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    letter-spacing: 0.02em !important;
+}
+
+.etb-fc-aircraft {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--etb-text-secondary, #94a3b8) !important;
+}
+
+.etb-fc-status {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 3px 10px !important;
+    border-radius: 50px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em !important;
+}
+
+.etb-fc-status--success {
+    background: var(--etb-success-bg, rgba(74, 222, 128, 0.12)) !important;
+    color: var(--etb-success, #4ade80) !important;
+}
+
+.etb-fc-status--warning {
+    background: var(--etb-warning-bg, rgba(251, 191, 36, 0.12)) !important;
+    color: var(--etb-warning, #fbbf24) !important;
+}
+
+.etb-fc-status--danger {
+    background: var(--etb-danger-bg, rgba(248, 113, 113, 0.12)) !important;
+    color: var(--etb-danger, #f87171) !important;
+}
+
+.etb-fc-status--info {
+    background: var(--etb-info-bg, rgba(96, 165, 250, 0.12)) !important;
+    color: var(--etb-info, #60a5fa) !important;
+}
+
+.etb-fc-status--neutral {
+    background: var(--etb-bg-elevated, #1a2336) !important;
+    color: var(--etb-text-secondary, #cdcdcd) !important;
+}
+
+.etb-fc-route {
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+.etb-fc-airport {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    min-width: 0 !important;
+}
+
+.etb-fc-airport--arr {
+    text-align: right !important;
+    align-items: flex-end !important;
+}
+
+.etb-fc-dir-label {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    color: var(--etb-text-muted, #64748b) !important;
+}
+
+.etb-fc-iata {
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+    line-height: 1.2 !important;
+}
+
+.etb-fc-time {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--etb-text-secondary, #cdcdcd) !important;
+}
+
+.etb-fc-time-est {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--etb-brand-ink, #fbac18) !important;
+}
+
+.etb-fc-route-arrow {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 50% !important;
+    background: var(--etb-brand-soft, rgba(251, 172, 24, 0.12)) !important;
+    color: var(--etb-brand-ink, #fbac18) !important;
+    flex-shrink: 0 !important;
+}
+
+.etb-fc-meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-top: 12px !important;
+    padding-top: 10px !important;
+    border-top: 1px dashed var(--etb-border-light, rgba(255, 255, 255, 0.12)) !important;
+}
+
+[data-etb-theme="light"] .etb-fc-meta {
+    border-top-color: var(--etb-border-main, #e5e5e5) !important;
+}
+
+.etb-fc-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 3px 9px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    background: var(--etb-bg-input, #000000) !important;
+    border: 1px solid var(--etb-border-light, rgba(255, 255, 255, 0.12)) !important;
+    color: var(--etb-text-secondary, #cdcdcd) !important;
+}
+
+[data-etb-theme="light"] .etb-fc-chip {
+    background: var(--etb-bg-card, #ffffff) !important;
+    border-color: var(--etb-border-main, #e5e5e5) !important;
+    color: var(--etb-text-secondary, #5d5d5d) !important;
+}
+
+@keyframes etbFlightSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.etb-fc-spin {
+    animation: etbFlightSpin 0.9s linear infinite !important;
+}
+
+@media (max-width: 480px) {
+    .etb-floating-field.etb-has-flight-checker {
+        padding: 8px 8px 8px 12px !important;
+        gap: 8px !important;
+    }
+
+    .etb-chk-flight-check-btn {
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 10px !important;
+        font-size: 12px !important;
+        gap: 5px !important;
+    }
+
+    .etb-fc-route {
+        gap: 8px !important;
+    }
+
+    .etb-fc-iata {
+        font-size: 16px !important;
+    }
 }

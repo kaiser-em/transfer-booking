@@ -1,16 +1,121 @@
 /**
  * Elite Transfer Booking — Checkout : Checker de vol OAG
  *
- * Ajoute un bouton « Check flight » à côté du champ numéro de vol.
- * Appelle l'endpoint AJAX serveur (wp_ajax_etb_check_flight) qui interroge
- * l'API OAG Flight Info avec la clé secrète (jamais exposée au front).
- * Affiche le résultat dans un panneau sous le champ.
+ * Place le bouton « Check flight » à l'intérieur du champ numéro de vol
+ * (visible uniquement lorsque le champ est rempli) et affiche le résultat
+ * dans un panneau thématisé (Dark / Light) sous le champ.
  */
 (function () {
     'use strict';
 
+    var CLOCK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
+    var SPINNER_ICON = '<svg class="etb-fc-spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>';
+    var PLANE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>';
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatVariation(variation) {
+        if (!variation) return '';
+        var match = String(variation).trim().match(/^[+-]?(?:(\d+)\.)?(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+        if (!match) return '';
+
+        var days  = parseInt(match[1] || '0', 10);
+        var hours = parseInt(match[2] || '0', 10);
+        var mins  = parseInt(match[3] || '0', 10);
+        if (days === 0 && hours === 0 && mins === 0) return '';
+
+        var parts = [];
+        if (days > 0) parts.push(days + 'd');
+        if (hours > 0) parts.push(hours + 'h');
+        if (mins > 0) parts.push((hours > 0 || days > 0) ? (mins + 'm') : (mins + ' min'));
+        return parts.join(' ');
+    }
+
+    function formatFlightState(state) {
+        var map = {
+            scheduled: 'Scheduled',
+            outgate:   'Out Gate',
+            inair:     'In Air',
+            landed:    'Landed',
+            ingate:    'Arrived',
+            canceled:  'Canceled',
+            cancelled: 'Canceled'
+        };
+        var key = String(state || '').toLowerCase();
+        return map[key] || state || '';
+    }
+
+    function buildStatusBadge(flight, direction) {
+        var rawState  = flight.status || '';
+        var stateKey  = rawState.toLowerCase();
+        var stateText = formatFlightState(rawState);
+
+        if (stateKey === 'canceled' || stateKey === 'cancelled') {
+            return { text: 'Canceled', tone: 'danger' };
+        }
+
+        if (String(flight.irregular_operation || '').toLowerCase() === 'diversion') {
+            var divText = flight.diversion_airport ? ('Diverted → ' + flight.diversion_airport) : 'Diverted';
+            return { text: divText, tone: 'danger' };
+        }
+
+        // Privilégier l'arrivée pour une prise en charge aéroport, sinon le départ
+        var timeliness = (direction === 'departure')
+            ? (flight.timeliness_departure || flight.timeliness_arrival || '')
+            : (flight.timeliness_arrival || flight.timeliness_departure || '');
+        var variation = (direction === 'departure')
+            ? (flight.variation_departure || flight.variation_arrival || '')
+            : (flight.variation_arrival || flight.variation_departure || '');
+
+        var tKey = String(timeliness).toLowerCase();
+        var varLabel = formatVariation(variation);
+
+        if (tKey === 'delayed') {
+            var delayLabel = varLabel ? ('Delayed ' + varLabel) : 'Delayed';
+            var text = (stateText && stateKey !== 'scheduled') ? (stateText + ' · ' + delayLabel) : delayLabel;
+            return { text: text, tone: 'warning' };
+        }
+
+        if (tKey === 'early') {
+            var earlyLabel = varLabel ? ('Early ' + varLabel) : 'Early';
+            var earlyText = (stateText && stateKey !== 'scheduled') ? (stateText + ' · ' + earlyLabel) : earlyLabel;
+            return { text: earlyText, tone: 'success' };
+        }
+
+        if (tKey === 'ontime') {
+            var onTimeText = stateText ? (stateText + ' · On time') : 'On time';
+            return { text: onTimeText, tone: 'success' };
+        }
+
+        return { text: stateText, tone: getStatusTone(rawState) };
+    }
+
+    function getStatusTone(status) {
+        var s = String(status || '').toLowerCase();
+        if (!s) return 'neutral';
+        if (s.indexOf('cancel') !== -1) return 'danger';
+        if (s.indexOf('delay') !== -1) return 'warning';
+        if (s.indexOf('landed') !== -1 || s.indexOf('ingate') !== -1 || s.indexOf('ontime') !== -1 || s.indexOf('scheduled') !== -1 || s.indexOf('inair') !== -1 || s.indexOf('outgate') !== -1) {
+            return 'success';
+        }
+        return 'info';
+    }
+
+    function formatLocalTime(val) {
+        if (!val) return '—';
+        return String(val).replace('T', ' ').replace(/:00$/, '');
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
-        var root   = document.querySelector('#etb-checkout-app');
+        var root = document.querySelector('#etb-checkout-app');
         if (!root) return;
 
         var flightInput  = root.querySelector('#etb-flight-number');
@@ -21,180 +126,251 @@
                         root.querySelector('input[name="etb_date"]') ||
                         root.querySelector('#etb-booking-date');
 
-        // Crée un wrapper flex autour de l'input + bouton, et un panel résultat en dessous
-        function ensureChecker(inputEl, suffix) {
-            var existing = root.querySelector('#etb-flight-checker-wrap-' + suffix);
-            if (existing) return existing;
+        function getActiveFlightDate() {
+            var activeLegBtn = root.querySelector('.etb-chk-leg-tab-btn.active');
+            if (activeLegBtn && activeLegBtn.dataset && activeLegBtn.dataset.rawDate) {
+                return activeLegBtn.dataset.rawDate.trim();
+            }
+            return dateInput ? dateInput.value.trim() : '';
+        }
 
-            var wrap = document.createElement('div');
-            wrap.id = 'etb-flight-checker-wrap-' + suffix;
-            wrap.style.display = 'flex';
-            wrap.style.alignItems = 'center';
-            wrap.style.gap = '8px';
-            wrap.style.flexWrap = 'wrap';
+        function ensureChecker(inputEl, suffix, direction) {
+            var fieldBox = inputEl.closest('#etb-chk-flight-field-' + suffix) || inputEl.parentNode.parentNode;
+            var floatingBox = inputEl.closest('.etb-floating-field') || inputEl.parentNode;
+            if (!fieldBox || !floatingBox) return null;
+
+            var existingBtn = floatingBox.querySelector('.etb-chk-flight-check-btn');
+            if (existingBtn) {
+                return {
+                    btn: existingBtn,
+                    panel: root.querySelector('#etb-flight-checker-panel-' + suffix),
+                    input: inputEl,
+                    direction: direction
+                };
+            }
+
+            // Regroupe label + input à gauche dans .etb-flight-field-main, et place le bouton à droite dans .etb-floating-field
+            floatingBox.classList.add('etb-has-flight-checker');
+
+            var mainCol = document.createElement('div');
+            mainCol.className = 'etb-flight-field-main';
+
+            var labelEl = floatingBox.querySelector('label');
+            if (labelEl) mainCol.appendChild(labelEl);
+            mainCol.appendChild(inputEl);
 
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'etb-chk-flight-check-btn';
-            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> <span style="font-size:12px;">Check flight</span>';
-            btn.style.padding = '6px 12px';
-            btn.style.fontSize = '12px';
-            btn.style.borderRadius = '6px';
-            btn.style.border = '1px solid var(--etb-border-light, #cbd5e1)';
-            btn.style.background = '#ffffff';
-            btn.style.cursor = 'pointer';
-            btn.style.display = 'inline-flex';
-            btn.style.alignItems = 'center';
-            btn.style.gap = '6px';
-            btn.style.minWidth = 'auto';
-            btn.style.flexShrink = '0';
+            btn.innerHTML = CLOCK_ICON + '<span>Check flight</span>';
+            btn.hidden = (inputEl.value.trim() === '');
+
+            floatingBox.appendChild(mainCol);
+            floatingBox.appendChild(btn);
 
             var panel = document.createElement('div');
             panel.id = 'etb-flight-checker-panel-' + suffix;
             panel.className = 'etb-flight-checker-panel';
-            panel.style.display = 'none';
-            panel.style.marginTop = '10px';
-            panel.style.padding = '14px 16px';
-            panel.style.borderRadius = '10px';
-            panel.style.border = '1px solid var(--etb-border-light, #e2e8f0)';
-            panel.style.background = '#f8fafc';
-            panel.style.fontSize = '13px';
-            panel.style.lineHeight = '1.6';
-            panel.style.width = '100%';
-            panel.style.boxSizing = 'border-box';
+            panel.hidden = true;
+            fieldBox.appendChild(panel);
 
-            // Déplacer l'input existant dans le wrap, puis ajouter le bouton
-            inputEl.parentNode.insertBefore(wrap, inputEl);
-            wrap.appendChild(inputEl);
-            wrap.appendChild(btn);
-            inputEl.parentNode.parentNode.insertBefore(panel, inputEl.parentNode.nextSibling);
-
-            return { btn: btn, panel: panel };
+            return { btn: btn, panel: panel, input: inputEl, direction: direction };
         }
 
-        var checkerP = flightInput  ? ensureChecker(flightInput, 'pickup')  : null;
-        var checkerD = flightInputD ? ensureChecker(flightInputD, 'dropoff') : null;
+        var checkerP = flightInput  ? ensureChecker(flightInput, 'pickup', 'arrival')     : null;
+        var checkerD = flightInputD ? ensureChecker(flightInputD, 'dropoff', 'departure') : null;
 
-        function runChecker(btn, panel, flightEl, dateEl) {
-            var fn = flightEl ? flightEl.value.trim() : '';
+        function syncButtonVisibility(checker) {
+            if (!checker || !checker.btn || !checker.input) return;
+            var hasValue = checker.input.value.trim().length > 0;
+            checker.btn.hidden = !hasValue;
+            if (!hasValue && checker.panel) {
+                checker.panel.hidden = true;
+                checker.panel.innerHTML = '';
+            }
+        }
+
+        function resetBtn(btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-loading');
+            btn.innerHTML = CLOCK_ICON + '<span>Check flight</span>';
+        }
+
+        function renderError(panel, message) {
+            panel.hidden = false;
+            panel.innerHTML =
+                '<div class="etb-fc-alert etb-fc-alert--error">' +
+                    '<span class="etb-fc-alert-icon" aria-hidden="true">⚠</span>' +
+                    '<span>' + escapeHtml(message) + '</span>' +
+                '</div>';
+        }
+
+        function runChecker(checker) {
+            if (!checker || !checker.input) return;
+            var btn = checker.btn;
+            var panel = checker.panel;
+            var fn = checker.input.value.trim();
+
             if (!fn) {
-                panel.style.display = 'none';
-                panel.innerHTML = '';
+                syncButtonVisibility(checker);
+                return;
+            }
+
+            if (typeof etbAjax === 'undefined' || !etbAjax.ajax_url) {
+                renderError(panel, 'Configuration AJAX indisponible.');
                 return;
             }
 
             btn.disabled = true;
-            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M21 12a9 9 0 11-6.232-3.695 5.5 5.5 0 00-3.233 3.233 9 9 0 013.233-.537z"></path></svg> <span style="font-size:12px;">Recherche…</span>';
-            panel.style.display = 'block';
-            panel.innerHTML = '<div style="color:#64748b; font-size:13px;">Recherche du vol <strong>' + fn + '</strong>…</div>';
+            btn.classList.add('is-loading');
+            btn.innerHTML = SPINNER_ICON + '<span>Recherche…</span>';
 
-            var fd = dateEl ? dateEl.value.trim() : '';
-            var fdFormatted = '';
-            if (fd) {
-                fdFormatted = fd;
-            }
+            panel.hidden = false;
+            panel.innerHTML =
+                '<div class="etb-fc-loading">' +
+                    SPINNER_ICON +
+                    '<span>Recherche du vol <strong>' + escapeHtml(fn.toUpperCase()) + '</strong>…</span>' +
+                '</div>';
+
+            var fd = getActiveFlightDate();
 
             fetch(etbAjax.ajax_url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: new URLSearchParams({
-                    action:      'etb_check_flight',
-                    nonce:       etbAjax.nonce,
-                    flight_number: fn,
-                    flight_date: fdFormatted,
+                    action:           'etb_check_flight',
+                    nonce:            etbAjax.nonce,
+                    flight_number:    fn,
+                    flight_date:      fd,
+                    flight_direction: checker.direction || '',
                 }),
             })
             .then(function (r) { return r.json(); })
             .then(function (resp) {
-                btn.disabled = false;
-                btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> <span style="font-size:12px;">Check flight</span>';
+                resetBtn(btn);
 
-                if (!resp.success) {
-                    panel.innerHTML = '<div style="color:#dc2626; font-size:13px;">⚠ ' + (resp.data && resp.data.message ? resp.data.message : 'Erreur inconnue') + '</div>';
+                if (!resp || !resp.success) {
+                    var msg = (resp && resp.data && resp.data.message) ? resp.data.message : 'Erreur inconnue';
+                    renderError(panel, msg);
                     return;
                 }
 
-                var f = resp.data.flight || {};
+                var f = (resp.data && resp.data.flight) ? resp.data.flight : {};
+                var badge = buildStatusBadge(f, checker.direction);
+
                 var html = '';
 
-                html += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">';
-                html += '<span style="background:#0f172a;color:#fbac18;font-size:11px;font-weight:800;padding:2px 6px;border-radius:4px;">FLIGHT</span>';
-                html += '<strong style="font-size:14px;">' + (f.flight_number || fn) + '</strong>';
-                if (f.status) {
-                    var statusColor = f.status.toLowerCase().includes('delay') ? '#f59e0b' : (f.status.toLowerCase().includes('cancel') ? '#dc2626' : '#16a34a');
-                    html += '<span style="margin-left:auto;font-size:11px;color:' + statusColor + ';">' + f.status + '</span>';
+                // En-tête : badge FLIGHT + numéro + avion/compagnie + statut
+                html += '<div class="etb-fc-head">';
+                html += '<div class="etb-fc-flight-id">';
+                html += '<span class="etb-fc-badge">FLIGHT</span>';
+                html += '<span class="etb-fc-code">' + escapeHtml(f.flight_number || fn.toUpperCase()) + '</span>';
+                if (f.aircraft_type) {
+                    html += '<span class="etb-fc-aircraft">' + escapeHtml(f.aircraft_type) + '</span>';
+                }
+                html += '</div>';
+                if (badge.text) {
+                    html += '<span class="etb-fc-status etb-fc-status--' + badge.tone + '">' + escapeHtml(badge.text) + '</span>';
                 }
                 html += '</div>';
 
+                // Itinéraire Départ -> Arrivée
                 if (f.origin_iata || f.dest_iata) {
-                    html += '<div style="display:flex; align-items:center; justify-content:space-between; font-size:12px; margin-bottom:6px;">';
-                    html += '<div>';
-                    html += '<div style="font-size:11px;color:#64748b;">DEPARTS</div>';
-                    html += '<div style="font-weight:700;color:#0f172a;">' + (f.origin_iata || '—') + '</div>';
-                    html += '<div style="font-size:11px;color:#64748b; margin-top:2px;">' + (f.origin_name || '') + '</div>';
+                    html += '<div class="etb-fc-route">';
+
+                    html += '<div class="etb-fc-airport etb-fc-airport--dep">';
+                    html += '<span class="etb-fc-dir-label">DEPARTS</span>';
+                    html += '<span class="etb-fc-iata">' + escapeHtml(f.origin_iata || '—') + '</span>';
+                    if (f.scheduled_departure) {
+                        html += '<span class="etb-fc-time">' + escapeHtml(formatLocalTime(f.scheduled_departure)) + '</span>';
+                    }
+                    if (f.actual_departure && f.actual_departure !== f.scheduled_departure) {
+                        html += '<span class="etb-fc-time-est">Est. ' + escapeHtml(formatLocalTime(f.actual_departure)) + '</span>';
+                    }
                     html += '</div>';
-                    html += '<div style="font-size:22px;font-weight:800;color:#0f172a; line-height:1;">→</div>';
-                    html += '<div>';
-                    html += '<div style="font-size:11px;color:#64748b;">ARRIVES</div>';
-                    html += '<div style="font-weight:700;color:#0f172a;">' + (f.dest_iata || '—') + '</div>';
-                    html += '<div style="font-size:11px;color:#64748b; margin-top:2px;">' + (f.dest_name || '') + '</div>';
+
+                    html += '<div class="etb-fc-route-arrow" aria-hidden="true">' + PLANE_ICON + '</div>';
+
+                    html += '<div class="etb-fc-airport etb-fc-airport--arr">';
+                    html += '<span class="etb-fc-dir-label">ARRIVES</span>';
+                    html += '<span class="etb-fc-iata">' + escapeHtml(f.dest_iata || '—') + '</span>';
+                    if (f.scheduled_arrival) {
+                        html += '<span class="etb-fc-time">' + escapeHtml(formatLocalTime(f.scheduled_arrival)) + '</span>';
+                    }
+                    if (f.actual_arrival && f.actual_arrival !== f.scheduled_arrival) {
+                        html += '<span class="etb-fc-time-est">Est. ' + escapeHtml(formatLocalTime(f.actual_arrival)) + '</span>';
+                    }
                     html += '</div>';
+
                     html += '</div>';
                 }
 
-                if (f.scheduled_departure || f.scheduled_arrival) {
-                    html += '<div style="display:flex; gap:16px; font-size:12px; margin-bottom:6px;">';
-                    html += '<div style="color:#64748b;">Scheduled</div>';
-                    html += '<div style="font-weight:600;color:#0f172a;">' + (f.scheduled_departure ? f.scheduled_departure.replace('T', ' ') : '—') + '</div>';
-                    html += '<div style="font-weight:600;color:#0f172a;">' + (f.scheduled_arrival ? f.scheduled_arrival.replace('T', ' ') : '—') + '</div>';
-                    html += '</div>';
-                }
+                // Détails terminaux / portes / bagages
+                var metaChips = [];
+                if (f.origin_terminal) metaChips.push('Dep. Terminal ' + f.origin_terminal);
+                if (f.gate_departure)  metaChips.push('Dep. Gate ' + f.gate_departure);
+                if (f.dest_terminal)   metaChips.push('Arr. Terminal ' + f.dest_terminal);
+                if (f.gate_arrival)    metaChips.push('Arr. Gate ' + f.gate_arrival);
+                if (f.baggage)         metaChips.push('Baggage ' + f.baggage);
 
-                if (f.actual_departure || f.actual_arrival) {
-                    html += '<div style="display:flex; gap:16px; font-size:12px; margin-bottom:6px;">';
-                    html += '<div style="color:#64748b;">Estimated</div>';
-                    html += '<div style="font-weight:600;color:#0f172a;">' + (f.actual_departure ? f.actual_departure.replace('T', ' ') : '—') + '</div>';
-                    html += '<div style="font-weight:600;color:#0f172a;">' + (f.actual_arrival ? f.actual_arrival.replace('T', ' ') : '—') + '</div>';
-                    html += '</div>';
-                }
-
-                if (f.origin_terminal || f.gate_departure || f.dest_terminal || f.gate_arrival) {
-                    html += '<div style="font-size:11px;color:#64748b; margin-bottom:6px;">';
-                    var bits = [];
-                    if (f.origin_terminal) bits.push('Terminal départ: ' + f.origin_terminal);
-                    if (f.gate_departure) bits.push('Porte départ: ' + f.gate_departure);
-                    if (f.dest_terminal) bits.push('Terminal arrivée: ' + f.dest_terminal);
-                    if (f.gate_arrival) bits.push('Porte arrivée: ' + f.gate_arrival);
-                    html += bits.join('  |  ');
-                    html += '</div>';
-                }
-
-                if (f.airline_name || f.aircraft_type) {
-                    html += '<div style="font-size:11px;color:#64748b; margin-bottom:6px;">';
-                    var airlineBits = [];
-                    if (f.airline_name) airlineBits.push(f.airline_name);
-                    if (f.aircraft_type) airlineBits.push(f.aircraft_type);
-                    html += airlineBits.join(' · ');
+                if (metaChips.length > 0) {
+                    html += '<div class="etb-fc-meta">';
+                    metaChips.forEach(function (chip) {
+                        html += '<span class="etb-fc-chip">' + escapeHtml(chip) + '</span>';
+                    });
                     html += '</div>';
                 }
 
                 panel.innerHTML = html;
             })
-            .catch(function (err) {
-                btn.disabled = false;
-                btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> <span style="font-size:12px;">Check flight</span>';
-                panel.innerHTML = '<div style="color:#dc2626; font-size:13px;">⚠ Erreur de connexion.</div>';
+            .catch(function () {
+                resetBtn(btn);
+                renderError(panel, 'Erreur de connexion.');
             });
         }
 
-        if (checkerP) {
-            checkerP.btn.addEventListener('click', function () {
-                runChecker(checkerP.btn, checkerP.panel, flightInput, dateInput);
+        function bindChecker(checker) {
+            if (!checker) return;
+            syncButtonVisibility(checker);
+
+            checker.input.addEventListener('input', function () {
+                syncButtonVisibility(checker);
+            });
+            checker.input.addEventListener('change', function () {
+                syncButtonVisibility(checker);
+            });
+            checker.btn.addEventListener('click', function () {
+                runChecker(checker);
+            });
+            checker.input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    runChecker(checker);
+                }
             });
         }
-        if (checkerD) {
-            checkerD.btn.addEventListener('click', function () {
-                runChecker(checkerD.btn, checkerD.panel, flightInputD, dateInput);
+
+        bindChecker(checkerP);
+        bindChecker(checkerD);
+
+        // Réinitialiser les panneaux et synchroniser le bouton quand on change d'onglet en mode multi-trajet
+        var legBtns = root.querySelectorAll('.etb-chk-leg-tab-btn');
+        if (legBtns.length > 0) {
+            legBtns.forEach(function (legBtn) {
+                legBtn.addEventListener('click', function () {
+                    setTimeout(function () {
+                        if (checkerP && checkerP.panel) {
+                            checkerP.panel.hidden = true;
+                            checkerP.panel.innerHTML = '';
+                        }
+                        if (checkerD && checkerD.panel) {
+                            checkerD.panel.hidden = true;
+                            checkerD.panel.innerHTML = '';
+                        }
+                        syncButtonVisibility(checkerP);
+                        syncButtonVisibility(checkerD);
+                    }, 0);
+                });
             });
         }
     });

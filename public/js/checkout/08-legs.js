@@ -160,6 +160,7 @@
                     const flightHintDropoff  = checkoutRoot.querySelector('#etb-chk-flight-hint-dropoff');
                     const flightFieldPickup  = checkoutRoot.querySelector('#etb-chk-flight-field-pickup');
                     const flightFieldDropoff = checkoutRoot.querySelector('#etb-chk-flight-field-dropoff');
+                    const airportGrid        = checkoutRoot.querySelector('#etb-chk-airport-grid');
                     const signField    = checkoutRoot.querySelector('#etb-chk-sign-field');
 
                     const showFlightField = (el) => { if (el) el.style.display = ''; };
@@ -177,6 +178,7 @@
                         if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('1 hour free waiting time after landing.');
                         showFlightField(flightFieldPickup);
                         showFlightField(flightFieldDropoff);
+                        if (airportGrid)  airportGrid.style.gridTemplateColumns = '';
                         if (signField)    signField.style.display  = 'block';
 
                         // Remplissage automatique de la pancarte si encore vide
@@ -192,6 +194,7 @@
                         if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
                         showFlightField(flightFieldPickup);
                         hideFlightField(flightFieldDropoff);
+                        if (airportGrid)  airportGrid.style.gridTemplateColumns = '1fr';
                         if (signField)    signField.style.display  = 'block';
 
                         // Remplissage automatique de la pancarte si encore vide
@@ -207,6 +210,7 @@
                         if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('e.g. Terminal 2E, AF 7704');
                         hideFlightField(flightFieldPickup);
                         showFlightField(flightFieldDropoff);
+                        if (airportGrid)  airportGrid.style.gridTemplateColumns = '1fr';
                         if (signField)    signField.style.display  = 'none';
                     } else {
                         // Trajet 100% ville : on affiche la carte Occasions à la place
