@@ -3478,15 +3478,15 @@ class ETB_Ajax {
             $flight_date = date( 'Y-m-d' );
         }
 
-        // Appel OAG Flight Info API (Flight Instances v2)
-        // Endpoint : GET https://api.oag.com/schedules/2.0/flights
+        // Appel OAG Flight Info API (Flight Info v2)
+        // Endpoint : GET https://api.oag.com/flight-info/2.0/flights
         // Header : Subscription-Key
         $oag_url = add_query_arg( array(
             'FlightNumber'   => $flight_number,
             'DepartureDateTime'=> $flight_date . 'T00:00:00',
             'version'        => 'v2',
             'CodeType'       => 'IATA,ICAO',
-        ), 'https://api.oag.com/schedules/2.0/flights' );
+        ), 'https://api.oag.com/flight-info/2.0/flights' );
 
         $response = wp_remote_get( $oag_url, array(
             'headers' => array(
