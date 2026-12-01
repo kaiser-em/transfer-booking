@@ -3443,9 +3443,15 @@ class ETB_Ajax {
 
     /**
      * Checker de vol OAG via AJAX (appelé depuis le checkout).
-     * Appelle l'API OAG Flight Info côté serveur (clé secrète jamais exposée au front).
+     * Appelle l'API OAG Flight Info v2 côté serveur (clé secrète jamais exposée au front).
      *
-     * POST body : flight_number, flight_date (YYYY-MM-DD, optionnel)
+     * POST body : flight_number (ex: AF7306), flight_date (YYYY-MM-DD, optionnel)
+     *
+     * Doc API : https://api.oag.com/flight-instances (GET /)
+     *   - FlightNumber : partie numérique uniquement (entier)
+     *   - CarrierCode : code IATA de la compagnie (ex: AF)
+     *   - DepartureDateTime : ISO 8601 date locale
+     *   - Header : Subscription-Key
      */
     public function handle_check_flight() {
         check_ajax_referer( 'etb_booking_nonce', 'nonce' );
@@ -3455,15 +3461,24 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Trop de vérifications de vol. Veuillez patienter.' ) );
         }
 
-        $flight_number = trim( $_POST['flight_number'] ?? '' );
-        $flight_date   = trim( $_POST['flight_date'] ?? '' );
+        $flight_input = trim( $_POST['flight_number'] ?? '' );
+        $flight_date  = trim( $_POST['flight_date'] ?? '' );
 
-        if ( empty( $flight_number ) ) {
+        if ( empty( $flight_input ) ) {
             wp_send_json_error( array( 'message' => 'Numéro de vol requis.' ) );
         }
 
-        // Normaliser le numéro de vol (supprimer espaces)
-        $flight_number = str_replace( ' ', '', strtoupper( $flight_number ) );
+        // Normaliser : supprimer espaces, majuscules
+        $flight_input = str_replace( ' ', '', strtoupper( $flight_input ) );
+
+        // Découper code compagnie (2 lettres) et numéro (chiffres)
+        // Ex: AF7306 -> carrier=AF, number=7306
+        $carrier_code = substr( $flight_input, 0, 2 );
+        $flight_num   = substr( $flight_input, 2 );
+
+        if ( ! preg_match( '/^[A-Z]{2}$/', $carrier_code ) || ! preg_match( '/^[0-9]{1,4}$/', $flight_num ) ) {
+            wp_send_json_error( array( 'message' => 'Numéro de vol invalide (ex: AF7306).' ) );
+        }
 
         // Récupération de la clé API OAG (côté serveur uniquement)
         $gen_settings = get_option( 'etb_general_settings', array() );
@@ -3473,20 +3488,22 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Clé API OAG non configurée dans les réglages ETB.' ) );
         }
 
-        // Date : aujourd'hui si non fournie
+        // Date : aujourd'hui si non fournie (format YYYY-MM-DD)
         if ( empty( $flight_date ) ) {
             $flight_date = date( 'Y-m-d' );
         }
 
-        // Appel OAG Flight Info API (Flight Info v2)
-        // Endpoint : GET https://api.oag.com/flight-info/2.0/flights
+        // Appel OAG Flight Info API v2
+        // Endpoint : GET https://api.oag.com/flight-instances
         // Header : Subscription-Key
         $oag_url = add_query_arg( array(
-            'FlightNumber'   => $flight_number,
-            'DepartureDateTime'=> $flight_date . 'T00:00:00',
-            'version'        => 'v2',
-            'CodeType'       => 'IATA,ICAO',
-        ), 'https://api.oag.com/flight-info/2.0/flights' );
+            'FlightNumber'    => (int) $flight_num,
+            'CarrierCode'     => $carrier_code,
+            'DepartureDateTime'=> $flight_date,
+            'CodeType'        => 'IATA,ICAO',
+            'Content'         => 'Status',
+            'Limit'           => 1,
+        ), 'https://api.oag.com/flight-instances' );
 
         $response = wp_remote_get( $oag_url, array(
             'headers' => array(
@@ -3500,9 +3517,9 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Erreur de connexion à l\'API OAG : ' . $response->get_error_message() ) );
         }
 
-        $code = wp_remote_retrieve_response_code( $response );
-        $body = wp_remote_retrieve_body( $response );
-        $data = json_decode( $body, true );
+        $code  = wp_remote_retrieve_response_code( $response );
+        $body  = wp_remote_retrieve_body( $response );
+        $data  = json_decode( $body, true );
 
         if ( $code < 200 || $code >= 300 ) {
             wp_send_json_error( array(
@@ -3511,36 +3528,52 @@ class ETB_Ajax {
             ) );
         }
 
-        if ( empty( $data ) || ! is_array( $data ) ) {
+        if ( ! is_array( $data ) || empty( $data['data'] ) || ! is_array( $data['data'] ) ) {
             wp_send_json_error( array( 'message' => 'Aucun vol trouvé pour ce numéro.' ) );
         }
 
-        // OAG retourne un tableau d'instances de vol. On prend la première correspondance.
-        $flight = $data[0] ?? null;
+        // OAG retourne { data: [...] }. On prend le premier vol.
+        $flight = $data['data'][0] ?? null;
         if ( empty( $flight ) ) {
             wp_send_json_error( array( 'message' => 'Aucun vol trouvé pour ce numéro.' ) );
         }
 
-        // Normalisation des champs OAG (les noms exacts dépendent de la version de l'API)
+        // Normalisation des champs OAG v2
+        $dep   = ! empty( $flight['departure'] ) ? $flight['departure'] : array();
+        $arr   = ! empty( $flight['arrival'] ) ? $flight['arrival'] : array();
+        $carrier = ! empty( $flight['carrier'] ) ? $flight['carrier'] : array();
+        $acType  = ! empty( $flight['aircraftType'] ) ? $flight['aircraftType'] : array();
+        $status  = ! empty( $flight['statusDetails'] ) && is_array( $flight['statusDetails'] )
+            ? $flight['statusDetails'][0] : array();
+
         $result = array(
-            'flight_number'   => ! empty( $flight['FlightNumber'] ) ? $flight['FlightNumber'] : $flight_number,
-            'airline_iata'    => ! empty( $flight['AirlineIata'] ) ? $flight['AirlineIata'] : '',
-            'airline_name'    => ! empty( $flight['AirlineName'] ) ? $flight['AirlineName'] : '',
-            'origin_iata'     => ! empty( $flight['DepartureAirport'] ) ? $flight['DepartureAirport'] : '',
-            'origin_name'     => ! empty( $flight['DepartureAirportName'] ) ? $flight['DepartureAirportName'] : '',
-            'origin_terminal' => ! empty( $flight['DepartureTerminal'] ) ? $flight['DepartureTerminal'] : '',
-            'dest_iata'       => ! empty( $flight['ArrivalAirport'] ) ? $flight['ArrivalAirport'] : '',
-            'dest_name'       => ! empty( $flight['ArrivalAirportName'] ) ? $flight['ArrivalAirportName'] : '',
-            'dest_terminal'   => ! empty( $flight['ArrivalTerminal'] ) ? $flight['ArrivalTerminal'] : '',
-            'scheduled_departure' => ! empty( $flight['DepartureDateTime'] ) ? $flight['DepartureDateTime'] : '',
-            'scheduled_arrival'   => ! empty( $flight['ArrivalDateTime'] ) ? $flight['ArrivalDateTime'] : '',
-            'actual_departure'    => ! empty( $flight['ActualDepartureDateTime'] ) ? $flight['ActualDepartureDateTime'] : '',
-            'actual_arrival'      => ! empty( $flight['ActualArrivalDateTime'] ) ? $flight['ActualArrivalDateTime'] : '',
-            'status'            => ! empty( $flight['Status'] ) ? $flight['Status'] : '',
-            'status_description'=> ! empty( $flight['StatusDescription'] ) ? $flight['StatusDescription'] : '',
-            'aircraft_type'     => ! empty( $flight['AircraftType'] ) ? $flight['AircraftType'] : '',
-            'gate_departure'    => ! empty( $flight['DepartureGate'] ) ? $flight['DepartureGate'] : '',
-            'gate_arrival'      => ! empty( $flight['ArrivalGate'] ) ? $flight['ArrivalGate'] : '',
+            'flight_number'   => ! empty( $flight['flightNumber'] ) ? $carrier['iata'] . $flight['flightNumber'] : $flight_input,
+            'airline_iata'    => ! empty( $carrier['iata'] ) ? $carrier['iata'] : '',
+            'airline_name'    => '', // OAG ne retourne pas le nom dans ce schéma
+            'origin_iata'     => ! empty( $dep['airport']['iata'] ) ? $dep['airport']['iata'] : '',
+            'origin_name'     => '', // OAG ne retourne pas le nom de l'aéroport dans ce schéma
+            'origin_terminal' => ! empty( $dep['terminal'] ) ? $dep['terminal'] : '',
+            'dest_iata'       => ! empty( $arr['airport']['iata'] ) ? $arr['airport']['iata'] : '',
+            'dest_name'       => '', // OAG ne retourne pas le nom de l'aéroport dans ce schéma
+            'dest_terminal'   => ! empty( $arr['terminal'] ) ? $arr['terminal'] : '',
+            'scheduled_departure' => ! empty( $dep['date']['local'] ) && ! empty( $dep['time']['local'] )
+                ? $dep['date']['local'] . ' ' . $dep['time']['local']
+                : '',
+            'scheduled_arrival'   => ! empty( $arr['date']['local'] ) && ! empty( $arr['time']['local'] )
+                ? $arr['date']['local'] . ' ' . $arr['time']['local']
+                : '',
+            'actual_departure'    => ! empty( $status['departure']['actualTime']['local'] )
+                ? $status['departure']['actualTime']['local']
+                : '',
+            'actual_arrival'      => ! empty( $status['arrival']['actualTime']['local'] )
+                ? $status['arrival']['actualTime']['local']
+                : '',
+            'status'            => ! empty( $status['state'] ) ? $status['state'] : '',
+            'status_description'=> ! empty( $status['state'] ) ? $status['state'] : '',
+            'aircraft_type'     => ! empty( $acType['iata'] ) ? $acType['iata'] : '',
+            'gate_departure'    => ! empty( $status['departure']['gate'] ) ? $status['departure']['gate'] : '',
+            'gate_arrival'      => ! empty( $status['arrival']['gate'] ) ? $status['arrival']['gate'] : '',
+            'schedule_instance_key' => ! empty( $flight['scheduleInstanceKey'] ) ? $flight['scheduleInstanceKey'] : '',
         );
 
         wp_send_json_success( array(
