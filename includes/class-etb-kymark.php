@@ -535,11 +535,19 @@ class ETB_Kymark {
                 // 8cinq. ÉTAPE 3 — Lien vol vers le segment : POST /v1/trip_flight_links
                 // Lie le numéro de vol au segment S1 pour suivi temps réel dans Kymark
                 // (ex: AF 7306 affiché dans l'itinéraire du segment).
+                // flight_number + flight_date sont transmis pour que Kymark puisse
+                // requêter aerodatabox et peupler tracked_flights.raw (horaires, terminal, statut…).
                 if ( ! empty( $effective_flight ) ) {
+                    $flight_date = '';
+                    if ( ! empty( $pickup_iso ) ) {
+                        $flight_date = substr( $pickup_iso, 0, 10 );
+                    }
                     $flight_link_payload = array(
-                        'trip_id'    => $trip_uuid,
-                        'segment_id' => $seg_id,
-                        'direction'  => $flight_direction,
+                        'trip_id'      => $trip_uuid,
+                        'segment_id'   => $seg_id,
+                        'direction'    => $flight_direction,
+                        'flight_number'=> trim( $effective_flight ),
+                        'flight_date'  => $flight_date,
                     );
                     $flight_res = self::api_request( 'POST', '/trip_flight_links', $flight_link_payload );
                     if ( is_wp_error( $flight_res ) ) {
