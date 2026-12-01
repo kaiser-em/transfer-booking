@@ -620,35 +620,65 @@ class ETB_Kymark {
             );
 
             foreach ( $seat_types as $type => $info ) {
-                // Un POST par type de siège (l'API n'accepte pas les tableaux)
+                // Un POST par ligne de frais (l'API n'accepte pas les tableaux)
                 // booking_id = ID du trip (/v1/trips), endpoint sur API_BASE
-                // On envoie uniquement les sièges payants avec leur valeur unitaire.
-                // Les sièges gratuits (value = 0) ne sont pas envoyés à Kymark.
-                if ( $info['paid_count'] <= 0 ) {
-                    continue;
+                // On envoie toujours :
+                // - une ligne pour les sièges payants (value = 50 €, quantity = nb payants)
+                // - une ligne pour les sièges gratuits (value = 0 €, quantity = nb gratuits)
+                // afin que la quantité des gratuits soit visible dans Kymark.
+
+                // Ligne sièges payants
+                if ( $info['paid_count'] > 0 ) {
+                    $fee_payload = array(
+                        'booking_id'     => $trip_uuid,
+                        'fee_discount_id'=> null,
+                        'source'         => 'one_off_fee',
+                        'label'          => $info['label'],
+                        'applied_value'  => 0,
+                        'stack_order'    => $stack++,
+                        'base_mode'      => 'flat',
+                        'base_item_ids'  => array(),
+                        'value'          => (float) $price_per_seat,
+                        'value_type'     => 'fixed',
+                        'quantity'       => absint( $info['paid_count'] ),
+                        'gst_free'       => false,
+                    );
+                    $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
+                    if ( is_wp_error( $fee_res ) ) {
+                        $err_msg = $fee_res->get_error_message();
+                        update_post_meta( $booking_id, '_etb_kymark_fees_error', $err_msg );
+                        update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'error' => $err_msg, 'payload' => $fee_payload ) ) );
+                    } else {
+                        delete_post_meta( $booking_id, '_etb_kymark_fees_error' );
+                        update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'success' => true, 'response' => $fee_res, 'payload' => $fee_payload ) ) );
+                    }
                 }
-                $fee_payload = array(
-                    'booking_id'     => $trip_uuid,
-                    'fee_discount_id'=> null,
-                    'source'         => 'one_off_fee',
-                    'label'          => $info['label'],
-                    'applied_value'  => 0,
-                    'stack_order'    => $stack++,
-                    'base_mode'      => 'flat',
-                    'base_item_ids'  => array(),
-                    'value'          => (float) $price_per_seat,
-                    'value_type'     => 'fixed',
-                    'quantity'       => absint( $info['paid_count'] ),
-                    'gst_free'       => false,
-                );
-                $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
-                if ( is_wp_error( $fee_res ) ) {
-                    $err_msg = $fee_res->get_error_message();
-                    update_post_meta( $booking_id, '_etb_kymark_fees_error', $err_msg );
-                    update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'error' => $err_msg, 'payload' => $fee_payload ) ) );
-                } else {
-                    delete_post_meta( $booking_id, '_etb_kymark_fees_error' );
-                    update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'success' => true, 'response' => $fee_res, 'payload' => $fee_payload ) ) );
+
+                // Ligne sièges gratuits (value = 0 pour afficher la quantité)
+                if ( $info['free_count'] > 0 ) {
+                    $fee_payload = array(
+                        'booking_id'     => $trip_uuid,
+                        'fee_discount_id'=> null,
+                        'source'         => 'one_off_fee',
+                        'label'          => $info['label'],
+                        'applied_value'  => 0,
+                        'stack_order'    => $stack++,
+                        'base_mode'      => 'flat',
+                        'base_item_ids'  => array(),
+                        'value'          => 0.0,
+                        'value_type'     => 'fixed',
+                        'quantity'       => absint( $info['free_count'] ),
+                        'gst_free'       => false,
+                    );
+                    $fee_res = self::api_request( 'POST', '/trip_fees_discounts', $fee_payload );
+                    if ( is_wp_error( $fee_res ) ) {
+                        $err_msg = $fee_res->get_error_message();
+                        update_post_meta( $booking_id, '_etb_kymark_fees_error', $err_msg );
+                        update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'error' => $err_msg, 'payload' => $fee_payload ) ) );
+                    } else {
+                        delete_post_meta( $booking_id, '_etb_kymark_fees_error' );
+                        update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'success' => true, 'response' => $fee_res, 'payload' => $fee_payload ) ) );
+                    }
                 }
             }
         }
