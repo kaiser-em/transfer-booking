@@ -392,7 +392,7 @@ class ETB_Kymark {
             'payment_status'          => $is_standard ? ( $is_paid ? 'paid' : 'unpaid' ) : 'unpaid',
             'pricing_model'           => 'flat_rate',
             'quiet_customer_messages' => false,
-            'notes'                   => $notes,
+            'notes'                   => '',
         );
         if ( ! empty( $data['occasion'] ) ) {
             $trip_payload['occasion'] = sanitize_text_field( $data['occasion'] );
@@ -574,7 +574,7 @@ class ETB_Kymark {
             'total_price'    => (float) round( $grand_total, 2 ),
             'status'         => 'confirmed',
             'payment_status' => $is_standard ? ( $is_paid ? 'paid' : 'pending' ) : 'pending',
-            'notes'          => $notes,
+            'notes'          => '',
         );
         if ( ! empty( $data['payment_intent_id'] ) ) {
             $payload['stripe_payment_intent_id'] = (string) $data['payment_intent_id'];
@@ -680,6 +680,95 @@ class ETB_Kymark {
                         update_post_meta( $booking_id, '_etb_kymark_fees_response', json_encode( array( 'success' => true, 'response' => $fee_res, 'payload' => $fee_payload ) ) );
                     }
                 }
+            }
+        }
+
+        // 📝 ÉTAPE 4 — Notes structurées vers Kymark : POST /v1/trip_comments
+        // Deux blocs distincts : Internal Notes et Booking Form Notes
+        $internal_parts = array();
+        if ( ! empty( $data['waiting_board_text'] ) ) {
+            $internal_parts[] = '🪧 PANCARTE : ' . trim( $data['waiting_board_text'] );
+        }
+        if ( ! empty( $data['flight_number'] ) ) {
+            $internal_parts[] = '✈️ VOL : ' . trim( $data['flight_number'] );
+        }
+        if ( $baby_seat_count > 0 || $booster_seat_count > 0 ) {
+            $seats_parts = array();
+            if ( $baby_seat_count > 0 ) {
+                $seats_parts[] = $baby_seat_count . ' siège(s) bébé';
+            }
+            if ( $booster_seat_count > 0 ) {
+                $seats_parts[] = $booster_seat_count . ' rehausseur(s)';
+            }
+            $internal_parts[] = '👶 SIÈGES BÉBÉ : ' . implode( ', ', $seats_parts );
+        }
+        $extra_parts = array();
+        $child_seat_fee_trip = 0.0;
+        $extra_fees_trip = (array) ( $data['extra_fees'] ?? array() );
+        foreach ( $extra_fees_trip as $fee ) {
+            if ( ! empty( $fee['active'] ) && ! empty( $fee['category'] ) && 'child_seat_fee' === $fee['category'] ) {
+                $child_seat_fee_trip = floatval( $fee['amount'] ?? 0 );
+            }
+        }
+        if ( $child_seat_fee_trip > 0 ) {
+            $extra_parts[] = 'Child_seat_fee : ' . number_format( $child_seat_fee_trip, 2 ) . ' €';
+        }
+        $tip_amount_val = ! empty( $data['tip_amount'] ) ? floatval( $data['tip_amount'] ) : 0.0;
+        if ( $tip_amount_val > 0 ) {
+            $extra_parts[] = 'Gratuity_amount : ' . number_format( $tip_amount_val, 2 ) . ' €';
+        }
+        if ( ! empty( $extra_parts ) ) {
+            $internal_parts[] = '🎁 EXTRAS : ' . implode( ', ', $extra_parts );
+        }
+        $internal_content = implode( "\n", $internal_parts );
+
+        $booking_form_parts = array();
+        $booker_parts = array();
+        if ( ! empty( $data['booker_type'] ) ) {
+            $booker_parts[] = ucfirst( sanitize_text_field( $data['booker_type'] ) );
+        }
+        if ( ! empty( $data['booker_name'] ) ) {
+            $booker_parts[] = trim( $data['booker_name'] );
+        }
+        if ( ! empty( $data['booker_email'] ) ) {
+            $booker_parts[] = trim( $data['booker_email'] );
+        }
+        if ( ! empty( $data['booker_phone'] ) ) {
+            $booker_parts[] = trim( $data['booker_phone'] );
+        }
+        if ( ! empty( $booker_parts ) ) {
+            $booking_form_parts[] = '👤 BOOKER : ' . implode( ' | ', $booker_parts );
+        }
+        if ( ! empty( $data['client_note'] ) ) {
+            $booking_form_parts[] = trim( $data['client_note'] );
+        }
+        $booking_form_content = implode( "\n", $booking_form_parts );
+
+        // Envoi note Internal
+        if ( ! empty( $internal_content ) ) {
+            $comment_res = self::api_request( 'POST', '/trip_comments', array(
+                'trip_id' => $trip_uuid,
+                'kind'    => 'internal',
+                'body'    => $internal_content,
+            ) );
+            if ( is_wp_error( $comment_res ) ) {
+                update_post_meta( $booking_id, '_etb_kymark_comment_internal_error', $comment_res->get_error_message() );
+            } else {
+                delete_post_meta( $booking_id, '_etb_kymark_comment_internal_error' );
+            }
+        }
+
+        // Envoi note Booking Form
+        if ( ! empty( $booking_form_content ) ) {
+            $comment_res = self::api_request( 'POST', '/trip_comments', array(
+                'trip_id' => $trip_uuid,
+                'kind'    => 'booking_form',
+                'body'    => $booking_form_content,
+            ) );
+            if ( is_wp_error( $comment_res ) ) {
+                update_post_meta( $booking_id, '_etb_kymark_comment_booking_form_error', $comment_res->get_error_message() );
+            } else {
+                delete_post_meta( $booking_id, '_etb_kymark_comment_booking_form_error' );
             }
         }
 
