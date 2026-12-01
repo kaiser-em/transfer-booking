@@ -1709,7 +1709,7 @@ span#etb-quick-date-text {
     letter-spacing: 0.08em !important;
     text-align: left !important;
     padding-top: 4px !important;
-    border-bottom: 1px solid var(--etb-border-main, #e5e5e5) !important;
+    /*border-bottom: 1px solid var(--etb-border-main, #e5e5e5) !important;*/
     margin-bottom: 6px !important;
 }
 
