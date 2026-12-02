@@ -319,7 +319,7 @@
                         showFlightField(flightFieldDropoff);
                         if (signField)    signField.style.display  = 'block';
                         if (airportGrid)  airportGrid.style.gridTemplateColumns = '';
-                        if (waitTimeText) waitTimeText.textContent = etbT('1 hour free wait + flight tracking (airport to airport)');
+                        if (waitTimeText) waitTimeText.textContent = etbT('Flight tracking + 1 hour free wait (airport to airport)');
                     } else if (isPickupAirport) {
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';
@@ -331,7 +331,7 @@
                         hideFlightField(flightFieldDropoff);
                         if (signField)    signField.style.display  = 'block';
                         if (airportGrid)  airportGrid.style.gridTemplateColumns = '1fr';
-                        if (waitTimeText) waitTimeText.textContent = etbT('1 hour free wait + flight tracking');
+                        if (waitTimeText) waitTimeText.textContent = etbT('Flight tracking + 1 hour free wait');
                     } else if (isDropoffAirport) {
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';

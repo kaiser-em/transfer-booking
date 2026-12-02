@@ -129,9 +129,9 @@ if ( $is_multi_trip && ! empty( $trips_list ) ) {
 $is_airport_to_airport = $has_airport_pickup && $has_airport_dropoff;
 
 if ( $is_airport_to_airport ) {
-    $dynamic_wait_time_text = ETB_I18n::t( '1 hour free wait + flight tracking (airport to airport)' );
+    $dynamic_wait_time_text = ETB_I18n::t( 'Flight tracking + 1 hour free wait (airport to airport)' );
 } elseif ( $has_airport_pickup && ! $has_city_pickup ) {
-    $dynamic_wait_time_text = ETB_I18n::t( '1 hour free wait + flight tracking' );
+    $dynamic_wait_time_text = ETB_I18n::t( 'Flight tracking + 1 hour free wait' );
 } elseif ( $has_airport_pickup && $has_city_pickup ) {
     $dynamic_wait_time_text = ETB_I18n::t( '1 hour for airport pickups · 15 min for city transfers' );
 } else {
@@ -1159,7 +1159,8 @@ if ( $etb_is_editing ) {
                     <!-- Bandeau Upon Request (Disponibilité à confirmer) -->
                     <div id="etb-chk-upon-request-notice" style="<?php echo $is_upon_request ? 'display: block;' : 'display: none;'; ?> background: var(--etb-brand-soft); border: 1px solid var(--etb-brand); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; font-weight: 500; color: var(--etb-text-primary); line-height: 1.45; text-align:center;">
                         <strong style="color: var(--etb-brand-ink); display: block; margin-bottom: 2px;">⭐ <?php echo esc_html( ETB_I18n::t( 'Limited Availability' ) ); ?></strong>
-                        <?php echo esc_html( ETB_I18n::t( 'Rare vehicle, confirmed manually. Reply within 1h (8 AM – 9 PM)' ) ); ?>
+                        <?php echo esc_html( ETB_I18n::t( 'Rare vehicle, confirmed manually.' ) ); ?><br>
+                        <?php echo esc_html( ETB_I18n::t( 'Reply within 1h (8 AM – 9 PM)' ) ); ?>
                     </div>
                     
                     <!-- Option "Pay Later" (masquée si devis ou réservation urgente) - LEGACY, kept for JS compatibility -->
