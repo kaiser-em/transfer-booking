@@ -15,16 +15,21 @@
         const { checkoutRoot, occasionSelect } = ctx;
         if (!occasionSelect) return;
 
-        const triggerEl  = checkoutRoot.querySelector('#etb-chk-occasion-trigger');
-        const wrapperEl  = checkoutRoot.querySelector('.etb-occasion-custom-wrapper');
-        const menuEl     = wrapperEl ? wrapperEl.querySelector('.etb-luxury-select-menu') : null;
-        if (!triggerEl || !menuEl) return;
+        const triggerEl  = checkoutRoot.querySelector('#etb-occasion-trigger');
+        const wrapperEl  = checkoutRoot.querySelector('#etb-occasion-custom-select');
+        const menuEl     = wrapperEl ? wrapperEl.querySelector('.etb-occasion-options') : null;
+        if (!triggerEl || !menuEl) {
+            console.warn('Occasion selector elements not found');
+            console.error('Missing elements:', { triggerEl, wrapperEl, menuEl });
+            return;
+        }
 
         // ════════════════════════════════════════════════════════════════════════
         // AIDEURS
         // ════════════════════════════════════════════════════════════════════════
 
         const getIconId = (value) => {
+            if (!value) return 'sparkles';
             const map = {
                 'Other':       'sparkles',
                 'Airport':     'plane',
@@ -47,8 +52,8 @@
 
         const setTriggerVisual = (value) => {
             if (!triggerEl) return;
-            const labelEl = triggerEl.querySelector('.etb-luxury-select-value');
-            const useEl   = triggerEl.querySelector('.etb-occ-trigger-icon use');
+            const labelEl = triggerEl.querySelector('.etb-occasion-trigger-label');
+            const useEl   = triggerEl.querySelector('.etb-occasion-trigger-icon use');
             const isEmpty = !value;
 
             triggerEl.dataset.value = value;
@@ -61,8 +66,8 @@
 
         const syncMenuSelection = (value) => {
             if (!menuEl) return;
-            menuEl.querySelectorAll('.etb-luxury-select-option').forEach((opt) => {
-                const isSel = opt.dataset.value === value;
+            menuEl.querySelectorAll('.etb-occasion-option').forEach((opt) => {
+                const isSel = opt.dataset.val === value;
                 opt.classList.toggle('is-selected', isSel);
                 opt.setAttribute('aria-selected', isSel ? 'true' : 'false');
             });
@@ -103,12 +108,12 @@
 
         // Clic sur une option du menu
         menuEl.addEventListener('click', function (e) {
-            const opt = e.target.closest('.etb-luxury-select-option');
+            const opt = e.target.closest('.etb-occasion-option');
             if (!opt) return;
             e.preventDefault();
             e.stopPropagation();
 
-            const value = opt.dataset.value;
+            const value = opt.dataset.val;
             occasionSelect.value = value;
             occasionSelect.dispatchEvent(new Event('change', { bubbles: true }));
 
@@ -129,14 +134,14 @@
         // Fermeture au clic outside
         document.addEventListener('click', function (e) {
             if (!triggerEl.classList.contains('is-open')) return;
-            if (e.target.closest('.etb-occasion-custom-wrapper')) return;
+            if (e.target.closest('#etb-occasion-custom-select')) return;
             closeSelect();
         });
 
         // Navigation clavier dans le menu
         document.addEventListener('keydown', function (e) {
             if (!triggerEl.classList.contains('is-open')) return;
-            const opts = Array.from(menuEl.querySelectorAll('.etb-luxury-select-option'));
+            const opts = Array.from(menuEl.querySelectorAll('.etb-occasion-option'));
             if (!opts.length) return;
             const idx = opts.indexOf(document.activeElement);
 

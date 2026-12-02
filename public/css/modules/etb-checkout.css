@@ -2394,7 +2394,7 @@ html, body {
     /* Cartes : ne pas dépasser la largeur du conteneur sur mobile */
     .etb-checkout-card {
         max-width: 100% !important;
-        overflow-x: hidden !important;
+        overflow: visible !important;
     }
 
     /* Liste déroulante pays : ne pas dépasser l'écran */
@@ -2754,81 +2754,6 @@ button#etb-chk-submit-btn {
 
 [data-etb-theme="light"] #etb-chk-occasion-select:hover {
     border-color: var(--etb-brand-ink, #d97706) !important;
-}
-
-/* Dropdown custom Occasion : select natif caché sur desktop */
-#etb-chk-occasion-select {
-    clip: rect(0 0 0 0) !important;
-    clip-path: inset(50%) !important;
-    height: 1px !important;
-    width: 1px !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    padding: 0 !important;
-    position: absolute !important;
-    white-space: nowrap !important;
-    border: 0 !important;
-    appearance: none !important;
-    background: none !important;
-    pointer-events: none !important;
-}
-
-.etb-occasion-custom-wrapper {
-    position: relative !important;
-    width: 100% !important;
-}
-
-.etb-occasion-select .etb-luxury-select-value {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-}
-
-.etb-occasion-select .etb-occ-trigger-icon {
-    flex-shrink: 0 !important;
-    color: inherit !important;
-}
-
-.etb-occasion-select .etb-luxury-select-chevron {
-    flex-shrink: 0 !important;
-}
-
-.etb-luxury-select-option .etb-occ-opt-icon {
-    flex-shrink: 0 !important;
-    width: 16px !important;
-    height: 16px !important;
-    color: inherit !important;
-}
-
-/* Sur mobile (tactile) : on désactive le custom et on laisse le select natif */
-@media (pointer: coarse) {
-    .etb-occasion-custom-wrapper { display: none !important; }
-    #etb-chk-occasion-select {
-        position: static !important;
-        clip: auto !important;
-        clip-path: none !important;
-        height: auto !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 10px 40px 10px 14px !important;
-        pointer-events: auto !important;
-        min-height: 44px !important;
-    }
-}
-
-/* Light theme pour le wrapper custom */
-[data-etb-theme="light"] .etb-luxury-select-menu {
-    background: rgba(255, 255, 255, 0.98) !important;
-}
-[data-etb-theme="light"] .etb-luxury-select-option {
-    color: #1e293b !important;
-}
-[data-etb-theme="light"] .etb-luxury-select-option:hover,
-[data-etb-theme="light"] .etb-luxury-select-option:focus-visible {
-    background: #f1f5f9 !important;
-    color: #0f172a !important;
 }
 
 
@@ -3383,6 +3308,7 @@ button#etb-chk-submit-quote-btn:hover {
     flex-direction: column !important;
     gap: 2px !important;
     min-width: 0 !important;
+    align-self: flex-start;
 }
 
 .etb-fc-airport--arr {
@@ -3420,12 +3346,20 @@ button#etb-chk-submit-quote-btn:hover {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 30px !important;
-    height: 30px !important;
+    width: 48px !important;
+    height: 48px !important;
     border-radius: 50% !important;
     background: var(--etb-brand-soft, rgba(251, 172, 24, 0.12)) !important;
     color: var(--etb-brand-ink, #fbac18) !important;
     flex-shrink: 0 !important;
+}
+.etb-fc-route-arrow svg {
+    display: block !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: auto !important;
+    fill: currentColor !important;
+    color: inherit !important;
 }
 
 .etb-fc-meta {

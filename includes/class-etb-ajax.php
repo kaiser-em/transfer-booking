@@ -3546,7 +3546,7 @@ class ETB_Ajax {
 
         // Rate limiting : max 20 checks / 10 min par IP
         if ( ! ETB_Security::check_rate_limit( 'check_flight', 20, 600 ) ) {
-            wp_send_json_error( array( 'message' => 'Too many flight checks. Please wait.' ) );
+            wp_send_json_error( array( 'message' => 'Trop de vérifications de vol. Veuillez patienter.' ) );
         }
 
         $flight_input     = trim( wp_unslash( $_POST['flight_number'] ?? '' ) );
@@ -3563,13 +3563,13 @@ class ETB_Ajax {
         // Découper code compagnie (IATA 2 car. alphanum. avec lettre ex: AF, U2, 6E ou ICAO 3 lettres ex: AFR)
         // et numéro (1 à 4 chiffres)
         if ( ! preg_match( '/^([A-Z]{3}|(?=[A-Z0-9]*[A-Z])[A-Z0-9]{2})([0-9]{1,4})$/', $flight_input, $matches ) ) {
-            wp_send_json_error( array( 'message' => 'Invalid flight number (e.g.: AF7306).' ) );
+            wp_send_json_error( array( 'message' => 'Invalid flight number (e.g. AF7306).' ) );
         }
 
         $carrier_code = $matches[1];
         $flight_num   = (int) $matches[2];
         if ( $flight_num < 1 ) {
-            wp_send_json_error( array( 'message' => 'Invalid flight number (e.g.: AF7306).' ) );
+            wp_send_json_error( array( 'message' => 'Invalid flight number (e.g. AF7306).' ) );
         }
 
         // Récupération de la clé API OAG (côté serveur uniquement)
@@ -3612,7 +3612,7 @@ class ETB_Ajax {
         $response = $query_oag( $primary_date_param );
 
         if ( is_wp_error( $response ) ) {
-            wp_send_json_error( array( 'message' => 'Connection error to OAG API : ' . $response->get_error_message() ) );
+            wp_send_json_error( array( 'message' => 'Connection error to OAG API: ' . $response->get_error_message() ) );
         }
 
         $code = wp_remote_retrieve_response_code( $response );
