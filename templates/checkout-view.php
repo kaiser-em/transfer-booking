@@ -1198,7 +1198,7 @@ if ( $etb_is_editing ) {
                             </a>
                             <?php endif; ?>
                         <?php else : ?>
-                            <!-- Upon Request / Urgent / Custom Quote : UN seul bouton (existant) -->
+                            <!-- Upon Request / Urgent / Custom Quote : bouton principal + WhatsApp -->
                             <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
                                 <span id="etb-chk-submit-text">
                                     <?php 
@@ -1211,8 +1211,15 @@ if ( $etb_is_editing ) {
                                     }
                                     ?>
                                 </span>
+                                <span class="etb-chk-subtitle"><?php echo esc_html( ETB_I18n::t( 'Reply within 1h' ) ); ?></span>
                                 <span class="dashicons dashicons-arrow-right-alt2"></span>
                             </button>
+                            <?php if ( ! empty( $whatsapp_number ) ) : ?>
+                            <a href="<?php echo esc_url( 'https://wa.me/' . ltrim( $whatsapp_number, '+' ) ); ?>" target="_blank" rel="noopener" class="etb-chk-submit-btn etb-chk-submit-btn--secondary etb-chk-whatsapp-btn" id="etb-chk-whatsapp-btn" aria-label="<?php echo esc_attr( ETB_I18n::t( 'WhatsApp Us' ) ); ?>">
+                                <span><?php echo esc_html( ETB_I18n::t( 'WhatsApp Us' ) ); ?></span>
+                                <span class="dashicons dashicons-whatsapp"></span>
+                            </a>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
 
@@ -1234,6 +1241,9 @@ if ( $etb_is_editing ) {
         formatted_datetime_display: <?php echo json_encode( $formatted_datetime_display ); ?>,
         currency_symbol: <?php echo json_encode( $currency_symbol ); ?>,
         price_val: <?php echo json_encode( $price_val ); ?>,
+        is_urgent: <?php echo $is_urgent_booking ? 'true' : 'false'; ?>,
+        is_upon_request: <?php echo $is_upon_request ? 'true' : 'false'; ?>,
+        is_custom_quote: <?php echo $is_custom_quote ? 'true' : 'false'; ?>,
     };
     </script>
 
@@ -1246,11 +1256,11 @@ if ( $etb_is_editing ) {
             var btn = el('etb-chk-whatsapp-btn');
             if ( ! btn ) return;
 
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
+            // Numéro de base : l'URL est réécrite à chaque clic avec le message prérempli.
+            var number = ( btn.getAttribute('href') || '' ).replace( 'https://wa.me/', '' ).split('?')[0];
 
+            btn.addEventListener('click', function(e) {
                 var data = window.etbCheckoutWhatsapp || {};
-                var number = btn.getAttribute('href').replace( 'https://wa.me/', '' );
 
                 var firstName = el( 'etb-passenger-first-name' ) ? el( 'etb-passenger-first-name' ).value.trim() : '';
                 var lastName  = el( 'etb-passenger-last-name' )  ? el( 'etb-passenger-last-name' ).value.trim()  : '';
@@ -1268,7 +1278,15 @@ if ( $etb_is_editing ) {
                 if ( activePill ) tipPct = activePill.getAttribute( 'data-tip' ) || '0';
 
                 var lines = [];
-                lines.push( 'New reservation - ' + ( data.company_name || '' ) );
+                // En-tête contextuel selon l'état de la course (urgent / dispo / devis)
+                var isUrgent = el('etb-chk-is-urgent') ? el('etb-chk-is-urgent').value === '1' : !!data.is_urgent;
+                var isUpon   = el('etb-chk-is-upon-request') ? el('etb-chk-is-upon-request').value === '1' : !!data.is_upon_request;
+                var isQuote  = !!data.is_custom_quote;
+                var header   = 'New reservation';
+                if ( isUrgent ) header = '🔴 URGENT BOOKING REQUEST 🔴';
+                else if ( isUpon ) header = '⭐ LIMITED AVAILABILITY REQUEST ⭐';
+                else if ( isQuote ) header = '📝 CUSTOM QUOTE REQUEST';
+                lines.push( header + ' - ' + ( data.company_name || '' ) );
                 lines.push( '' );
                 lines.push( '● Passenger : ' + firstName + ' ' + lastName );
                 if ( email ) lines.push( '●  Email : ' + email );
@@ -1299,8 +1317,9 @@ if ( $etb_is_editing ) {
                 lines.push( '● Total : ' + txt( 'etb-chk-total-price' ) );
 
                 var message = lines.join( '\n' );
-                var url = 'https://wa.me/' + number + '?text=' + encodeURIComponent( message );
-                window.open( url, '_blank' );
+                // On réécrit le lien avec le message prérempli puis on laisse
+                // la navigation par défaut s'effectuer (target="_blank").
+                btn.href = 'https://wa.me/' + number + '?text=' + encodeURIComponent( message );
             });
         });
     })();

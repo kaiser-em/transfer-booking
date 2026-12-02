@@ -118,7 +118,12 @@
             const totalLabelEl    = checkoutRoot.querySelector('.etb-chk-price-row.total-row span:first-child');
             const guaranteesBoxEl = checkoutRoot.querySelector('.etb-chk-guarantees');
 
-            // Détection dynamique de l'urgence (< 24h) sur TOUS les trajets du panier
+            // Seuil d'urgence identique au serveur (réglage min_delay, 24 h par défaut)
+            const minDelayHours = (typeof etbAjax !== 'undefined' && etbAjax.min_delay_hours)
+                ? (parseInt(etbAjax.min_delay_hours, 10) || 24)
+                : 24;
+
+            // Détection dynamique de l'urgence (seuil min_delay) sur TOUS les trajets du panier
             const checkIsUrgentCheckout = () => {
                 const evaluateHoursDiff = (dateStr, timeStr) => {
                     if (!dateStr || !timeStr || timeStr === '-- : --') return 999;
@@ -145,27 +150,32 @@
                     return (pickupDate.getTime() - now.getTime()) / (1000 * 60 * 60);
                 };
 
-                // 1. Analyse de chaque trajet du panier mémorisé en session
-                try {
-                    const storedCart = sessionStorage.getItem('etb_cart_trips');
-                    if (storedCart) {
-                        const trips = JSON.parse(storedCart);
-                        if (Array.isArray(trips) && trips.length > 0) {
-                            for (let i = 0; i < trips.length; i++) {
-                                const diffH = evaluateHoursDiff(trips[i].date, trips[i].time);
-                                if (diffH >= 0 && diffH < 24) {
-                                    return true; // AU MOINS UN trajet a lieu dans moins de 24h -> Urgent !
+                // 1. Multi-trajet : analyse de chaque trajet du panier mémorisé en session
+                // (uniquement en multi-trajets, pour éviter qu'un ancien panier ne fausse
+                // la détection d'un checkout mono-trajet).
+                const isMultiTripOrder = checkoutRoot.querySelector('#etb-chk-is-multi-trip')?.value === '1';
+                if (isMultiTripOrder) {
+                    try {
+                        const storedCart = sessionStorage.getItem('etb_cart_trips');
+                        if (storedCart) {
+                            const trips = JSON.parse(storedCart);
+                            if (Array.isArray(trips) && trips.length > 0) {
+                                for (let i = 0; i < trips.length; i++) {
+                                    const diffH = evaluateHoursDiff(trips[i].date, trips[i].time);
+                                    if (diffH >= 0 && diffH < minDelayHours) {
+                                        return true; // AU MOINS UN trajet a lieu dans moins de min_delay -> Urgent !
+                                    }
                                 }
                             }
                         }
-                    }
-                } catch (e) {}
+                    } catch (e) {}
+                }
 
                 // 2. Repli classique si mono-trajet
                 const rawDate = dateInput ? dateInput.value.trim() : '';
                 const rawTime = timeInput ? timeInput.value.trim() : '';
                 const singleDiff = evaluateHoursDiff(rawDate, rawTime);
-                return singleDiff >= 0 && singleDiff < 24;
+                return singleDiff >= 0 && singleDiff < minDelayHours;
             };
 
             const isUrgentInput  = checkoutRoot.querySelector('#etb-chk-is-urgent');
@@ -193,6 +203,28 @@
                 if (payTipRowEl) {
                     payTipRowEl.classList.add('is-hidden');
                     payTipRowEl.style.setProperty('display', 'none', 'important');
+                }
+
+                // Cohérence UI : Urgent / Upon Request / Devis n'affichent que le bouton
+                // principal + WhatsApp. Si la page a été rendue en mode standard (3 boutons)
+                // mais que l'état réel est spécial, on retire l'action secondaire et on
+                // aligne l'icône/sous-titre du bouton principal.
+                const specialQuoteBtn = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
+                if (specialQuoteBtn) specialQuoteBtn.remove();
+                const specialMainBtn = checkoutRoot.querySelector('#etb-chk-submit-btn');
+                if (specialMainBtn) {
+                    const specialSubtitle = specialMainBtn.querySelector('.etb-chk-subtitle');
+                    if (specialSubtitle) {
+                        // Urgent / Upon Request / Devis : sous-titre "Reply within 1h"
+                        // (comme "Instant confirmation" sous Book & Pay).
+                        specialSubtitle.textContent = etbT('Reply within 1h');
+                        specialSubtitle.style.display = '';
+                    }
+                    const specialIcon = specialMainBtn.querySelector('.dashicons');
+                    if (specialIcon) {
+                        specialIcon.classList.remove('dashicons-lock');
+                        specialIcon.classList.add('dashicons-arrow-right-alt2');
+                    }
                 }
             }
 
