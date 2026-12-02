@@ -300,6 +300,15 @@
     z-index: 2 !important;
 }
 
+/* Flatpickr : centrage du calendrier sur mobile */
+@media (max-width: 768px) {
+    .flatpickr-calendar {
+        top: 819.628px !important;
+        left: 37.6294px !important;
+        right: auto !important;
+    }
+}
+
 .etb-quick-label {
     font-size: 15px !important;
     font-weight: 600 !important;
@@ -2984,4 +2993,25 @@ background: rgba(251, 172, 24, 0.12);
     background: #111622 !important;
     color: #fbac18 !important;
     box-shadow: none !important;
+}
+
+
+[data-etb-theme="dark"] span.flatpickr-day.selected {
+    background-color: #232a3b !important;
+    border: 1px solid #232a3b;
+}
+
+[data-etb-theme="dark"] .flatpickr-calendar.animate.arrowLeft.arrowBottom.open {
+    background-color: #f4f4f4;
+}
+
+
+[data-etb-theme="light"] span.flatpickr-day.selected {
+    background-color: #fbac18 !important;
+    border: 1px solid #fbac18;
+    color: #000000 !important;
+}
+
+[data-etb-theme="light"] .flatpickr-calendar.animate.arrowLeft.arrowBottom.open {
+    background-color: #ffffff;
 }
