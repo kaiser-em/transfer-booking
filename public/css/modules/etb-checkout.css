@@ -3011,6 +3011,15 @@ button#etb-chk-submit-quote-btn:hover {
     background: #f1f5f9 !important;
 }
 
+[data-etb-theme="light"] .etb-occasion-select.has-value .etb-occasion-icon-badge {
+    background: rgba(251, 172, 24, 0.15) !important;
+    color: var(--etb-brand-ink, #b45309) !important;
+}
+
+[data-etb-theme="light"] .etb-occasion-select.has-value .etb-occasion-trigger-label {
+    color: #1e293b !important;
+}
+
 [data-etb-theme="light"] .etb-occasion-options {
     background: #ffffff !important;
     border-color: #e2e8f0 !important;
