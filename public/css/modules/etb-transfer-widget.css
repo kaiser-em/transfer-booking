@@ -288,8 +288,8 @@
 
 
 
-/* Le champ de calendrier (flatpickr) devient transparent pour capter le clic sur la date */
-.etb-quick-date-wrapper #etb-quick-date {
+/* Le champ de calendrier natif devient transparent pour capter le clic sur la date */
+.etb-quick-date-wrapper input[type="date"] {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
