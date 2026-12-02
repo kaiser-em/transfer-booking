@@ -66,6 +66,149 @@
         ctx.occasionCard = occasionCard;
         const occasionSelect     = checkoutRoot.querySelector('#etb-chk-occasion-select');
         ctx.occasionSelect = occasionSelect;
+
+        // Custom Select Occasions (avec icônes SVG)
+        console.log('ETB DEBUG: Initializing Custom Occasions');
+        const occasionCustomWrap = checkoutRoot.querySelector('#etb-occasion-custom-select');
+        const syncOccasionDropdown = function () {
+            if (!occasionCustomWrap || !occasionSelect) return;
+
+            const trigger      = occasionCustomWrap.querySelector('#etb-occasion-trigger');
+            const triggerIcon  = occasionCustomWrap.querySelector('#etb-occasion-trigger-icon');
+            const triggerLabel = occasionCustomWrap.querySelector('#etb-occasion-trigger-label');
+            const options      = occasionCustomWrap.querySelectorAll('.etb-occasion-option');
+            const placeholder  = occasionCustomWrap.dataset.placeholder || 'Select occasion...';
+            const currentVal   = occasionSelect.value || '';
+
+            if (!triggerIcon.dataset.defaultSvg) {
+                triggerIcon.dataset.defaultSvg = triggerIcon.innerHTML;
+            }
+
+            let matchedOpt = null;
+            options.forEach(opt => {
+                const isMatch = currentVal !== '' && opt.dataset.val === currentVal;
+                opt.classList.toggle('selected', isMatch);
+                opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                if (isMatch) matchedOpt = opt;
+            });
+
+            if (matchedOpt) {
+                const optIcon  = matchedOpt.querySelector('.etb-occasion-option-icon');
+                const optLabel = matchedOpt.querySelector('.etb-occasion-option-label');
+                if (optIcon) triggerIcon.innerHTML = optIcon.innerHTML;
+                if (optLabel) triggerLabel.textContent = optLabel.textContent.trim();
+                triggerLabel.classList.remove('is-placeholder');
+                occasionCustomWrap.classList.add('has-value');
+            } else {
+                triggerIcon.innerHTML = triggerIcon.dataset.defaultSvg || '';
+                triggerLabel.textContent = placeholder;
+                triggerLabel.classList.add('is-placeholder');
+                occasionCustomWrap.classList.remove('has-value');
+            }
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', occasionCustomWrap.classList.contains('is-open') ? 'true' : 'false');
+            }
+        };
+        ctx.syncOccasionDropdown = syncOccasionDropdown;
+
+        if (occasionCustomWrap && occasionSelect) {
+            const trigger = occasionCustomWrap.querySelector('#etb-occasion-trigger');
+            const options = Array.from(occasionCustomWrap.querySelectorAll('.etb-occasion-option'));
+
+            const setOpenState = (open) => {
+                occasionCustomWrap.classList.toggle('is-open', open);
+                if (occasionCard) {
+                    occasionCard.classList.toggle('etb-chk-occasion-dropdown-open', open);
+                }
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+                }
+            };
+
+            const selectOption = (opt) => {
+                if (!opt) return;
+                const val = opt.dataset.val || '';
+                if (occasionSelect.value !== val) {
+                    occasionSelect.value = val;
+                    occasionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                } else {
+                    syncOccasionDropdown();
+                }
+                setOpenState(false);
+                if (trigger) trigger.focus();
+            };
+
+            if (trigger) {
+                trigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const willOpen = !occasionCustomWrap.classList.contains('is-open');
+                    setOpenState(willOpen);
+                    if (willOpen) {
+                        const selected = options.find(o => o.classList.contains('selected'));
+                        if (selected) selected.scrollIntoView({ block: 'nearest' });
+                    }
+                });
+
+                trigger.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (!occasionCustomWrap.classList.contains('is-open')) {
+                            setOpenState(true);
+                        }
+                        const selectedIdx = options.findIndex(o => o.classList.contains('selected'));
+                        const targetIdx = e.key === 'ArrowDown'
+                            ? (selectedIdx >= 0 ? Math.min(selectedIdx + 1, options.length - 1) : 0)
+                            : (selectedIdx > 0 ? selectedIdx - 1 : options.length - 1);
+                        if (options[targetIdx]) options[targetIdx].focus();
+                    } else if (e.key === 'Escape') {
+                        setOpenState(false);
+                    }
+                });
+            }
+
+            options.forEach((opt, idx) => {
+                opt.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectOption(opt);
+                });
+
+                opt.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const next = options[Math.min(idx + 1, options.length - 1)];
+                        if (next) next.focus();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        const prev = options[Math.max(idx - 1, 0)];
+                        if (prev) prev.focus();
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        if (options[0]) options[0].focus();
+                    } else if (e.key === 'End') {
+                        e.preventDefault();
+                        if (options[options.length - 1]) options[options.length - 1].focus();
+                    } else if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectOption(opt);
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setOpenState(false);
+                        if (trigger) trigger.focus();
+                    }
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!occasionCustomWrap.contains(e.target)) {
+                    setOpenState(false);
+                }
+            });
+
+            occasionSelect.addEventListener('change', syncOccasionDropdown);
+            occasionSelect.addEventListener('etb:occasion-sync', syncOccasionDropdown);
+            syncOccasionDropdown();
+        }
+
         const phoneInputEl    = checkoutRoot.querySelector('#etb-passenger-phone');
         ctx.phoneInputEl = phoneInputEl;
         const bookerPhoneInputEl = checkoutRoot.querySelector('#etb-booker-phone');
