@@ -16,6 +16,36 @@
         let stripeCardElement = null;
         let detectedBrand     = 'card';
 
+        // Détection du pays par IP avec fallback robuste.
+        // Évite le globe 🌐 (aucun pays sélectionné) quand ipapi.co ne répond pas.
+        // Essaie ipapi.co, puis ipinfo.io, puis force 'fr' (France) après 3 s.
+        var detectCountryByIP = function (callback) {
+            var resolved = false;
+            var timer = setTimeout(function () {
+                if (!resolved) { resolved = true; callback('fr'); }
+            }, 3000);
+            var tryFetch = function (url) {
+                return fetch(url)
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
+                        var code = data && (data.country_code || data.country);
+                        if (code && !resolved) {
+                            resolved = true;
+                            clearTimeout(timer);
+                            callback(String(code).toLowerCase());
+                        }
+                    })
+                    .catch(function () { /* essaie le service suivant */ });
+            };
+            tryFetch('https://ipapi.co/json/').then(function () {
+                if (!resolved) {
+                    tryFetch('https://ipinfo.io/json').catch(function () {
+                        if (!resolved) { resolved = true; clearTimeout(timer); callback('fr'); }
+                    });
+                }
+            });
+        };
+
         // Initialisation de la librairie internationale de téléphone (245 pays)
         ctx.phoneIti = null;
         ctx.bookerPhoneIti = null;
@@ -33,12 +63,7 @@
                 dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
                 // utils.js est déjà inclus dans le bundle local intlTelInputWithUtils.min.js
                 utilsScript: '',
-                geoIpLookup: function (callback) {
-                    fetch("https://ipapi.co/json/")
-                        .then(function (res) { return res.json(); })
-                        .then(function (data) { callback(data && data.country_code ? data.country_code.toLowerCase() : "fr"); })
-                        .catch(function () { callback("fr"); });
-                }
+                geoIpLookup: detectCountryByIP
             });
             checkoutRoot.phoneIti = ctx.phoneIti;
         }
@@ -56,12 +81,7 @@
                 dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
                 // utils.js est déjà inclus dans le bundle local intlTelInputWithUtils.min.js
                 utilsScript: '',
-                geoIpLookup: function (callback) {
-                    fetch("https://ipapi.co/json/")
-                        .then(function (res) { return res.json(); })
-                        .then(function (data) { callback(data && data.country_code ? data.country_code.toLowerCase() : "fr"); })
-                        .catch(function () { callback("fr"); });
-                }
+                geoIpLookup: detectCountryByIP
             });
             checkoutRoot.bookerPhoneIti = ctx.bookerPhoneIti;
         }
