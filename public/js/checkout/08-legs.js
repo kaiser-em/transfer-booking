@@ -142,7 +142,7 @@
                 // Restaurer l'occasion sélectionnée pour ce trajet
                 if (occasionSelect) {
                     occasionSelect.value = legData.occasions || '';
-                    occasionSelect.dispatchEvent(new Event('etb:occasion-sync', { bubbles: true }));
+                    occasionSelect.dispatchEvent(new Event('change', { bubbles: true }));
                 }
 
                 // 5. Bascule dynamique et intelligente de la boîte Aéroport pour CE trajet

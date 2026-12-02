@@ -215,6 +215,7 @@ class Elite_Transfer_Booking {
             'checkout/11-order-dispatch',
             'checkout/12-submit',
             'checkout/13-bags-modal',
+            'checkout/16-occasion-select',
             'checkout/init',
             'payment/01-dom',
             'payment/02-country-select',

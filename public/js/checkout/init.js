@@ -19,6 +19,7 @@
 
     const PARTS = [
         'dom',
+        'occasion-select',
         'phone-intl',
         'dom-summary',
         'pricing',
