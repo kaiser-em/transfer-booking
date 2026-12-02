@@ -151,7 +151,7 @@ html, body {
 /* Champs & Grilles de saisie */
 .etb-chk-grid-2 {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns:  1fr !important;
     gap: 12px !important;
 }
 
