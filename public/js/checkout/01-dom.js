@@ -34,6 +34,8 @@
         ctx.step2Panel = step2Panel;
         const backToStep1Btn  = checkoutRoot.querySelector('#etb-chk-back-to-step1');
         ctx.backToStep1Btn = backToStep1Btn;
+        const occasionSelect  = checkoutRoot.querySelector('#etb-chk-occasion-select');
+        ctx.occasionSelect = occasionSelect; // Ajout du sélecteur pour le champ occasion
 
         // Champs cachés de la course
         const modeInput       = checkoutRoot.querySelector('#etb-chk-mode');
@@ -64,8 +66,8 @@
         ctx.airportCard = airportCard;
         const occasionCard    = checkoutRoot.querySelector('#etb-chk-occasion-card');
         ctx.occasionCard = occasionCard;
-        const occasionSelect     = checkoutRoot.querySelector('#etb-chk-occasion-select');
-        ctx.occasionSelect = occasionSelect;
+        // const occasionSelect     = checkoutRoot.querySelector('#etb-chk-occasion-select');
+        // ctx.occasionSelect = occasionSelect;
 
         // Custom Select Occasions (avec icônes SVG)
         console.log('ETB DEBUG: Initializing Custom Occasions');

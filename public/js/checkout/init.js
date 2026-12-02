@@ -19,7 +19,6 @@
 
     const PARTS = [
         'dom',
-        'occasion-select',
         'phone-intl',
         'dom-summary',
         'pricing',
@@ -28,6 +27,7 @@
         'passenger-booker',
         'legs',
         'counters',
+        'occasion-select',
         'bags-modal',
         'card-country',
         'order-dispatch',

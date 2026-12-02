@@ -237,37 +237,6 @@ if ( $etb_is_editing ) {
     $etb_fill['baby']       = get_post_meta( $etb_edit_booking_id, '_etb_baby_seat_count', true );
     $etb_fill['booster']    = get_post_meta( $etb_edit_booking_id, '_etb_booster_seat_count', true );
 }
-
-// Occasions : la clé est la valeur envoyée à l'API (ne pas traduire), le libellé est affiché.
-$etb_occasion_options = array(
-    'Other'       => array( 'label' => 'Other',       'icon' => 'sparkles' ),
-    'Airport'     => array( 'label' => 'Airport',     'icon' => 'plane' ),
-    'Transfer'    => array( 'label' => 'Transfer',    'icon' => 'route' ),
-    'Tour'        => array( 'label' => 'Tour',        'icon' => 'map' ),
-    'Wedding'     => array( 'label' => 'Wedding',     'icon' => 'heart' ),
-    'Bachelor'    => array( 'label' => 'Bachelor',    'icon' => 'martini' ),
-    'Anniversary' => array( 'label' => 'Anniversary', 'icon' => 'gift' ),
-    'Sightseeing' => array( 'label' => 'Sightseeing', 'icon' => 'camera' ),
-    'Wine Tour'   => array( 'label' => 'Wine Tour',   'icon' => 'wine' ),
-    'Shuttle'     => array( 'label' => 'Shuttle',     'icon' => 'bus' ),
-);
-
-$etb_occasion_value = isset( $etb_fill['occasion'] ) ? (string) $etb_fill['occasion'] : '';
-
-// Valeur inconnue (ancienne réservation / occasion custom) : on l'ajoute avec l'icône par défaut.
-if ( '' !== $etb_occasion_value && ! isset( $etb_occasion_options[ $etb_occasion_value ] ) ) {
-    $etb_occasion_options[ $etb_occasion_value ] = array(
-        'label' => $etb_occasion_value,
-        'icon'  => 'sparkles',
-    );
-}
-
-$etb_occasion_icon  = 'sparkles';
-$etb_occasion_label = ETB_I18n::t( 'Select occasion...' );
-if ( '' !== $etb_occasion_value && isset( $etb_occasion_options[ $etb_occasion_value ] ) ) {
-    $etb_occasion_icon  = $etb_occasion_options[ $etb_occasion_value ]['icon'];
-    $etb_occasion_label = ETB_I18n::t( $etb_occasion_options[ $etb_occasion_value ]['label'] );
-}
 ?>
 
 <div class="etb-checkout-wrapper" id="etb-checkout-app">
@@ -305,7 +274,7 @@ if ( '' !== $etb_occasion_value && isset( $etb_occasion_options[ $etb_occasion_v
             $etb_back_onclick = $etb_is_editing ? '' : 'if (window.history.length > 1) { window.history.back(); return false; }';
             ?>
             <a href="<?php echo esc_url( $etb_back_url ); ?>" class="etb-checkout-back-link" aria-label="<?php echo esc_attr( $etb_back_label ); ?>"<?php echo $etb_back_onclick ? ' onclick="' . esc_attr( $etb_back_onclick ) . '"' : ''; ?>>
-                <span class="dashicons dashicons-arrow-left-alt2"></span>
+                <svg class="etb-back-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
                 <span><?php echo esc_html( $etb_back_label ); ?></span>
             </a>
             <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( 'Finalize Your Reservation' ) ); ?></h1>
@@ -413,7 +382,7 @@ if ( '' !== $etb_occasion_value && isset( $etb_occasion_options[ $etb_occasion_v
                     </div>
 
                     <!-- SECTION 1B : OCCASIONS (affichée quand la carte aéroport est masquée) -->
-                    <div class="etb-checkout-card" id="etb-chk-occasion-card" style="display: none;">
+                    <div class="etb-checkout-card" id="etb-chk-occasion-card">
                         <div class="etb-checkout-card-header">
                             <span class="etb-chk-badge-icon">
                                 <svg width="22" height="22" viewBox="0 0 1024 1024" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_iconCarrier"><path d="M589.24 201h180.72c50.83 0 92.03 41.2 92.03 92.03v180.72c0 24.41-9.7 47.82-26.96 65.08L543.5 830.36c-25.61 25.61-67.12 25.61-92.73 0L232.62 612.21c-25.61-25.61-25.61-67.12 0-92.73l291.53-291.53a92.04 92.04 0 0 1 65.08-26.96z" fill="currentColor"></path><path d="M701.8 361.2m-70.61 0a70.61 70.61 0 1 0 141.22 0 70.61 70.61 0 1 0-141.22 0Z" fill="#FFFFFF"></path><path d="M415.09 284.68L236.85 462.92c-4.74 4.74-12.74 3.36-15.62-2.69l-20.79-43.74c-12.52-26.34-0.79-57.83 25.93-69.54l177.98-78.02c9.82-4.31 18.34 8.16 10.75 15.74z" fill="currentColor"></path></g></svg>
@@ -424,46 +393,117 @@ if ( '' !== $etb_occasion_value && isset( $etb_occasion_options[ $etb_occasion_v
                             </div>
                         </div>
                         
-                        <select name="etb_occasion" id="etb-chk-occasion-select" class="etb-chk-occasion-select">
+                        <select name="etb_occasion" id="etb-chk-occasion-select" class="etb-chk-occasion-select etb-chk-occasion-native-select" aria-hidden="true" tabindex="-1">
                             <option value="" disabled selected><?php echo esc_html( ETB_I18n::t( 'Select occasion...' ) ); ?></option>
-                            <?php foreach ( $etb_occasion_options as $key => $opt ) : ?>
-                                <option value="<?php echo esc_attr( $key ); ?>" <?php echo $key === $etb_occasion_value ? 'selected' : ''; ?>><?php echo esc_html( $opt['label'] ); ?></option>
-                            <?php endforeach; ?>
+                            <option value="Other"><?php echo esc_html( ETB_I18n::t( 'Other' ) ); ?></option>
+                            <option value="Airport"><?php echo esc_html( ETB_I18n::t( 'Airport' ) ); ?></option>
+                            <option value="Transfer"><?php echo esc_html( ETB_I18n::t( 'Transfer' ) ); ?></option>
+                            <option value="Tour"><?php echo esc_html( ETB_I18n::t( 'Tour' ) ); ?></option>
+                            <option value="Wedding"><?php echo esc_html( ETB_I18n::t( 'Wedding' ) ); ?></option>
+                            <option value="Bachelor"><?php echo esc_html( ETB_I18n::t( 'Bachelor' ) ); ?></option>
+                            <option value="Anniversary"><?php echo esc_html( ETB_I18n::t( 'Anniversary' ) ); ?></option>
+                            <option value="Sightseeing"><?php echo esc_html( ETB_I18n::t( 'Sightseeing' ) ); ?></option>
+                            <option value="Wine Tour"><?php echo esc_html( ETB_I18n::t( 'Wine Tour' ) ); ?></option>
+                            <option value="Shuttle"><?php echo esc_html( ETB_I18n::t( 'Shuttle' ) ); ?></option>
+                            <option value="Other">Other</option>
+                            <option value="Airport">Airport</option>
+                            <option value="Transfer">Transfer</option>
+                            <option value="Tour">Tour</option>
+                            <option value="Wedding">Wedding</option>
+                            <option value="Bachelor">Bachelor</option>
+                            <option value="Anniversary">Anniversary</option>
+                            <option value="Sightseeing">Sightseeing</option>
+                            <option value="Wine Tour">Wine Tour</option>
+                            <option value="Shuttle">Shuttle</option>
                         </select>
 
-                        <!-- Sprite SVG occasions (masqué, accessibles par <use href="#id">) -->
-                        <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
-                            <symbol id="etb-occ-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.4 1.7L21 8l-1.7 1.4L16 13l1.4 1.7L13 21l-1.7-1.4L8 16l-1.7-1.4L3 13l1.4-1.7L8 5l1.7-1.4z"/></symbol>
-                            <symbol id="etb-occ-plane" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 13 7 17 3 13"/><path d="M7 17h10l3-3-3-3H7z"/></symbol>
-                            <symbol id="etb-occ-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 5 5-5 5"/><circle cx="12" cy="12" r="1"/></symbol>
-                            <symbol id="etb-occ-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 4 17 12 3 20"/><line x1="20" y1="4" x2="20" y2="20"/><line x1="17" y1="12" x2="21" y2="12"/></symbol>
-                            <symbol id="etb-occ-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
-                            <symbol id="etb-occ-martini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v8"/><path d="m10 2.5 11 10"/><path d="m10 2.5-11 10"/><path d="M21 12.5h-11"/></symbol>
-                            <symbol id="etb-occ-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11v8l-4-2v-6"/><path d="M15 11v8l4-2v-6"/><path d="M11 11V9l4 2v2"/><path d="M11 21V9l4 2v2"/><path d="M3 11h18"/><path d="M11 2v18"/><path d="M21 11V9l-4-2v2"/></symbol>
-                            <symbol id="etb-occ-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5h-5c-1.4 0-2.5.8-2.9 2l-3 9c-.2 1.2.8 2.2 2 2.4h10c1.2 0 2.2-.9 2.2-2.1l-3-9c-.4-1.2-1.5-2-2.9-2z"/><circle cx="12" cy="13" r="3"/></symbol>
-                            <symbol id="etb-occ-wine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-2 1-4 3-4s3 2 3 4 1-2 3-4 3 2 3 4"/><path d="M9 22h6"/><path d="M9 19h6"/></symbol>
-                            <symbol id="etb-occ-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="12" rx="2" ry="2"/><line x1="17" y1="10" x2="17" y2="21"/><line x1="7" y1="10" x2="7" y2="21"/></symbol>
-                        </svg>
+                        <?php
+                        $etb_occasion_items = array(
+                            array(
+                                'value' => 'Other',
+                                'label' => ETB_I18n::t( 'Other' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a1 1 0 0 0 .6.6L20.3 11l-5.8 1.6a1 1 0 0 0-.6.6L12 19l-1.9-5.8a1 1 0 0 0-.6-.6L3.7 11l5.8-1.6a1 1 0 0 0 .6-.6L12 3z"/><circle cx="19" cy="5" r="1"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Airport',
+                                'label' => ETB_I18n::t( 'Airport' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Transfer',
+                                'label' => ETB_I18n::t( 'Transfer' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><path d="M8.5 18.5H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Tour',
+                                'label' => ETB_I18n::t( 'Tour' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Wedding',
+                                'label' => ETB_I18n::t( 'Wedding' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.25" cy="14" r="4.75"/><circle cx="14.75" cy="14" r="4.75"/><path d="M12 6.5 13.75 4 12 2l-1.75 2L12 6.5z"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Bachelor',
+                                'label' => ETB_I18n::t( 'Bachelor' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 14v7"/><path d="M5 4h14l-1.5 6.2A5.5 5.5 0 0 1 12 14a5.5 5.5 0 0 1-5.5-3.8L5 4z"/><path d="M7.5 8h9"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Anniversary',
+                                'label' => ETB_I18n::t( 'Anniversary' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572 12 20l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.566z"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Sightseeing',
+                                'label' => ETB_I18n::t( 'Sightseeing' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.25"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Wine Tour',
+                                'label' => ETB_I18n::t( 'Wine Tour' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-7H9c-1.5 3-2 5-2 7a5 5 0 0 0 5 5Z"/><path d="M7.3 10h9.4"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Shuttle',
+                                'label' => ETB_I18n::t( 'Shuttle' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v5"/><path d="M14 6v5"/><path d="M2 11h19.5"/><path d="M18 17h2.5a1.5 1.5 0 0 0 1.5-1.5v-2.2a3 3 0 0 0-.4-1.5l-1.9-3.6A3 3 0 0 0 17 6.5H4a2 2 0 0 0-2 2V15a2 2 0 0 0 2 2h1.5"/><circle cx="7.5" cy="17" r="2"/><path d="M9.5 17h5"/><circle cx="16.5" cy="17" r="2"/></svg>',
+                            ),
+                        );
+                        ?>
 
-                        <!-- Dropdown custom (desktop) + select natif (mobile fallback) -->
-                        <div class="etb-occasion-custom-wrapper">
-                            <button type="button" id="etb-chk-occasion-trigger" class="etb-luxury-select etb-occasion-select" aria-haspopup="listbox" aria-expanded="false" data-value="<?php echo esc_attr( $etb_occasion_value ); ?>">
-                                <span class="etb-luxury-select-value">
-                                    <svg class="etb-occ-trigger-icon" width="16" height="16" aria-hidden="true"><use href="#etb-occ-<?php echo esc_attr( $etb_occasion_icon ); ?>"></use></svg>
-                                    <?php echo esc_html( $etb_occasion_label ); ?>
+                        <div class="etb-occasion-select" id="etb-occasion-custom-select" data-placeholder="<?php echo esc_attr( ETB_I18n::t( 'Select occasion...' ) ); ?>" style="min-height: 52px; margin-bottom: 10px;">
+                            <button type="button"
+                                    class="etb-occasion-trigger"
+                                    id="etb-occasion-trigger"
+                                    role="combobox"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-controls="etb-occasion-listbox"
+                                    aria-labelledby="etb-chk-occasion-title">
+                                <span class="etb-occasion-trigger-main">
+                                    <span class="etb-occasion-icon-badge" id="etb-occasion-trigger-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                    </span>
+                                    <span class="etb-occasion-trigger-label is-placeholder" id="etb-occasion-trigger-label"><?php echo esc_html( ETB_I18n::t( 'Select occasion...' ) ); ?></span>
                                 </span>
-                                <span class="etb-luxury-select-chevron" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                <span class="etb-occasion-chevron" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                                 </span>
                             </button>
-                            <div class="etb-luxury-select-menu" role="listbox" aria-labelledby="etb-chk-occasion-trigger" hidden>
-                                <?php foreach ( $etb_occasion_options as $key => $opt ) : ?>
-                                    <button type="button" role="option" data-value="<?php echo esc_attr( $key ); ?>" aria-selected="<?php echo ( $key === $etb_occasion_value ) ? 'true' : 'false'; ?>" class="etb-luxury-select-option<?php echo ( $key === $etb_occasion_value ) ? ' is-selected' : ''; ?>">
-                                        <svg class="etb-occ-opt-icon" width="16" height="16" aria-hidden="true"><use href="#etb-occ-<?php echo esc_attr( $opt['icon'] ); ?>"></use></svg>
-                                        <span class="etb-luxury-select-opt-label"><?php echo esc_html( $opt['label'] ); ?></span>
-                                        <?php if ( $key === $etb_occasion_value ) : ?>
-                                            <svg class="etb-luxury-select-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                        <?php endif; ?>
+
+                            <div class="etb-occasion-options" id="etb-occasion-listbox" role="listbox" aria-labelledby="etb-chk-occasion-title">
+                                <?php foreach ( $etb_occasion_items as $occ ) : ?>
+                                    <button type="button"
+                                            class="etb-occasion-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-val="<?php echo esc_attr( $occ['value'] ); ?>">
+                                        <span class="etb-occasion-option-icon" aria-hidden="true"><?php echo $occ['svg']; ?></span>
+                                        <span class="etb-occasion-option-label"><?php echo esc_html( $occ['label'] ); ?></span>
+                                        <span class="etb-occasion-option-check" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
                                     </button>
                                 <?php endforeach; ?>
                             </div>
