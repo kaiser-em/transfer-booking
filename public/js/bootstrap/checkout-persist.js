@@ -20,11 +20,11 @@
                 return el ? el.value : '';
             };
             var getCountryIso2 = function (itiInst) {
-                if (itiInst && typeof itiInst.getSelectedCountryData === 'function') {
-                    var c = itiInst.getSelectedCountryData();
-                    return c && c.iso2 ? c.iso2 : '';
-                }
-                return '';
+                if (!itiInst) return '';
+                var c = typeof itiInst.getSelectedCountry === 'function'
+                    ? itiInst.getSelectedCountry()
+                    : (typeof itiInst.getSelectedCountryData === 'function' ? itiInst.getSelectedCountryData() : null);
+                return c && c.iso2 ? c.iso2 : '';
             };
             var data = {
                 first_name:   g('#etb-passenger-first-name'),
@@ -61,9 +61,10 @@
             } catch (err) {}
         };
 
-        // À chaque saisie ou sélection dans le formulaire checkout
+        // À chaque saisie ou sélection dans le formulaire checkout (y compris changement de pays téléphone)
         chkRoot.addEventListener('input', saveCheckoutData);
         chkRoot.addEventListener('change', saveCheckoutData);
+        chkRoot.addEventListener('countrychange', saveCheckoutData);
 
         // Les boutons +/- et les pilules de pourboire modifient l'état sans event input : sauvegarde au clic
         chkRoot.addEventListener('click', function (e) {

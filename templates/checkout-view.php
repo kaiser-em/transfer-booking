@@ -1378,7 +1378,10 @@ if ( $etb_is_editing ) {
                 var firstName = el( 'etb-passenger-first-name' ) ? el( 'etb-passenger-first-name' ).value.trim() : '';
                 var lastName  = el( 'etb-passenger-last-name' )  ? el( 'etb-passenger-last-name' ).value.trim()  : '';
                 var email     = el( 'etb-passenger-email' )     ? el( 'etb-passenger-email' ).value.trim()     : '';
-                var phone     = el( 'etb-passenger-phone' )     ? el( 'etb-passenger-phone' ).value.trim()     : '';
+                var phoneEl   = el( 'etb-passenger-phone' );
+                var phone     = ( phoneEl && phoneEl.iti && typeof phoneEl.iti.getNumber === 'function' )
+                    ? ( phoneEl.iti.getNumber() || phoneEl.value.trim() )
+                    : ( phoneEl ? phoneEl.value.trim() : '' );
 
                 var pax    = el( 'etb-chk-pax-input' )    ? el( 'etb-chk-pax-input' ).value    : '1';
                 var bag    = el( 'etb-chk-bag-input' )    ? el( 'etb-chk-bag-input' ).value    : '0';
@@ -1503,26 +1506,7 @@ if ( $etb_is_editing ) {
             }, 300);
         });
 
-        // intl-tel-input (initialisé en pied de page) attend un numéro national
-        // quand separateDialCode est actif : on retire l'indicatif affiché.
-        window.addEventListener('load', function () {
-            setTimeout(function () {
-                var phone = document.getElementById('etb-passenger-phone');
-                if ( ! phone ) return;
-                var val = ( phone.value || '' ).trim();
-                if ( val.charAt(0) !== '+' ) return;
-
-                var wrap = phone.closest('.iti');
-                var dial = wrap ? wrap.querySelector('.iti__selected-dial-code') : null;
-                if ( ! dial ) return;
-
-                var code = dial.textContent.trim();
-                if ( code && val.indexOf( code ) === 0 ) {
-                    phone.value = val.substring( code.length ).trim();
-                    phone.dispatchEvent(new Event('input', { bubbles: true }));
-                }
-            }, 700);
-        });
+        // Le formatage intl-tel-input v29 du téléphone pré-rempli est géré à l'initialisation dans 02-phone-intl.js.
     })();
     </script>
     <?php endif; ?>

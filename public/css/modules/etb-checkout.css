@@ -1847,8 +1847,23 @@ html, body {
 
 
 /* ==========================================================================
-   STYLE VIP HAUTE COUTURE — COMPOSANT TÉLÉPHONE INTERNATIONAL (INTL-TEL-INPUT)
+   STYLE VIP HAUTE COUTURE — COMPOSANT TÉLÉPHONE INTERNATIONAL (INTL-TEL-INPUT v29)
    ========================================================================== */
+
+:root,
+[data-etb-theme="dark"] {
+    --iti-country-selector-bg: #0f1420;
+    --iti-border-color: #28334b;
+    --iti-hover-color: rgba(251, 172, 24, 0.14);
+    --iti-icon-color: #fbac18;
+}
+
+[data-etb-theme="light"] {
+    --iti-country-selector-bg: #ffffff;
+    --iti-border-color: #cbd5e1;
+    --iti-hover-color: #f1f5f9;
+    --iti-icon-color: #64748b;
+}
 
 /* 1. Conteneur principal */
 .etb-chk-field .iti {
@@ -1856,56 +1871,76 @@ html, body {
     display: block !important;
 }
 
-/* 2. Dégagement de la marge gauche : Élimine la superposition du numéro */
-.etb-chk-field .iti input#etb-passenger-phone,
-.etb-chk-field .iti input.etb-phone-field {
+/* 2. Laisse intl-tel-input v29 calculer padding-left via ResizeObserver */
+.etb-chk-field .iti input.iti__tel-input {
     width: 100% !important;
-    padding-left: 95px !important; /* Dégage l'espace pour le drapeau et l'indicatif */
 }
 
-/* 3. La boîte du drapeau & indicatif à gauche */
-.iti--separate-dial-code .iti__selected-flag {
+/* 3. Bouton drapeau & indicatif séparé */
+.iti__selected-country {
     background-color: transparent !important;
-    border-right: 1.5px solid var(--etb-border-input, #28334b) !important;
-    border-radius: 10px 0 0 10px !important;
-    padding: 0 8px 0 12px !important;
-    transition: border-color 0.2s ease !important;
+    border: none !important;
+    padding: 0 !important;
+    cursor: pointer !important;
 }
 
-.iti--separate-dial-code .iti__selected-dial-code {
+.iti__selected-dial-code {
     color: var(--etb-text-primary, #ffffff) !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
     margin-left: 6px !important;
+    padding-right: 8px !important;
+    border-right: 1px solid var(--etb-border-light, rgba(255, 255, 255, 0.16)) !important;
 }
 
-/* Flèche dorée */
+/* Flèche dorée v29 (chevron CSS) */
 .iti__arrow {
-    border-top-color: #fbac18 !important;
+    border-right-color: #fbac18 !important;
+    border-bottom-color: #fbac18 !important;
     margin-left: 6px !important;
 }
 
-.iti__arrow--up {
-    border-bottom-color: #fbac18 !important;
+/* 4. Sélecteur / Menu déroulant (inline ou détaché dans body + popup mobile) */
+.iti--detached-country-selector {
+    z-index: 999999 !important;
 }
 
-/* 4. Menu Déroulant des 245 pays — DARK MODE VIP */
-.iti__country-list {
-    background: #0f1420 !important;
-    border: 1.5px solid #28334b !important;
+.iti__country-selector {
+    background: var(--iti-country-selector-bg, #0f1420) !important;
+    border: 1.5px solid var(--iti-border-color, #28334b) !important;
     border-radius: 12px !important;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8) !important;
-    font-family: 'Inter', -apple-system, sans-serif !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75) !important;
+    font-family: var(--etb-font-family, 'Inter', -apple-system, sans-serif) !important;
     font-size: 13px !important;
-    color: #cbd5e1 !important;
-    max-height: 250px !important;
-    z-index: 99999 !important;
-    margin-top: 6px !important;
+    color: #e2e8f0 !important;
+    overflow: hidden !important;
+}
+
+.iti__search-input-wrapper {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.iti__search-input {
+    background: transparent !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.iti__search-input::placeholder {
+    color: #94a3b8 !important;
+}
+
+.iti__country-list {
+    max-height: 240px !important;
+    scrollbar-width: thin !important;
 }
 
 .iti__country {
     padding: 9px 12px !important;
-    transition: all 0.15s ease !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
     display: flex !important;
     align-items: center !important;
     gap: 8px !important;
@@ -1913,7 +1948,7 @@ html, body {
 
 .iti__country:hover,
 .iti__country.iti__highlight {
-    background-color: #1e2638 !important;
+    background-color: rgba(251, 172, 24, 0.14) !important;
     color: #fbac18 !important;
 }
 
@@ -1924,36 +1959,48 @@ html, body {
 
 .iti__dial-code {
     color: #94a3b8 !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
 }
 
-.iti__divider {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+.iti__no-results {
+    color: #94a3b8 !important;
+    font-size: 12.5px !important;
 }
 
-/* 5. ADAPTATION EN LIGHT MODE */
-[data-etb-theme="light"] .iti--separate-dial-code .iti__selected-flag {
+/* 5. ADAPTATION EN LIGHT MODE (y compris popup détaché sur document.body) */
+[data-etb-theme="light"] .iti__selected-dial-code {
+    color: #0f172a !important;
     border-right-color: #cbd5e1 !important;
 }
 
-[data-etb-theme="light"] .iti--separate-dial-code .iti__selected-dial-code {
+[data-etb-theme="light"] .iti__country-selector {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
     color: #1e293b !important;
 }
 
-[data-etb-theme="light"] .iti__country-list {
-    background: #ffffff !important;
-    border-color: #cbd5e1 !important;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12) !important;
-    color: #1e293b !important;
+[data-etb-theme="light"] .iti__search-input-wrapper {
+    border-bottom-color: #e2e8f0 !important;
+    background: #f8fafc !important;
+}
+
+[data-etb-theme="light"] .iti__search-input {
+    color: #0f172a !important;
+}
+
+[data-etb-theme="light"] .iti__search-input::placeholder {
+    color: #64748b !important;
 }
 
 [data-etb-theme="light"] .iti__country:hover,
 [data-etb-theme="light"] .iti__country.iti__highlight {
     background-color: #f1f5f9 !important;
-    color: #e65a15 !important;
+    color: #b45309 !important;
 }
 
-[data-etb-theme="light"] .iti__dial-code {
+[data-etb-theme="light"] .iti__dial-code,
+[data-etb-theme="light"] .iti__no-results {
     color: #64748b !important;
 }
 
@@ -1987,18 +2034,18 @@ html, body {
     height: 62px !important;
 }
 
-.etb-chk-grid-2 .etb-floating-field input,
-.etb-chk-grid-2 .etb-floating-field .iti input {
+.etb-chk-grid-2 .etb-floating-field input:not(.iti__search-input) {
     height: 100% !important;
+}
+
+.etb-chk-grid-2 .etb-floating-field input:not([type="tel"]):not(.iti__search-input) {
     padding: 0 !important;
 }
 
-.etb-chk-grid-2 .etb-floating-field .iti input {
-    padding-left: 90px !important; /* espace pour le drapeau téléphone */
-}
-
-.etb-chk-grid-2 .etb-floating-field input:not([type="tel"]) {
-    padding-left: 0 !important;
+.etb-chk-grid-2 .etb-floating-field .iti input.iti__tel-input {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    padding-right: 0 !important;
 }
 
 
@@ -2116,39 +2163,39 @@ html, body {
 }
 
 /* ==========================================================================
-   CORRECTIF SPÉCIFIQUE POUR INTL-TEL-INPUT (CHAMP TÉLÉPHONE)
+   CORRECTIF SPÉCIFIQUE POUR INTL-TEL-INPUT v29 (CHAMP TÉLÉPHONE)
    ========================================================================== */
 .etb-floating-field .iti {
     width: 100% !important;
     display: block !important;
+    position: relative !important;
 }
 
-/* ⚠️ C'EST ICI QUE LE BUG ÉTAIT : On ne touche PLUS au padding-left */
-.etb-floating-field .iti input {
+/* Ne pas écraser padding-left : intl-tel-input v29 l'ajuste automatiquement via ResizeObserver */
+.etb-floating-field .iti input.iti__tel-input {
     padding-top: 2px !important;
     padding-bottom: 2px !important;
-    padding-left: 90px !important; /* On laisse juste un petit espace de sécurité */
+    padding-right: 0 !important;
 }
 
-/* On s'assure que le conteneur du drapeau ne gêne pas */
-.etb-floating-field .iti__flag-container {
+.etb-floating-field .iti__country-container {
     background: transparent !important;
     display: flex !important;
     align-items: center !important;
+    padding: 0 !important;
 }
 
-.etb-floating-field .iti__selected-flag {
+.etb-floating-field .iti__selected-country {
     background: transparent !important;
-    padding: 0 6px 0 0 !important; /* Petit espace après le drapeau */
+    padding: 0 !important;
     height: 100% !important;
     display: flex !important;
     align-items: center !important;
 }
 
-/* Couleur de l'indicatif (+261) */
-.etb-floating-field .iti__dial-code {
-    color: var(--etb-text-primary, #ffffff) !important;
-    font-weight: 500 !important;
+.etb-floating-field .iti__selected-country-primary {
+    padding: 0 4px 0 0 !important;
+    background: transparent !important;
 }
 
 /* Anti-autofill Chrome */
@@ -2168,57 +2215,17 @@ html, body {
 }
 
 /* ==========================================================================
-   CORRECTIF DU DROPDOWN PAYS (INTL-TEL-INPUT)
+   CORRECTIF DU DROPDOWN PAYS (INTL-TEL-INPUT v29)
    ========================================================================== */
 
-/* 1. On autorise le formulaire à laisser déborder le menu vers le bas */
+/* Autorise le débordement si le sélecteur est en mode inline */
 .etb-checkout-card {
     overflow: visible !important;
 }
 
-/* 2. On s'assure que le conteneur du champ est la référence de position */
 .etb-floating-field {
     overflow: visible !important;
     position: relative !important;
-}
-
-.etb-floating-field .iti {
-    position: relative !important;
-    width: 100% !important;
-}
-
-/* 3. On force le menu à s'ouvrir JUSTE EN DESSOUS du champ (desktop).
-   Sur mobile (dropdownContainer dans le body), intl-tel-input override
-   top/left via des styles inline pour un positionnement libre. */
-.iti__country-list {
-    position: absolute !important;
-    top: 100% !important; /* Se place juste sous l'input */
-    left: 0 !important; /* Aligné à gauche avec l'input */
-    z-index: 999999 !important;
-    background-color: var(--etb-bg-card, #0f172a) !important;
-    border: 1px solid var(--etb-border-light, rgba(255,255,255,0.12)) !important;
-    color: var(--etb-text-primary, #ffffff) !important;
-    border-radius: 8px !important;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5) !important;
-    max-height: 250px !important;
-    min-width: 100% !important; /* Au moins la largeur du champ */
-    width: auto !important; /* S'adapte au texte le plus long */
-    max-width: 280px !important; /* Évite de déborder de l'écran sur mobile */
-    white-space: nowrap !important; /* Empêche le texte de revenir à la ligne */
-    overflow-x: hidden !important; /* Enlève la barre de défilement horizontale */
-    text-overflow: ellipsis !important; /* Noms de pays longs : points de suspension au lieu d'une coupure nette */
-    margin-top: 6px !important; /* Petit espace de respiration */
-}
-
-/* 4. Couleur au survol */
-.iti__country:hover, 
-.iti__country.iti__highlight {
-    background-color: rgba(251, 172, 24, 0.15) !important;
-}
-
-/* 5. Couleur de l'indicatif (+261) dans la liste */
-.iti__dial-code {
-    color: var(--etb-text-secondary, #94a3b8) !important;
 }
 
 .etb-chk-qty-control {
@@ -2345,11 +2352,7 @@ html, body {
         max-width: 100% !important;
     }
 
-    /* Input téléphone : réduire l'espace réservé au drapeau sur très petit écran */
-    .etb-chk-field .iti input#etb-passenger-phone,
-    .etb-chk-field .iti input.etb-phone-field {
-        padding-left: 60px !important;
-    }
+    /* Sur très petit écran, intl-tel-input ajuste padding-left automatiquement */
 
     /* Tous les textes du wrapper : retour à la ligne forcé pour éviter tout débordement */
     .etb-checkout-wrapper strong,

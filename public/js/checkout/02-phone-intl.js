@@ -1,9 +1,13 @@
 /**
  * Elite Transfer Booking — Checkout : téléphones internationaux
  *
- * État Stripe/carte et initialisation d'intl-tel-input pour les téléphones passager et réservant.
+ * Initialisation d'intl-tel-input (v29.5.7, bundle local avec libphonenumber)
+ * pour les téléphones passager (#etb-passenger-phone) et réservant (#etb-booker-phone) :
+ *   - Détection automatique du pays et du drapeau par IP (avec repli fiable sur 'fr')
+ *   - Formatage automatique en direct lors de la saisie
+ *   - Normalisation et formatage automatique au copier-coller (+, 00, (0), points, tirets, autofill)
+ *   - Restauration sans conflit avec la détection IP asynchrone
  *
- * Extrait de booking-widget.js (initCheckoutApp, lignes 3322-3514 de la version monolithique).
  * Contexte partagé : voir checkout/init.js.
  */
 (function (etbApp) {
@@ -12,225 +16,382 @@
     etbApp.checkout.register('phone-intl', function (ctx) {
         const { checkoutRoot, phoneInputEl, bookerPhoneInputEl } = ctx;
 
-        let stripeInstance    = null;
-        let stripeCardElement = null;
-        let detectedBrand     = 'card';
+        const EXCLUDED_COUNTRIES = ['gg', 'je', 'im'];
+        const PREFERRED_ORDER    = ['fr', 'mc', 'gb', 'us', 'ch', 'ae', 'de', 'it'];
+        const EXCLUDED_TO_GB     = { gg: 'gb', je: 'gb', im: 'gb' };
+        const IP_PROVIDERS = [
+            { url: 'https://ipapi.co/json/',  extract: (d) => d && (d.country_code || d.country) },
+            { url: 'https://ipinfo.io/json',  extract: (d) => d && d.country },
+            { url: 'https://api.country.is/', extract: (d) => d && d.country },
+        ];
 
-        // Détection du pays par IP avec fallback robuste.
-        // Évite le globe 🌐 (aucun pays sélectionné) quand ipapi.co ne répond pas.
-        // Essaie ipapi.co, puis ipinfo.io, puis force 'fr' (France) après 3 s.
-        var detectCountryByIP = function (callback) {
-            var resolved = false;
-            var timer = setTimeout(function () {
-                if (!resolved) { resolved = true; callback('fr'); }
-            }, 3000);
-            var tryFetch = function (url) {
-                return fetch(url)
-                    .then(function (res) { return res.json(); })
-                    .then(function (data) {
-                        var code = data && (data.country_code || data.country);
-                        if (code && !resolved) {
-                            resolved = true;
-                            clearTimeout(timer);
-                            callback(String(code).toLowerCase());
-                        }
-                    })
-                    .catch(function () { /* essaie le service suivant */ });
-            };
-            tryFetch('https://ipapi.co/json/').then(function () {
-                if (!resolved) {
-                    tryFetch('https://ipinfo.io/json').catch(function () {
-                        if (!resolved) { resolved = true; clearTimeout(timer); callback('fr'); }
-                    });
-                }
-            });
+        const getUtils = () => (window.intlTelInput && window.intlTelInput.utils) || null;
+
+        const normalizeIso2 = (raw) => {
+            if (!raw || typeof raw !== 'string') return '';
+            let iso = raw.trim().toLowerCase();
+            if (EXCLUDED_TO_GB[iso]) iso = EXCLUDED_TO_GB[iso];
+            if (!/^[a-z]{2}$/.test(iso)) return '';
+            if (window.intlTelInput && typeof window.intlTelInput.getAllCountries === 'function') {
+                const known = window.intlTelInput.getAllCountries().some((c) => c.iso2 === iso);
+                if (!known) return '';
+            }
+            return iso;
         };
 
-        // Initialisation de la librairie internationale de téléphone (245 pays)
-        ctx.phoneIti = null;
-        ctx.bookerPhoneIti = null;
-        if (typeof window.intlTelInput !== 'undefined' && phoneInputEl) {
-            ctx.phoneIti = window.intlTelInput(phoneInputEl, {
-                initialCountry: "auto",
-                preferredCountries: ["fr", "mc", "gb", "us", "ch", "ae", "de", "it"],
-                // Exclut Guernesey, Jersey et l'Île de Man pour que +44 reste TOUJOURS sur le Royaume-Uni (GB)
-                excludeCountries: ["gg", "je", "im"],
-                separateDialCode: true,
-                autoPlaceholder: "aggressive",
-                // Attache le dropdown au body uniquement sur mobile pour éviter qu'il
-                // soit coupé en bas d'écran. Sur desktop on garde le comportement
-                // par défaut (dropdown dans le champ) pour ne pas casser le positionnement.
-                dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
-                // utils.js est déjà inclus dans le bundle local intlTelInputWithUtils.min.js
-                utilsScript: '',
-                geoIpLookup: detectCountryByIP
+        // Détection du pays par IP (Promise pour v29.5.7 initialCountryLookup),
+        // mise en cache pour toute la page afin d'alimenter passager et réservant ensemble.
+        let ipCountryPromise = null;
+        const detectCountryByIP = () => {
+            if (ipCountryPromise) return ipCountryPromise;
+
+            ipCountryPromise = new Promise((resolve) => {
+                let settled = false;
+                const finish = (iso) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(globalTimer);
+                    resolve(normalizeIso2(iso) || 'fr');
+                };
+
+                const globalTimer = setTimeout(() => finish('fr'), 3200);
+
+                const fetchWithTimeout = (provider) => {
+                    const ctrl  = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 1600) : null;
+                    return fetch(provider.url, ctrl ? { signal: ctrl.signal } : undefined)
+                        .then((res) => (res && res.ok ? res.json() : null))
+                        .then((data) => normalizeIso2(provider.extract(data)))
+                        .catch(() => '')
+                        .finally(() => { if (timer) clearTimeout(timer); });
+                };
+
+                (async () => {
+                    for (let i = 0; i < IP_PROVIDERS.length; i++) {
+                        if (settled) return;
+                        const iso = await fetchWithTimeout(IP_PROVIDERS[i]);
+                        if (iso) {
+                            finish(iso);
+                            return;
+                        }
+                    }
+                    finish('fr');
+                })();
             });
-            checkoutRoot.phoneIti = ctx.phoneIti;
-        }
 
-        // Le champ "Téléphone du réservataire" possède sa propre instance intl-tel-input,
-        // totalement indépendante de celle du champ passager ci-dessus.
-        if (typeof window.intlTelInput !== 'undefined' && bookerPhoneInputEl) {
-            ctx.bookerPhoneIti = window.intlTelInput(bookerPhoneInputEl, {
-                initialCountry: "auto",
-                preferredCountries: ["fr", "mc", "gb", "us", "ch", "ae", "de", "it"],
-                // Exclut Guernesey, Jersey et l'Île de Man pour que +44 reste TOUJOURS sur le Royaume-Uni (GB)
-                excludeCountries: ["gg", "je", "im"],
+            return ipCountryPromise;
+        };
+
+        // Formate des chiffres nationaux pour un pays donné avec libphonenumber (as-you-type),
+        // en retirant l'indicatif (+XX) puisque separateDialCode est actif.
+        const formatDigitsForCountry = (digits, countryData) => {
+            if (!digits) return '';
+            const utils    = getUtils();
+            const iso2     = (countryData && countryData.iso2) ? countryData.iso2 : 'fr';
+            const dialCode = (countryData && countryData.dialCode) ? String(countryData.dialCode) : '';
+
+            if (utils && typeof utils.formatNumberAsYouType === 'function' && dialCode) {
+                try {
+                    const formatted = utils.formatNumberAsYouType('+' + dialCode + digits, iso2);
+                    const prefix    = '+' + dialCode;
+                    if (formatted && formatted.startsWith(prefix)) {
+                        const national = formatted.slice(prefix.length).replace(/^[\s-]+/, '');
+                        if (national && !national.startsWith('+')) {
+                            return national;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // Repli léger si utils indisponible
+            return digits.replace(/(\d{3})(?=\d)/g, '$1 ').trim();
+        };
+
+        // Calcule la nouvelle position du curseur correspondant au même nombre de chiffres avant lui.
+        const caretIndexForDigitCount = (formatted, digitCount) => {
+            if (digitCount <= 0) return 0;
+            let seen = 0;
+            for (let i = 0; i < formatted.length; i++) {
+                if (/[0-9]/.test(formatted.charAt(i))) {
+                    seen++;
+                    if (seen === digitCount) return i + 1;
+                }
+            }
+            return formatted.length;
+        };
+
+        // Nettoie le préfixe trunk national (ex: 0 en France/UK/CH/DE/MG, 1 aux US/CA)
+        // lorsque l'indicatif est déjà séparé. Préserve le 0 significatif (ex: Italie, Côte d'Ivoire).
+        const stripTrunkPrefix = (digits, countryData, allowSingleZero) => {
+            if (!digits || !countryData || !countryData.nationalPrefix) return digits;
+            const prefix = String(countryData.nationalPrefix);
+            if (prefix === '0') {
+                // On garde "0" isolé ou "00..." pendant la frappe pour permettre de taper "0033..."
+                if (/^0[1-9]/.test(digits)) {
+                    return digits.slice(1);
+                }
+                if (allowSingleZero && digits === '0') {
+                    return '';
+                }
+            } else if (prefix === '1' && countryData.dialCode === '1') {
+                if (digits.length === 11 && digits.startsWith('1')) {
+                    return digits.slice(1);
+                }
+            }
+            return digits;
+        };
+
+        const dispatchPersistEvent = (inputEl) => {
+            try {
+                inputEl.dispatchEvent(new CustomEvent('input', {
+                    bubbles: true,
+                    cancelable: true,
+                    detail: { isSetNumber: true },
+                }));
+            } catch (e) {}
+        };
+
+        // Applique une chaîne internationale (+... ou 00...) ou nationale sur l'instance iti.
+        const applyPhoneString = (iti, inputEl, rawValue, allowCountrySwitch = true) => {
+            if (!iti || !inputEl) return;
+            const utils = getUtils();
+            let cleaned = String(rawValue || '').replace(/^tel:\s*/i, '').trim();
+            if (!cleaned) {
+                inputEl.value = '';
+                dispatchPersistEvent(inputEl);
+                return;
+            }
+
+            // Retire (0) fréquent dans les numéros internationaux copiés (+33 (0) 6 12 34 56 78)
+            cleaned = cleaned.replace(/\(\s*0\s*\)/g, '');
+            let compact = cleaned.replace(/[\s().\-\/]/g, '');
+
+            if (allowCountrySwitch && /^00[1-9]/.test(compact)) {
+                compact = '+' + compact.slice(2);
+            }
+
+            if (allowCountrySwitch && compact.startsWith('+') && compact.length > 1) {
+                const intlCompact = '+' + compact.replace(/\D/g, '').slice(0, 15);
+                inputEl._etbInternalUpdate = true;
+                try {
+                    iti.setNumber(intlCompact);
+                } finally {
+                    inputEl._etbInternalUpdate = false;
+                }
+
+                const newCountry = iti.getSelectedCountry();
+                if (newCountry && newCountry.iso2) {
+                    inputEl.dataset.etbCountryLocked = newCountry.iso2;
+                }
+
+                // Si le numéro est partiel ou contenait un 0 trunk après +CC, on garantit un formatage net
+                let currentDigits = inputEl.value.replace(/\D/g, '');
+                if (newCountry && newCountry.dialCode && inputEl.value.trim().startsWith('+')) {
+                    if (currentDigits.startsWith(newCountry.dialCode)) {
+                        currentDigits = currentDigits.slice(newCountry.dialCode.length);
+                    }
+                }
+                const cleanNational = stripTrunkPrefix(currentDigits, newCountry, true).slice(0, 15);
+                const formatted = formatDigitsForCountry(cleanNational, newCountry);
+                if (formatted && formatted !== inputEl.value) {
+                    inputEl.value = formatted;
+                }
+                dispatchPersistEvent(inputEl);
+                return;
+            }
+
+            // Cas national (sans + ni 00)
+            const country = iti.getSelectedCountry();
+            let digits    = compact.replace(/\D/g, '');
+
+            // Si l'utilisateur a collé l'indicatif du pays sélectionné sans '+' (ex: 33612345678 en France)
+            if (country && country.dialCode && digits.startsWith(country.dialCode) && digits.length > country.dialCode.length + 4) {
+                if (utils && typeof utils.isValidNumber === 'function') {
+                    const validWithPlus    = utils.isValidNumber('+' + digits, country.iso2);
+                    const validWithoutPlus = utils.isValidNumber(digits, country.iso2);
+                    if (validWithPlus && !validWithoutPlus) {
+                        digits = digits.slice(country.dialCode.length);
+                    }
+                }
+            }
+
+            digits = stripTrunkPrefix(digits, country, true).slice(0, 15);
+            inputEl.value = formatDigitsForCountry(digits, country);
+            dispatchPersistEvent(inputEl);
+        };
+
+        // Initialise un champ téléphone avec intl-tel-input v29.5.7 et branche saisie + collage.
+        const setupPhoneField = (inputEl) => {
+            if (!inputEl || typeof window.intlTelInput === 'undefined') return null;
+
+            const initialRawValue = (inputEl.value || '').trim();
+
+            const iti = window.intlTelInput(inputEl, {
+                initialCountry: '',
+                initialCountryLookup: detectCountryByIP,
+                countryOrder: PREFERRED_ORDER,
+                excludeCountries: EXCLUDED_COUNTRIES,
                 separateDialCode: true,
-                autoPlaceholder: "aggressive",
-                dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
-                // utils.js est déjà inclus dans le bundle local intlTelInputWithUtils.min.js
-                utilsScript: '',
-                geoIpLookup: detectCountryByIP
+                countrySearch: true,
+                formatAsYouType: true,
+                strictMode: true,
+                placeholderNumberPolicy: 'AGGRESSIVE',
+                placeholderNumberType: 'MOBILE',
+                countrySelectorMode: 'AUTO',
+                dropdownParent: document.body,
+                fullscreenParent: document.body,
+                matchDropdownWidth: true,
             });
-            checkoutRoot.bookerPhoneIti = ctx.bookerPhoneIti;
-        }
 
-        if (typeof window.intlTelInput !== 'undefined' && phoneInputEl) {
-            // Formateur universel certifié par Google libphonenumber (couvre les 245 pays)
-            const formatPhoneDigitsByCountry = function (digits, iso2) {
-                if (!digits) return '';
-                iso2 = (iso2 || 'fr').toLowerCase();
+            // Si une valeur était déjà pré-remplie (ex: mode édition), on l'harmonise tout de suite.
+            if (initialRawValue) {
+                applyPhoneString(iti, inputEl, initialRawValue, true);
+            }
 
-                // 1. Si libphonenumber (utils.js) est disponible, formatage officiel au standard national
-                if (typeof window.intlTelInputUtils !== 'undefined') {
-                    try {
-                        const countryData = ctx.phoneIti ? ctx.phoneIti.getSelectedCountryData() : null;
-                        const dialCode    = countryData ? ('+' + countryData.dialCode) : '';
-                        const formatted   = window.intlTelInputUtils.formatNumber(
-                            dialCode + digits,
-                            iso2,
-                            window.intlTelInputUtils.numberFormat.NATIONAL
-                        );
-                        // Retrait du 0 initial si l'indicatif est séparé visuellement
-                        return formatted.replace(/^0/, '').trim();
-                    } catch (e) {}
+            // Protège la sélection manuelle ou restaurée contre un retour tardif du geo-IP.
+            if (iti.promise && typeof iti.promise.then === 'function') {
+                iti.promise.then(() => {
+                    const lockedIso = inputEl.dataset.etbCountryLocked;
+                    if (lockedIso) {
+                        const current = iti.getSelectedCountry();
+                        if (!current || current.iso2 !== lockedIso) {
+                            const prevVal = inputEl.value;
+                            iti.setSelectedCountry(lockedIso);
+                            if (prevVal) {
+                                applyPhoneString(iti, inputEl, prevVal, false);
+                            }
+                        }
+                    }
+                }).catch(() => {});
+            }
+
+            // 1. Gestion complète du copier-coller (international +, 00, (0), ponctuation, national)
+            inputEl.addEventListener('paste', function (e) {
+                const clip = e.clipboardData ? e.clipboardData.getData('text') : '';
+                if (!clip) return;
+
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                let cleaned = clip.replace(/^tel:\s*/i, '').trim().replace(/\(\s*0\s*\)/g, '');
+                let compact = cleaned.replace(/[\s().\-\/]/g, '');
+                if (/^00[1-9]/.test(compact)) {
+                    compact = '+' + compact.slice(2);
                 }
 
-                // 2. Règles de repli soignées en attendant le chargement de utils.js
-                if (iso2 === 'fr' || iso2 === 'mc') {
-                    const first = digits.charAt(0);
-                    const rest  = digits.substring(1);
-                    const parts = rest.match(/.{1,2}/g) || [];
-                    return (first + ' ' + parts.join(' ')).trim();
-                }
-                if (iso2 === 'us' || iso2 === 'ca') {
-                    if (digits.length <= 3) return digits;
-                    if (digits.length <= 6) return digits.slice(0, 3) + ' ' + digits.slice(3);
-                    return digits.slice(0, 3) + ' ' + digits.slice(3, 6) + ' ' + digits.slice(6, 10);
-                }
-                if (iso2 === 'gb') {
-                    if (digits.length <= 4) return digits;
-                    if (digits.length <= 7) return digits.slice(0, 4) + ' ' + digits.slice(4);
-                    return digits.slice(0, 4) + ' ' + digits.slice(4, 7) + ' ' + digits.slice(7, 11);
-                }
-                if (iso2 === 'de' || iso2 === 'ch' || iso2 === 'at') {
-                    if (digits.length <= 3) return digits;
-                    if (digits.length <= 7) return digits.slice(0, 3) + ' ' + digits.slice(3);
-                    return digits.slice(0, 3) + ' ' + digits.slice(3, 7) + ' ' + digits.slice(7);
-                }
-                if (iso2 === 'es') {
-                    if (digits.length <= 3) return digits;
-                    return digits.slice(0, 3) + ' ' + digits.slice(3).replace(/(\d{2})(?=\d)/g, '$1 ');
-                }
-
-                // Espacement fluide par blocs naturels de 3 ou 4 pour les autres pays
-                if (digits.length > 6) {
-                    return digits.slice(0, 3) + ' ' + digits.slice(3, 6) + ' ' + digits.slice(6);
-                }
-                return digits.replace(/(\d{3})(?=\d)/g, '$1 ').trim();
-            };
-
-
-
-            // Écouteur en direct sur la frappe et le copier-coller
-            const handlePhoneInputLive = function (e) {
-                // 0. NE PAS interférer si l'utilisateur efface sur mobile (Retour arrière)
-                if (e && (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward')) {
+                // Collage d'un numéro international complet : remplace le champ et détecte le pays
+                if (compact.startsWith('+') && compact.length > 1) {
+                    applyPhoneString(iti, inputEl, compact, true);
+                    const endPos = inputEl.value.length;
+                    if (typeof inputEl.setSelectionRange === 'function') {
+                        inputEl.setSelectionRange(endPos, endPos);
+                    }
                     return;
                 }
 
-                // Mémorisation de la position du curseur sur mobile
-                let cursorPosition = this.selectionStart;
-                let oldLength      = this.value.length;
-                let val            = this.value;
+                // Collage national : fusionne avec la sélection courante (ou remplace si tout sélectionné)
+                const selStart = inputEl.selectionStart !== null ? inputEl.selectionStart : inputEl.value.length;
+                const selEnd   = inputEl.selectionEnd !== null ? inputEl.selectionEnd : inputEl.value.length;
+                const before   = inputEl.value.slice(0, selStart).replace(/\D/g, '');
+                const after    = inputEl.value.slice(selEnd).replace(/\D/g, '');
+                let pastedDigits = compact.replace(/\D/g, '');
 
-                // 1. Si le client colle un numéro international complet avec + ou 00
-                if (val.includes('+') || val.startsWith('00')) {
-                    let cleanPasted = val.replace(/[^\d+]/g, '');
-                    if (cleanPasted.startsWith('00')) {
-                        cleanPasted = '+' + cleanPasted.substring(2);
+                const country = iti.getSelectedCountry();
+                if (!before && !after && country && country.dialCode && pastedDigits.startsWith(country.dialCode) && pastedDigits.length > country.dialCode.length + 4) {
+                    const utils = getUtils();
+                    if (utils && typeof utils.isValidNumber === 'function') {
+                        if (utils.isValidNumber('+' + pastedDigits, country.iso2) && !utils.isValidNumber(pastedDigits, country.iso2)) {
+                            pastedDigits = pastedDigits.slice(country.dialCode.length);
+                        }
                     }
+                }
 
-                    // Bascule de pays sécurisée (+44 verrouillé sur Royaume-Uni, +1 sur USA)
-                    if (cleanPasted.startsWith('+44')) {
-                        ctx.phoneIti.setCountry('gb');
-                    } else if (cleanPasted.startsWith('+1')) {
-                        ctx.phoneIti.setCountry('us');
-                    } else {
-                        ctx.phoneIti.setNumber(cleanPasted);
-                    }
+                let combined = stripTrunkPrefix(before + pastedDigits + after, country, true).slice(0, 15);
+                const formatted = formatDigitsForCountry(combined, country);
+                inputEl.value = formatted;
 
-                    // Nettoie l'input visible pour ne garder que le numéro national sans '+'
-                    const countryData  = ctx.phoneIti.getSelectedCountryData();
-                    const dialCode     = countryData ? countryData.dialCode : '';
-                    let nationalDigits = cleanPasted.replace(/\D/g, '');
+                const digitsBeforeCaret = stripTrunkPrefix(before + pastedDigits, country, true).length;
+                const newCaret = caretIndexForDigitCount(formatted, Math.min(digitsBeforeCaret, combined.length));
+                if (typeof inputEl.setSelectionRange === 'function') {
+                    inputEl.setSelectionRange(newCaret, newCaret);
+                }
+                dispatchPersistEvent(inputEl);
+            }, true);
 
-                    if (dialCode && nationalDigits.startsWith(dialCode)) {
-                        nationalDigits = nationalDigits.substring(dialCode.length);
-                    }
-                    if (nationalDigits.startsWith('0')) {
-                        nationalDigits = nationalDigits.substring(1);
-                    }
-                    this.value = formatPhoneDigitsByCountry(nationalDigits, countryData ? countryData.iso2 : 'fr');
+            // 2. Normalisation complémentaire à la frappe et à l'autofill navigateur
+            inputEl.addEventListener('input', function (e) {
+                if (inputEl._etbInternalUpdate) return;
+                if (e && e.detail && (e.detail.isSetNumber || e.detail.isCountryChange)) return;
+                if (e && (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward')) return;
+
+                const raw = inputEl.value || '';
+                if (!raw) return;
+
+                // Autofill ou saisie d'un numéro international complet (+... ou 00...)
+                const compact = raw.replace(/\(\s*0\s*\)/g, '').replace(/[\s().\-\/]/g, '');
+                if (raw.includes('+') || (compact.length >= 6 && /^00[1-9]/.test(compact))) {
+                    applyPhoneString(iti, inputEl, raw, true);
                     return;
                 }
 
-                // 2. Élimination formelle de tout signe '+' ou parenthèses dans le champ
-                val = val.replace(/\+/g, '').replace(/\(0\)/g, '');
-
-                // 3. Extraction des chiffres
-                let digits = val.replace(/\D/g, '');
-
-                // 4. Retrait de l'indicatif s'il a été tapé au début sans le '+'
-                const countryData = ctx.phoneIti ? ctx.phoneIti.getSelectedCountryData() : null;
-                const dialCode    = countryData ? countryData.dialCode : '';
-                const iso2        = countryData ? countryData.iso2 : 'fr';
-
-                if (dialCode && digits.startsWith(dialCode) && digits.length > dialCode.length) {
-                    digits = digits.substring(dialCode.length);
+                // Retrait du 0 initial dès qu'un chiffre significatif suit (ex: "06" -> "6")
+                // afin que formatAsYouType formate immédiatement "6 12 34 56 78".
+                const country = iti.getSelectedCountry();
+                if (country && country.nationalPrefix === '0' && /^0[1-9]/.test(compact)) {
+                    const digits    = compact.slice(1, 16);
+                    const formatted = formatDigitsForCountry(digits, country);
+                    inputEl.value   = formatted;
+                    if (typeof inputEl.setSelectionRange === 'function') {
+                        inputEl.setSelectionRange(formatted.length, formatted.length);
+                    }
+                    dispatchPersistEvent(inputEl);
                 }
-
-                // 5. Retrait du 0 initial
-                if (digits.startsWith('0')) {
-                    digits = digits.substring(1);
-                }
-
-                // 6. Plafond mondial strict de 15 chiffres (E.164)
-                if (digits.length > 15) {
-                    digits = digits.substring(0, 15);
-                }
-
-                // 7. Formatage dynamique en direct
-                let formatted = formatPhoneDigitsByCountry(digits, iso2);
-                this.value = formatted;
-
-                // 8. Restauration fluide du curseur
-                if (cursorPosition !== null) {
-                    let newCursor = cursorPosition + (formatted.length - oldLength);
-                    this.setSelectionRange(newCursor, newCursor);
-                }
-            };
-
-            phoneInputEl.addEventListener('input', handlePhoneInputLive);
-
-            // Re-formatage automatique si on change de drapeau
-            phoneInputEl.addEventListener('countrychange', function () {
-                let digits = phoneInputEl.value.replace(/\D/g, '');
-                const countryData = ctx.phoneIti ? ctx.phoneIti.getSelectedCountryData() : null;
-                const iso2        = countryData ? countryData.iso2 : 'fr';
-                phoneInputEl.value = formatPhoneDigitsByCountry(digits, iso2);
             });
-        }
+
+            // 3. Sur perte de focus : si un numéro "00..." a été saisi lentement au clavier, on le convertit
+            inputEl.addEventListener('blur', function () {
+                const compact = (inputEl.value || '').replace(/[\s().\-\/]/g, '');
+                if (/^00[1-9]\d{4,}$/.test(compact)) {
+                    applyPhoneString(iti, inputEl, compact, true);
+                }
+            });
+
+            // 4. Changement de pays manuel : verrouille contre un geo-IP tardif et reformate les chiffres
+            inputEl.addEventListener('countrychange', function () {
+                const country = iti.getSelectedCountry();
+                if (country && country.iso2) {
+                    inputEl.dataset.etbCountryLocked = country.iso2;
+                }
+                const digits = stripTrunkPrefix((inputEl.value || '').replace(/\D/g, ''), country, true).slice(0, 15);
+                if (digits) {
+                    const formatted = formatDigitsForCountry(digits, country);
+                    if (formatted !== inputEl.value) {
+                        inputEl.value = formatted;
+                    }
+                }
+            });
+
+            return iti;
+        };
+
+        ctx.phoneIti = setupPhoneField(phoneInputEl);
+        checkoutRoot.phoneIti = ctx.phoneIti;
+
+        ctx.bookerPhoneIti = setupPhoneField(bookerPhoneInputEl);
+        checkoutRoot.bookerPhoneIti = ctx.bookerPhoneIti;
+
+        // Utilitaire exposé pour 05-handoff.js afin de restaurer proprement numéro + pays
+        // depuis sessionStorage sans conflit avec initialCountryLookup.
+        ctx.restorePhoneField = (iti, inputEl, savedPhone, savedCountryIso2) => {
+            if (!iti || !inputEl) return;
+            const iso = normalizeIso2(savedCountryIso2);
+            if (iso) {
+                inputEl.dataset.etbCountryLocked = iso;
+                iti.setSelectedCountry(iso);
+            }
+            if (savedPhone) {
+                applyPhoneString(iti, inputEl, savedPhone, !iso);
+            }
+        };
     });
 })(window.etbApp);

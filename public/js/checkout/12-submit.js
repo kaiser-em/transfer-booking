@@ -13,7 +13,7 @@
         const { etbT } = etbApp.utils;
         const {
             checkoutRoot, submitBtn, submitText, submitQuoteBtn, whatsappBtn, submitQuoteText,
-            feedbackEl, vehicleIdInput, firstNameInput, lastNameInput, phoneInputEl,
+            feedbackEl, vehicleIdInput, firstNameInput, lastNameInput, phoneInputEl, bookerPhoneInputEl,
             executeFinalOrderDispatch
         } = ctx;
 
@@ -76,11 +76,38 @@
         };
         ctx.setCheckoutButtonsLocked = setCheckoutButtonsLocked;
 
+        const validatePhoneInstance = (inputEl, itiInstance, isRequired) => {
+            const rawPhone    = inputEl ? inputEl.value.trim() : '';
+            const digitsCount = rawPhone.replace(/\D/g, '').length;
+
+            if (!rawPhone) {
+                if (!isRequired) return true;
+                showFeedback(etbT('Please enter a mobile phone number for chauffeur SMS updates.'), 'error');
+                if (inputEl) inputEl.focus();
+                return false;
+            }
+
+            if (digitsCount < 5) {
+                showFeedback(etbT('Please enter a valid phone number for the selected country.'), 'error');
+                if (inputEl) inputEl.focus();
+                return false;
+            }
+
+            const hasUtils = !!(window.intlTelInput && window.intlTelInput.utils);
+            if (itiInstance && typeof itiInstance.isValidNumber === 'function' && hasUtils) {
+                if (!itiInstance.isValidNumber()) {
+                    showFeedback(etbT('Please enter a valid phone number for the selected country.'), 'error');
+                    if (inputEl) inputEl.focus();
+                    return false;
+                }
+            }
+            return true;
+        };
+
         const validatePassengerStep = () => {
             const fNameVal  = firstNameInput ? firstNameInput.value.trim() : '';
             const lNameVal  = lastNameInput ? lastNameInput.value.trim() : '';
             const emailVal  = checkoutRoot.querySelector('#etb-passenger-email')?.value.trim() || '';
-            const phoneVal  = checkoutRoot.querySelector('#etb-passenger-phone')?.value.trim() || '';
             const vehicleId = vehicleIdInput ? vehicleIdInput.value : '';
 
             if (!fNameVal || !lNameVal) {
@@ -92,23 +119,14 @@
                 return false;
             }
 
-            // Validation du numéro de téléphone avec détection intelligente par pays
-            const rawPhone = phoneInputEl ? phoneInputEl.value.trim() : '';
-            const digitsCount = rawPhone.replace(/\D/g, '').length;
-
-            if (!rawPhone || digitsCount < 5) {
-                showFeedback(etbT('Please enter a mobile phone number for chauffeur SMS updates.'), 'error');
-                if (phoneInputEl) phoneInputEl.focus();
+            // Validation du téléphone passager (obligatoire) et réservant (si mode Guest ou rempli)
+            if (!validatePhoneInstance(phoneInputEl, ctx.phoneIti, true)) {
                 return false;
             }
 
-            // Vérification de cohérence par pays avec Google libphonenumber si disponible
-            if (ctx.phoneIti && typeof ctx.phoneIti.isValidNumber === 'function' && typeof window.intlTelInputUtils !== 'undefined') {
-                if (!ctx.phoneIti.isValidNumber()) {
-                    showFeedback(etbT('Please enter a valid phone number for the selected country.'), 'error');
-                    if (phoneInputEl) phoneInputEl.focus();
-                    return false;
-                }
+            const isGuestMode = checkoutRoot.querySelector('input[name="etb_booker_type"]:checked')?.value === 'guest';
+            if (bookerPhoneInputEl && !validatePhoneInstance(bookerPhoneInputEl, ctx.bookerPhoneIti, isGuestMode)) {
+                return false;
             }
 
             if (!vehicleId) {
