@@ -3546,7 +3546,7 @@ class ETB_Ajax {
 
         // Rate limiting : max 20 checks / 10 min par IP
         if ( ! ETB_Security::check_rate_limit( 'check_flight', 20, 600 ) ) {
-            wp_send_json_error( array( 'message' => 'Trop de vérifications de vol. Veuillez patienter.' ) );
+            wp_send_json_error( array( 'message' => 'Too many flight checks. Please wait.' ) );
         }
 
         $flight_input     = trim( wp_unslash( $_POST['flight_number'] ?? '' ) );
@@ -3554,7 +3554,7 @@ class ETB_Ajax {
         $flight_direction = sanitize_key( wp_unslash( $_POST['flight_direction'] ?? '' ) );
 
         if ( empty( $flight_input ) ) {
-            wp_send_json_error( array( 'message' => 'Numéro de vol requis.' ) );
+            wp_send_json_error( array( 'message' => 'Flight number required.' ) );
         }
 
         // Normaliser : supprimer espaces/tirets, majuscules
@@ -3563,13 +3563,13 @@ class ETB_Ajax {
         // Découper code compagnie (IATA 2 car. alphanum. avec lettre ex: AF, U2, 6E ou ICAO 3 lettres ex: AFR)
         // et numéro (1 à 4 chiffres)
         if ( ! preg_match( '/^([A-Z]{3}|(?=[A-Z0-9]*[A-Z])[A-Z0-9]{2})([0-9]{1,4})$/', $flight_input, $matches ) ) {
-            wp_send_json_error( array( 'message' => 'Numéro de vol invalide (ex: AF7306).' ) );
+            wp_send_json_error( array( 'message' => 'Invalid flight number (e.g.: AF7306).' ) );
         }
 
         $carrier_code = $matches[1];
         $flight_num   = (int) $matches[2];
         if ( $flight_num < 1 ) {
-            wp_send_json_error( array( 'message' => 'Numéro de vol invalide (ex: AF7306).' ) );
+            wp_send_json_error( array( 'message' => 'Invalid flight number (e.g.: AF7306).' ) );
         }
 
         // Récupération de la clé API OAG (côté serveur uniquement)
@@ -3577,7 +3577,7 @@ class ETB_Ajax {
         $api_key      = ! empty( $gen_settings['oag_api_key'] ) ? $gen_settings['oag_api_key'] : '';
 
         if ( empty( $api_key ) ) {
-            wp_send_json_error( array( 'message' => 'Clé API OAG non configurée dans les réglages ETB.' ) );
+            wp_send_json_error( array( 'message' => 'OAG API key not configured in ETB settings.' ) );
         }
 
         // Date : aujourd'hui si absente ou invalide (format YYYY-MM-DD)
@@ -3612,7 +3612,7 @@ class ETB_Ajax {
         $response = $query_oag( $primary_date_param );
 
         if ( is_wp_error( $response ) ) {
-            wp_send_json_error( array( 'message' => 'Erreur de connexion à l\'API OAG : ' . $response->get_error_message() ) );
+            wp_send_json_error( array( 'message' => 'Connection error to OAG API : ' . $response->get_error_message() ) );
         }
 
         $code = wp_remote_retrieve_response_code( $response );
@@ -3636,7 +3636,7 @@ class ETB_Ajax {
 
         if ( 404 === (int) $code ) {
             wp_send_json_error( array(
-                'message' => 'Aucun vol trouvé pour ce numéro à cette date.',
+                'message' => 'No flight found for this number on this date.',
                 'debug'   => substr( wp_strip_all_tags( $body ), 0, 300 ),
             ) );
         }
@@ -3644,19 +3644,19 @@ class ETB_Ajax {
         if ( $code < 200 || $code >= 300 ) {
             $api_msg = is_array( $data ) && ! empty( $data['message'] ) ? ' ' . sanitize_text_field( $data['message'] ) : '';
             wp_send_json_error( array(
-                'message' => 'Erreur API OAG (HTTP ' . $code . ').' . $api_msg,
+                'message' => 'OAG API error (HTTP ' . $code . ').' . $api_msg,
                 'debug'   => substr( wp_strip_all_tags( $body ), 0, 300 ),
             ) );
         }
 
         if ( ! is_array( $data ) || empty( $data['data'] ) || ! is_array( $data['data'] ) ) {
-            wp_send_json_error( array( 'message' => 'Aucun vol trouvé pour ce numéro à cette date.' ) );
+            wp_send_json_error( array( 'message' => 'No flight found for this number on this date.' ) );
         }
 
         // OAG retourne { data: [...] }. On prend le premier vol.
         $flight = $data['data'][0] ?? null;
         if ( empty( $flight ) ) {
-            wp_send_json_error( array( 'message' => 'Aucun vol trouvé pour ce numéro à cette date.' ) );
+            wp_send_json_error( array( 'message' => 'No flight found for this number on this date.' ) );
         }
 
         // Normalisation des champs selon le schéma OAG Flight Info v2 (flight-info-v2.json)

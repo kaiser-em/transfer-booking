@@ -217,19 +217,19 @@
             }
 
             if (typeof etbAjax === 'undefined' || !etbAjax.ajax_url) {
-                renderError(panel, 'Configuration AJAX indisponible.');
+                renderError(panel, 'AJAX configuration unavailable.');
                 return;
             }
 
             btn.disabled = true;
             btn.classList.add('is-loading');
-            btn.innerHTML = SPINNER_ICON + '<span>Recherche…</span>';
+            btn.innerHTML = SPINNER_ICON + '<span>Searching…</span>';
 
             panel.hidden = false;
             panel.innerHTML =
                 '<div class="etb-fc-loading">' +
                     SPINNER_ICON +
-                    '<span>Recherche du vol <strong>' + escapeHtml(fn.toUpperCase()) + '</strong>…</span>' +
+                    '<span>Searching for flight <strong>' + escapeHtml(fn.toUpperCase()) + '</strong>…</span>' +
                 '</div>';
 
             var fd = getActiveFlightDate();
@@ -325,7 +325,7 @@
             })
             .catch(function () {
                 resetBtn(btn);
-                renderError(panel, 'Erreur de connexion.');
+                renderError(panel, 'Connection error.');
             });
         }
 
