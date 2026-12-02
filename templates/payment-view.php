@@ -223,7 +223,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
     <?php if ( ! empty( $pay_checkout_url ) && ! $is_already_paid ) : ?>
     <div id="etb-pay-modify-reservation-wrap" style="display: flex; gap: 10px; margin-bottom: 18px;">
         <a href="<?php echo esc_url( $pay_checkout_url ); ?>" class="etb-pay-back-link" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Modify Reservation' ) ); ?>">
-            <span class="dashicons dashicons-edit"></span>
+            <svg class="etb-back-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
             <span><?php echo esc_html( ETB_I18n::t( 'Modify Reservation' ) ); ?></span>
         </a>
     </div>

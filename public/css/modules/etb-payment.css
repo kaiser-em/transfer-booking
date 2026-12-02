@@ -300,43 +300,44 @@
 
 /* Lien "Retour au checkout" (header de la page de paiement) */
 .etb-pay-back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--etb-accent-gold, #fbac18);
-    text-decoration: none;
-    padding: 6px 10px;
-    border: 1px solid var(--etb-border-light, rgba(255,255,255,0.12));
-    border-radius: 6px;
-    transition: all 0.2s ease;
-    background: rgba(255,255,255,0.03);
-    cursor: pointer;
-}
-.etb-pay-back-link:hover,
-.etb-pay-back-link:focus {
-    color: #ffffff;
-    border-color: var(--etb-accent-gold, #fbac18);
-    background: rgba(251,172,24,0.15);
-    outline: none;
-}
-.etb-pay-back-link .dashicons {
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    color: #94a3b8 !important;
+    text-decoration: none !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    transition: color 0.2s ease, gap 0.2s ease !important;
 }
 
-[data-etb-theme="light"] .etb-pay-back-link {
-    color: var(--etb-brand-ink, #b45309);
-    border-color: rgba(0,0,0,0.12);
-    background: rgba(0,0,0,0.03);
+.etb-pay-back-link:hover,
+.etb-pay-back-link:focus {
+    color: #fbac18 !important;
+    gap: 10px !important;
+    outline: none !important;
 }
+
+.etb-pay-back-link .etb-back-chevron {
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0 !important;
+    stroke: currentColor !important;
+    transition: transform 0.2s ease !important;
+}
+
+.etb-pay-back-link:hover .etb-back-chevron,
+.etb-pay-back-link:focus .etb-back-chevron {
+    transform: translateX(-2px) !important;
+}
+
+/* Light Mode Support */
+[data-etb-theme="light"] .etb-pay-back-link {
+    color: var(--etb-text-primary, #0d0d0d) !important;
+}
+
 [data-etb-theme="light"] .etb-pay-back-link:hover,
 [data-etb-theme="light"] .etb-pay-back-link:focus {
-    color: var(--etb-brand-ink, #b45309);
-    border-color: var(--etb-brand-ink, #b45309);
-    background: rgba(180,83,9,0.10);
+    color: var(--etb-accent-gold, #fbac18) !important;
 }
 
 @media(max-width: 420px){
