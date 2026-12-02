@@ -145,6 +145,8 @@ class Elite_Transfer_Booking {
         wp_enqueue_style( 'etb-transfer-widget', ETB_URL . 'public/css/modules/etb-transfer-widget.css', array( 'etb-tokens' ), ETB_VERSION );
         // Flatpickr — calendrier de date pour le champ #etb-quick-date (widget rapide)
         wp_enqueue_style( 'etb-flatpickr', ETB_URL . 'public/css/flatpickr.min.css', array(), ETB_VERSION );
+        // Surcharge thème : couleurs pilotées par les tokens --etb-*
+        wp_enqueue_style( 'etb-flatpickr-theme', ETB_URL . 'public/css/modules/etb-flatpickr-theme.css', array( 'etb-flatpickr' ), ETB_VERSION );
        
         wp_enqueue_style( 'etb-checkout', ETB_URL . 'public/css/modules/etb-checkout.css', array( 'etb-tokens', 'intl-tel-input-style' ), ETB_VERSION );
         wp_enqueue_style( 'etb-payment', ETB_URL . 'public/css/modules/etb-payment.css', array( 'etb-tokens' ), ETB_VERSION );
