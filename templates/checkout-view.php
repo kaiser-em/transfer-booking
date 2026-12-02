@@ -43,7 +43,7 @@ $price_val     = $has_quote ? ( $quote_data['price'] ?? 0 ) : 0;
 
 $formatted_price = ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 )
     ? ETB_I18n::t( 'Custom Quote' )
-    : ( number_format_i18n( floatval( $price_val ), 0 ) . ' ' . $currency_symbol );
+    : ( number_format_i18n( floatval( $price_val ), 2 ) . ' ' . $currency_symbol );
 
 // Formatage de la date du premier trajet
 $formatted_datetime_display = '—';
