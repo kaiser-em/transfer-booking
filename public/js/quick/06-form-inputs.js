@@ -179,21 +179,34 @@
         /// Mise à jour du texte de date et réévaluation instantanée de l'urgence (< 24h)
         if (dateInput && dateTextEl) {
             dateTextEl.textContent = formatCustomDate(dateInput.value);
-            dateInput.addEventListener('change', function () {
-                dateTextEl.textContent = formatCustomDate(this.value);
-                updateUrgentNoticeLive();
+        }
+
+        // ── Flatpickr sur #etb-quick-date : garde la condition "pas de date passée" (minDate = aujourd'hui) ──
+        let fpDateInstance = null;
+        if (dateInput && dateTextEl && typeof flatpickr !== 'undefined') {
+            const minDate = dateInput.getAttribute('min') || '';
+            fpDateInstance = flatpickr(dateInput, {
+                minDate: minDate,
+                dateFormat: 'Y-m-d',
+                allowInput: false,
+                clickOpens: true,
+                onChange: function (selectedDates, dateStr, instance) {
+                    dateInput.value = dateStr || '';
+                    dateTextEl.textContent = formatCustomDate(dateStr || '');
+                    updateUrgentNoticeLive();
+                }
             });
-            dateInput.addEventListener('input', function () {
-                dateTextEl.textContent = formatCustomDate(this.value);
-                updateUrgentNoticeLive();
-            });
+            ctx.flatpickrDate = fpDateInstance;
         }
 
         // Déclenchement du calendrier au clic N'IMPORTE OÙ sur la colonne Date
         const dateCol = quickRoot.querySelector('#etb-quick-date-col');
         if (dateCol && dateInput) {
-            dateCol.addEventListener('click', function () {
-                if (typeof dateInput.showPicker === 'function') {
+            dateCol.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (fpDateInstance) {
+                    fpDateInstance.open();
+                } else if (typeof dateInput.showPicker === 'function') {
                     try { dateInput.showPicker(); } catch (err) {}
                 }
             });
