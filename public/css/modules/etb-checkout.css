@@ -38,9 +38,15 @@
 }
 
 .etb-checkout-back-link:hover {
-    color: #fbac18 !important;
+
     gap: 10px !important;
+    background-color: #fbac181a;
+    padding: 0 6px;
+    border-radius: 5px;
+    color: #b45309 !important;
 }
+
+
 
 .etb-back-chevron {
     width: 16px !important;
@@ -1145,6 +1151,10 @@ html, body {
 }
 
 [data-etb-theme="light"] .etb-checkout-back-link:hover {
+    color: var(--etb-brand-ink, #b45309) !important;
+}
+
+[data-etb-theme="dark"] .etb-checkout-back-link:hover {
     color: var(--etb-accent-gold, #fbac18) !important;
 }
 

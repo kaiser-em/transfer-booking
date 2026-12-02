@@ -335,10 +335,16 @@
     color: var(--etb-text-primary, #0d0d0d) !important;
 }
 
-[data-etb-theme="light"] .etb-pay-back-link:hover,
-[data-etb-theme="light"] .etb-pay-back-link:focus {
+[data-etb-theme="dark"] .etb-pay-back-link:hover,
+[data-etb-theme="dark"] .etb-pay-back-link:focus {
     color: var(--etb-accent-gold, #fbac18) !important;
 }
+
+[data-etb-theme="light"] .etb-pay-back-link:hover,
+[data-etb-theme="light"] .etb-pay-back-link:focus {
+    color: var(--etb-brand-ink, #b45309) !important;
+}
+
 
 @media(max-width: 420px){
 
