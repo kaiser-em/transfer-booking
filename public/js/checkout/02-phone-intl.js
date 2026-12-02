@@ -27,9 +27,10 @@
                 excludeCountries: ["gg", "je", "im"],
                 separateDialCode: true,
                 autoPlaceholder: "aggressive",
-                // Attache le dropdown au body pour qu'il ne soit pas coupé par les
-                // conteneurs parents (overflow, hauteur limitée) sur mobile.
-                dropdownContainer: document.body,
+                // Attache le dropdown au body uniquement sur mobile pour éviter qu'il
+                // soit coupé en bas d'écran. Sur desktop on garde le comportement
+                // par défaut (dropdown dans le champ) pour ne pas casser le positionnement.
+                dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
                 utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.2.1/js/utils.js",
                 geoIpLookup: function (callback) {
                     fetch("https://ipapi.co/json/")
@@ -51,7 +52,7 @@
                 excludeCountries: ["gg", "je", "im"],
                 separateDialCode: true,
                 autoPlaceholder: "aggressive",
-                dropdownContainer: document.body,
+                dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
                 utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.2.1/js/utils.js",
                 geoIpLookup: function (callback) {
                     fetch("https://ipapi.co/json/")

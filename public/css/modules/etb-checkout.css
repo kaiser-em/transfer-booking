@@ -2187,11 +2187,13 @@ html, body {
     width: 100% !important;
 }
 
-/* 3. Le menu est attaché au body (dropdownContainer) : intl-tel-input calcule
-   lui-même sa position (top/left) pour l'afficher sous le champ, même en bas
-   d'écran sur mobile. On ne force donc ni top ni left ici. */
+/* 3. On force le menu à s'ouvrir JUSTE EN DESSOUS du champ (desktop).
+   Sur mobile (dropdownContainer dans le body), intl-tel-input override
+   top/left via des styles inline pour un positionnement libre. */
 .iti__country-list {
     position: absolute !important;
+    top: 100% !important; /* Se place juste sous l'input */
+    left: 0 !important; /* Aligné à gauche avec l'input */
     z-index: 999999 !important;
     background-color: var(--etb-bg-card, #0f172a) !important;
     border: 1px solid var(--etb-border-light, rgba(255,255,255,0.12)) !important;
