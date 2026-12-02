@@ -274,7 +274,7 @@ if ( $etb_is_editing ) {
             $etb_back_onclick = $etb_is_editing ? '' : 'if (window.history.length > 1) { window.history.back(); return false; }';
             ?>
             <a href="<?php echo esc_url( $etb_back_url ); ?>" class="etb-checkout-back-link" aria-label="<?php echo esc_attr( $etb_back_label ); ?>"<?php echo $etb_back_onclick ? ' onclick="' . esc_attr( $etb_back_onclick ) . '"' : ''; ?>>
-                <span class="dashicons dashicons-arrow-left-alt2"></span>
+                <svg class="etb-back-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
                 <span><?php echo esc_html( $etb_back_label ); ?></span>
             </a>
             <h1 class="etb-checkout-page-title"><?php echo esc_html( ETB_I18n::t( 'Finalize Your Reservation' ) ); ?></h1>

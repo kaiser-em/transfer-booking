@@ -34,17 +34,24 @@
     font-size: 13px !important;
     font-weight: 600 !important;
     margin-bottom: 10px !important;
-    transition: color 0.2s ease !important;
+    transition: color 0.2s ease, gap 0.2s ease !important;
 }
 
 .etb-checkout-back-link:hover {
     color: #fbac18 !important;
+    gap: 10px !important;
 }
 
-.etb-checkout-back-link .dashicons {
-    font-size: 15px !important;
-    width: 15px !important;
-    height: 15px !important;
+.etb-back-chevron {
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0 !important;
+    stroke: currentColor !important;
+    transition: transform 0.2s ease !important;
+}
+
+.etb-checkout-back-link:hover .etb-back-chevron {
+    transform: translateX(-2px) !important;
 }
 
 .etb-checkout-page-title {
@@ -2220,7 +2227,7 @@ html, body {
   padding: 0 !important;
   margin: 0px !important;
   line-height: 1 !important;
-  padding-bottom: 4px !important;
+  
 }
 
 /* Le chiffre : largeur fixe + centré */
@@ -2464,7 +2471,7 @@ html, body {
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
-    gap: 6px !important;
+
     margin-top: 8px !important;
     width: 108px !important;
     padding: 0 2px !important;
@@ -2809,7 +2816,7 @@ button#etb-chk-submit-quote-btn:hover {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    background: #0f1420 !important;
+    background: var(--etb-bg-input) !important;
     border: 1.5px solid #232a3b !important;
     border-radius: 12px !important;
     padding: 0 16px !important;
@@ -2828,7 +2835,7 @@ button#etb-chk-submit-quote-btn:hover {
 
 .etb-occasion-select.is-open .etb-occasion-trigger {
     border-color: var(--etb-brand, #fbac18) !important;
-    background: #151b2d !important;
+    background: var(--etb-bg-input) !important;
     box-shadow: 0 0 0 4px rgba(251, 172, 24, 0.1) !important;
 }
 
@@ -3963,7 +3970,7 @@ body.etb-bags-modal-open {
     width: 40px !important;
     height: 40px !important;
     flex-shrink: 0 !important;
-    color: var(--etb-accent-gold, #fbac18) !important;
+    color: var(--etb-brand-ink, #fbac18) !important;
     background: rgba(251, 172, 24, 0.12) !important;
     border-radius: 12px !important;
 }
