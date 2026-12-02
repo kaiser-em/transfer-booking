@@ -180,12 +180,19 @@
                     const showFlightField = (el) => { if (el) el.style.display = ''; };
                     const hideFlightField = (el) => { if (el) el.style.display = 'none'; };
 
+                    // Avion qui atterrit (arrival) ou qui décolle (drop-off)
+                    const setAirportIcon = (mode) => {
+                        if (!airportCard) return;
+                        airportCard.classList.toggle('etb-chk-airport--departure', mode === 'departure');
+                    };
+
                     if (isPickupApt && isDropoffApt) {
                         // Aéroport vers Aéroport (transfert) : 2 champs de vol
                         airportCard.style.display = 'block';
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport to Airport Transfer')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking on both legs.');
+                        setAirportIcon('arrival');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number (Pickup)');
                         if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
                         if (flightLabelDropoff) flightLabelDropoff.textContent = etbT('Flight Number (Drop-off)');
@@ -204,6 +211,7 @@
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport Arrival')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Real-time flight tracking included.');
+                        setAirportIcon('arrival');
                         if (flightLabel)  flightLabel.textContent  = etbT('Flight Number');
                         if (flightHint)   flightHint.textContent   = etbT('1 hour free waiting time after landing.');
                         showFlightField(flightFieldPickup);
@@ -220,6 +228,7 @@
                         if (occasionCard) occasionCard.style.display = 'none';
                         if (airportTitle) airportTitle.textContent = `${etbT('Airport Departure Terminal')} (${etbT('Trip #')}${targetIdx + 1})`;
                         if (airportDesc)  airportDesc.textContent  = etbT('Helps your chauffeur drop you off directly at the correct terminal gate.');
+                        setAirportIcon('departure');
                         if (flightLabelDropoff) flightLabelDropoff.textContent = etbT('Flight Number or Departure Terminal (Optional)');
                         if (flightHintDropoff)  flightHintDropoff.textContent  = etbT('e.g. Terminal 2E, AF 7704');
                         hideFlightField(flightFieldPickup);

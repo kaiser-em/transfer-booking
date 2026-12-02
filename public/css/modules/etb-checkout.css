@@ -139,6 +139,25 @@ html, body {
     display: block !important;
 }
 
+/* Airport Arrival / Drop-off : icônes distinctes (atterrissage / décollage) */
+.etb-chk-airport-ico {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.etb-chk-airport-ico--departure {
+    display: none !important;
+}
+
+#etb-chk-airport-card.etb-chk-airport--departure .etb-chk-airport-ico--arrival {
+    display: none !important;
+}
+
+#etb-chk-airport-card.etb-chk-airport--departure .etb-chk-airport-ico--departure {
+    display: inline-flex !important;
+}
+
 
 
 .etb-checkout-card-header p {
