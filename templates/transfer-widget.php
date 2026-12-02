@@ -156,7 +156,7 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Date' ) ); ?></span>
             <div class="etb-quick-date-wrapper">
                 <span class="etb-quick-date-display" id="etb-quick-date-text"><?php echo esc_html( $etb_tf_is_edit ? $tomorrow_display : ETB_I18n::t( 'Select a date' ) ); ?></span>
-                <input type="date" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( $etb_tf_date ); ?>" min="<?php echo esc_attr( $today_str ); ?>">
+                <input type="text" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( $etb_tf_date ); ?>" min="<?php echo esc_attr( $today_str ); ?>" autocomplete="off">
             </div>
         </div>
 

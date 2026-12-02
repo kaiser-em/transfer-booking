@@ -143,6 +143,8 @@ class Elite_Transfer_Booking {
         // 3. Modules thématiques (liés uniquement aux tokens internes, jamais aux scripts du thème)
         wp_enqueue_style( 'intl-tel-input-style', ETB_URL . 'public/css/intlTelInput.min.css', array(), '18.2.1' );
         wp_enqueue_style( 'etb-transfer-widget', ETB_URL . 'public/css/modules/etb-transfer-widget.css', array( 'etb-tokens' ), ETB_VERSION );
+        // Flatpickr — calendrier de date pour le champ #etb-quick-date (widget rapide), apparence par defaut
+        wp_enqueue_style( 'etb-flatpickr', ETB_URL . 'public/css/flatpickr.min.css', array(), ETB_VERSION );
        
         wp_enqueue_style( 'etb-checkout', ETB_URL . 'public/css/modules/etb-checkout.css', array( 'etb-tokens', 'intl-tel-input-style' ), ETB_VERSION );
         wp_enqueue_style( 'etb-payment', ETB_URL . 'public/css/modules/etb-payment.css', array( 'etb-tokens' ), ETB_VERSION );
@@ -175,6 +177,9 @@ class Elite_Transfer_Booking {
 
         // Librairie internationale de téléphone (245 pays)
         wp_enqueue_script( 'intl-tel-input-script', ETB_URL . 'public/js/intlTelInputWithUtils.min.js', array(), '18.2.1', true );
+
+        // Flatpickr — calendrier de date pour le champ #etb-quick-date (widget rapide), apparence par defaut
+        wp_enqueue_script( 'etb-flatpickr', ETB_URL . 'public/js/flatpickr.min.js', array(), ETB_VERSION, true );
 
         // Front-end JS découpé par fonction (voir public/js/README.md).
         // L'ORDRE de cette liste est important : chaque fichier dépend du précédent (chaîne de
