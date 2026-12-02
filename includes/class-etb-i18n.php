@@ -144,6 +144,7 @@ class ETB_I18n {
             'Add Bags'                        => 'Ajouter des bagages',
             'Baggage'                         => 'Bagages',
             'Small / Medium / Large'          => 'Petit / Moyen / Grand',
+            'Small / Large'                   => 'Petit / Grand',
             'Small Bags'                      => 'Petits bagages',
             'Medium Bags'                     => 'Bagages moyens',
             'Large Bags'                      => 'Grands bagages',

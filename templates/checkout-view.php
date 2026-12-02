@@ -647,7 +647,7 @@ if ( $etb_is_editing ) {
                                 </div>
                             </div>
 
-                            <!-- 2. Bags : bouton + popup de sélection (Small / Medium / Large) -->
+                            <!-- 2. Bags : bouton + popup de sélection (Small / Large) -->
                             <div class="etb-chk-cap-item etb-chk-bags-card">
                                 <span class="etb-cap-svg-wrap" aria-hidden="true">
                                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -660,7 +660,7 @@ if ( $etb_is_editing ) {
                                 <div class="etb-chk-cap-info">
                                     <div class="etb-chk-cap-title-row">
                                         <span class="etb-chk-cap-title"><?php echo esc_html( ETB_I18n::t( 'Bags' ) ); ?></span>
-                                        <span class="etb-chk-cap-sub"><?php echo esc_html( ETB_I18n::t( 'Small / Medium / Large' ) ); ?></span>
+                                        <span class="etb-chk-cap-sub"><?php echo esc_html( ETB_I18n::t( 'Small / Large' ) ); ?></span>
                                     </div>
                                 </div>
                                 <button type="button" id="etb-chk-bags-trigger" class="etb-chk-bags-trigger is-empty" aria-haspopup="dialog" aria-controls="etb-bags-modal">
@@ -674,7 +674,7 @@ if ( $etb_is_editing ) {
 
                         </div>
 
-                        <!-- Champs cachés : les 3 types de bagages (soumis avec le formulaire) -->
+                        <!-- Champs cachés : les 2 types de bagages (soumis avec le formulaire) -->
                         <input type="hidden" name="etb_cabin_bag_count" id="etb-chk-cabin-bag-input" value="0">
                         <input type="hidden" name="etb_medium_bag_count" id="etb-chk-medium-bag-input" value="0">
                         <input type="hidden" name="etb_luggage_count" id="etb-chk-bag-input" value="0">
@@ -704,8 +704,7 @@ if ( $etb_is_editing ) {
                                     <?php
                                     $etb_bag_types = array(
                                         'small'  => array( 'label' => 'Small Bags',  'hint' => 'Cabin' ),
-                                        'medium' => array( 'label' => 'Medium Bags', 'hint' => 'Checked' ),
-                                        'large'  => array( 'label' => 'Large Bags',  'hint' => 'Hold' ),
+                                        'large'  => array( 'label' => 'Large Bags',  'hint' => 'Checked' ),
                                     );
                                     ?>
                                     <?php foreach ( $etb_bag_types as $etb_bag_key => $etb_bag_meta ) : ?>
@@ -716,13 +715,6 @@ if ( $etb_is_editing ) {
                                                         <rect x="3" y="8" width="18" height="12" rx="2"></rect>
                                                         <path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                                                         <path d="M3 13h18"></path>
-                                                    </svg>
-                                                <?php elseif ( 'medium' === $etb_bag_key ) : ?>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-                                                        <rect x="6" y="7" width="12" height="13" rx="2"></rect>
-                                                        <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path>
-                                                        <line x1="10" y1="11" x2="10" y2="16"></line>
-                                                        <line x1="14" y1="11" x2="14" y2="16"></line>
                                                     </svg>
                                                 <?php else : ?>
                                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -1267,7 +1259,6 @@ if ( $etb_is_editing ) {
 
                 var pax    = el( 'etb-chk-pax-input' )    ? el( 'etb-chk-pax-input' ).value    : '1';
                 var bag    = el( 'etb-chk-bag-input' )    ? el( 'etb-chk-bag-input' ).value    : '0';
-                var medium = el( 'etb-chk-medium-bag-input' ) ? el( 'etb-chk-medium-bag-input' ).value : '0';
                 var cabin  = el( 'etb-chk-cabin-bag-input' ) ? el( 'etb-chk-cabin-bag-input' ).value : '0';
                 var baby   = el( 'etb-chk-baby-seats' )   ? el( 'etb-chk-baby-seats' ).value   : '0';
                 var booster= el( 'etb-chk-booster-seats' ) ? el( 'etb-chk-booster-seats' ).value : '0';
@@ -1290,7 +1281,6 @@ if ( $etb_is_editing ) {
                 lines.push( '' );
                 lines.push( '● Passengers : ' + pax );
                 lines.push( '● Small Bags : ' + cabin );
-                lines.push( '● Medium Bags : ' + medium );
                 lines.push( '● Large Bags : ' + bag );
 
                 if ( parseInt( baby, 10 ) > 0 ) {

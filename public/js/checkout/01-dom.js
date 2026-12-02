@@ -133,7 +133,7 @@
         ctx.cabinBagMinusBtn = null;
         ctx.cabinBagPlusBtn  = null;
 
-        // ── NOUVEAU : popup Bagages (3 types : Small / Medium / Large) ──
+        // ── NOUVEAU : popup Bagages (2 types : Small / Large) ──
         const mediumBagInputEl = checkoutRoot.querySelector('#etb-chk-medium-bag-input');
         ctx.mediumBagInputEl = mediumBagInputEl;
         const bagsTriggerBtn   = checkoutRoot.querySelector('#etb-chk-bags-trigger');

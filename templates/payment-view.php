@@ -514,6 +514,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                                     </svg>
                                     <strong style="color: var(--etb-text-primary, #ffffff);"><?php echo esc_html( $cabin_bags ); ?></strong> <?php echo esc_html( ETB_I18n::t( 'Small' ) ); ?>
                                 </span>
+                                <?php if ( $medium_luggage > 0 ) : ?>
                                 <span>•</span>
                                 <span style="display: inline-flex; align-items: center; gap: 5px;">
                                     <svg viewBox="20 8 60 88" width="14" height="14" fill=" var(--etb-accent-gold, #fbac18)">
@@ -521,6 +522,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
                                     </svg>
                                     <strong style="color: var(--etb-text-primary, #ffffff);"><?php echo esc_html( $medium_luggage ); ?></strong> <?php echo esc_html( ETB_I18n::t( 'Medium' ) ); ?>
                                 </span>
+                                <?php endif; ?>
                                 <span>•</span>
                                 <span style="display: inline-flex; align-items: center; gap: 5px;">
                                     <svg viewBox="20 8 60 88" width="14" height="14" fill=" var(--etb-accent-gold, #fbac18)">

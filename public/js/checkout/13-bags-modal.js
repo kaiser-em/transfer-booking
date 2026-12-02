@@ -3,15 +3,15 @@
  *
  * Gère :
  *  1) Le dropdown personnalisé Passagers (.etb-pax-custom-select ↔ #etb-chk-pax-input)
- *  2) Le bouton "Add Bags" / aperçu "9S, 3M, 4L" et le popup #etb-bags-modal
- *     avec ses 3 dropdowns personnalisés (Small / Medium / Large, 0→20)
+ *  2) Le bouton "Add Bags" / aperçu "9S, 4L" et le popup #etb-bags-modal
+ *     avec ses 2 dropdowns personnalisés (Small / Large, 0→20)
  *  3) Positionnement intelligent (fixed + auto-flip haut/bas) pour éviter tout
  *     rognage par les conteneurs à défilement, et navigation clavier complète.
  *
- * Les valeurs des bagages vivent dans 3 champs cachés soumis avec le formulaire :
+ * Les valeurs des bagages vivent dans des champs cachés soumis avec le formulaire :
  *   Small  → #etb-chk-cabin-bag-input   (name etb_cabin_bag_count)
- *   Medium → #etb-chk-medium-bag-input  (name etb_medium_bag_count)
  *   Large  → #etb-chk-bag-input         (name etb_luggage_count)
+ *   (Le champ Medium reste présent à 0 pour compatibilité avec les anciennes données.)
  *
  * Contexte partagé : voir checkout/init.js.
  */
@@ -24,21 +24,43 @@
             checkoutRoot, paxInputEl,
             bagsTriggerBtn, bagsPreviewEl, bagsModalEl, bagsSegmentEl,
             bagsSaveBtn, bagsClearBtn,
-            bagInputEl, mediumBagInputEl, cabinBagInputEl
+            bagInputEl, cabinBagInputEl
         } = ctx;
 
         const bagsTotalEl = checkoutRoot.querySelector('#etb-bags-total');
 
+        // Le popup bagages est porté dans document.body à l'ouverture (voir openModal)
+        // pour échapper au containing block créé par le backdrop-filter de #etb-checkout-app
+        // (sinon position:fixed se cale sur toute la page et le popup s'affiche hors écran).
+        // On doit donc chercher ses éléments internes dans la racine ET dans le modal.
+        const scopeRoots = () => (bagsModalEl ? [checkoutRoot, bagsModalEl] : [checkoutRoot]);
+        const scopedQuery = (sel) => {
+            for (const root of scopeRoots()) {
+                const found = root.querySelector(sel);
+                if (found) return found;
+            }
+            return null;
+        };
+        const scopedQueryAll = (sel) => {
+            const out = [];
+            scopeRoots().forEach((root) => {
+                root.querySelectorAll(sel).forEach((el) => {
+                    if (!out.includes(el)) out.push(el);
+                });
+            });
+            return out;
+        };
+        const inScope = (el) => !!el && scopeRoots().some((root) => root.contains(el));
+
         const refreshTotal = (state) => {
             if (!bagsTotalEl) return;
-            const total = (state.small || 0) + (state.medium || 0) + (state.large || 0);
+            const total = (state.small || 0) + (state.large || 0);
             bagsTotalEl.innerHTML = '<strong>' + total + '</strong> ' + etbT('Bags');
         };
 
-        // Ordre d'affichage de l'aperçu : 9S, 3M, 4L
+        // Ordre d'affichage de l'aperçu : 9S, 4L
         const BAG_TYPES = [
             { key: 'small',  input: cabinBagInputEl,   short: 'S', label: 'Small Bags' },
-            { key: 'medium', input: mediumBagInputEl,  short: 'M', label: 'Medium Bags' },
             { key: 'large',  input: bagInputEl,        short: 'L', label: 'Large Bags' }
         ];
 
@@ -112,7 +134,7 @@
         };
 
         const closeAllSelects = (exceptEl) => {
-            checkoutRoot.querySelectorAll('.etb-luxury-select.is-open').forEach((el) => {
+            scopedQueryAll('.etb-luxury-select.is-open').forEach((el) => {
                 if (el !== exceptEl) closeSelect(el);
             });
             if (!exceptEl) activeSelect = null;
@@ -169,7 +191,7 @@
         // Délégation globale sur document (les menus ouverts sont portés dans document.body)
         document.addEventListener('click', function (e) {
             const trigger = e.target.closest('.etb-luxury-select-trigger');
-            if (trigger && checkoutRoot.contains(trigger)) {
+            if (trigger && inScope(trigger)) {
                 e.preventDefault();
                 e.stopPropagation();
                 const selectEl = trigger.closest('.etb-luxury-select');
@@ -185,7 +207,7 @@
             if (opt) {
                 const menu = opt.closest('.etb-luxury-select-menu');
                 const selectEl = (menu && menu._ownerSelect) || opt.closest('.etb-luxury-select');
-                if (selectEl && checkoutRoot.contains(selectEl)) {
+                if (selectEl && inScope(selectEl)) {
                     e.preventDefault();
                     e.stopPropagation();
                     const val = opt.dataset.value;
@@ -297,7 +319,7 @@
         const readSelectState = () => {
             const state = {};
             BAG_TYPES.forEach((t) => {
-                const cs = checkoutRoot.querySelector('.etb-bags-custom-select[data-bag-type="' + t.key + '"]');
+                const cs = scopedQuery('.etb-bags-custom-select[data-bag-type="' + t.key + '"]');
                 state[t.key] = cs ? clampQty(cs.dataset.value || 0) : 0;
             });
             return state;
@@ -310,7 +332,7 @@
         };
 
         const refreshCustomSelect = (key, value) => {
-            const cs = checkoutRoot.querySelector('.etb-bags-custom-select[data-bag-type="' + key + '"]');
+            const cs = scopedQuery('.etb-bags-custom-select[data-bag-type="' + key + '"]');
             if (!cs) return;
             const v = clampQty(value);
             setSelectVisualValue(cs, v, true);
@@ -320,7 +342,7 @@
         // ── APERÇU : bouton "Add Bags" ou pilule or "9S, 3M, 4L" ──
         const refreshPreview = () => {
             const state = readState();
-            const total = state.small + state.medium + state.large;
+            const total = state.small + state.large;
 
             const sumBag = ctx.sumBag;
             if (sumBag) sumBag.textContent = String(total);
@@ -357,6 +379,12 @@
         let lastFocused = null;
 
         const openModal = () => {
+            // Portail vers document.body : garantit que position:fixed se cale sur le
+            // viewport et non sur #etb-checkout-app (qui a un backdrop-filter).
+            if (bagsModalEl && bagsModalEl.parentNode !== document.body) {
+                document.body.appendChild(bagsModalEl);
+            }
+
             const state = readState();
             BAG_TYPES.forEach((t) => {
                 refreshCustomSelect(t.key, state[t.key]);
@@ -444,12 +472,12 @@
         if (bagsClearBtn) {
             bagsClearBtn.addEventListener('click', function (e) {
                 e.preventDefault();
-                writeState({ small: 0, medium: 0, large: 0 });
+                writeState({ small: 0, large: 0 });
                 BAG_TYPES.forEach((t) => {
                     refreshCustomSelect(t.key, 0);
                     if (t.input) t.input.value = '0';
                 });
-                refreshTotal({ small: 0, medium: 0, large: 0 });
+                refreshTotal({ small: 0, large: 0 });
                 refreshPreview();
                 syncActiveLeg();
                 closeModal();

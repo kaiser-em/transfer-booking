@@ -3279,7 +3279,7 @@ button#etb-chk-submit-quote-btn:hover {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   POPUP SÉLECTION DES BAGAGES (Small / Medium / Large)
+   POPUP SÉLECTION DES BAGAGES (Small / Large)
    ══════════════════════════════════════════════════════════════ */
 .etb-bags-modal {
     position: fixed !important;
@@ -3635,18 +3635,13 @@ body.etb-bags-modal-open {
 
     .etb-bags-modal {
         padding: 12px !important;
-        align-items: flex-end !important;
+        align-items: center !important;
     }
 
     .etb-bags-modal-panel {
         max-width: 100% !important;
         max-height: calc(100vh - 24px) !important;
-        border-radius: 18px 18px 0 0 !important;
-        transform: translateY(24px) !important;
-    }
-
-    .etb-bags-modal.is-open .etb-bags-modal-panel {
-        transform: translateY(0) !important;
+        border-radius: 18px !important;
     }
 
     .etb-bags-modal-footer {
