@@ -31,7 +31,8 @@
                 // soit coupé en bas d'écran. Sur desktop on garde le comportement
                 // par défaut (dropdown dans le champ) pour ne pas casser le positionnement.
                 dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
-                utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.2.1/js/utils.js",
+                // utils.js est déjà inclus dans le bundle local intlTelInputWithUtils.min.js
+                utilsScript: '',
                 geoIpLookup: function (callback) {
                     fetch("https://ipapi.co/json/")
                         .then(function (res) { return res.json(); })
@@ -53,7 +54,8 @@
                 separateDialCode: true,
                 autoPlaceholder: "aggressive",
                 dropdownContainer: window.matchMedia('(max-width: 768px)').matches ? document.body : undefined,
-                utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.2.1/js/utils.js",
+                // utils.js est déjà inclus dans le bundle local intlTelInputWithUtils.min.js
+                utilsScript: '',
                 geoIpLookup: function (callback) {
                     fetch("https://ipapi.co/json/")
                         .then(function (res) { return res.json(); })
