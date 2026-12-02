@@ -12,7 +12,8 @@
     box-shadow: var(--etb-shadow-md, 0 10px 25px rgb(124 124 124 / 41%)) !important;
     color: var(--etb-text-primary, #ffffff) !important;
     font-family: var(--etb-font-family, Inter, sans-serif) !important;
-    padding: 12px !important;
+    padding: 14px !important;
+    min-width: 320px !important;   /* largeur suffisante pour que 'saturday' ne soit pas coupé */
 }
 
 /* Entête : mois / flèches de navigation */
@@ -47,15 +48,19 @@
     font-size: 12px !important;
 }
 
-/* Jours du mois */
+/* Jours du mois : cellule carrée suffisante pour que les noms de jours (ex: saturday) ne soient pas coupés */
 .flatpickr-calendar .flatpickr-day {
     color: var(--etb-text-primary, #ffffff) !important;
     background: transparent !important;
     border: 1px solid transparent !important;
-    border-radius: var(--etb-radius-sm, 8px) !important;
+    border-radius: 50% !important;                 /* sélection toujours en rond */
     font-weight: 500 !important;
-    margin: 0 3px !important;
-    padding: 6px !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 5px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 
 .flatpickr-calendar .flatpickr-day:hover {
@@ -64,7 +69,7 @@
     color: var(--etb-text-primary, #ffffff) !important;
 }
 
-/* Jour sélectionné : accent or du thème */
+/* Jour sélectionné : accent or du thème, toujours en rond et centré */
 .flatpickr-calendar .flatpickr-day.selected,
 .flatpickr-calendar .flatpickr-day.startRange,
 .flatpickr-calendar .flatpickr-day.endRange,
@@ -76,7 +81,7 @@
     background: var(--etb-brand, #fbac18) !important;
     border-color: var(--etb-brand, #fbac18) !important;
     color: var(--etb-on-brand, #201503) !important;
-    border-radius: var(--etb-radius-sm, 8px) !important;
+    border-radius: 50% !important;
 }
 
 .flatpickr-calendar .flatpickr-day.selected:hover,
