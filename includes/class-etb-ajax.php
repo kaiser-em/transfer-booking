@@ -235,10 +235,14 @@ class ETB_Ajax {
             'waiting_board_text' => get_post_meta( $booking_id, '_etb_waiting_board_text', true ) ?: '',
             'cost_center'        => get_post_meta( $booking_id, '_etb_cost_center', true ) ?: '',
             'occasion'         => get_post_meta( $booking_id, '_etb_occasion', true ) ?: '',
-            'booker_name'      => get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '',
-            'booker_email'     => get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '',
+            'booker_name'       => get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '',
+            'booker_first_name' => get_post_meta( $booking_id, '_etb_booker_first_name', true ) ?: '',
+            'booker_last_name'  => get_post_meta( $booking_id, '_etb_booker_last_name', true ) ?: '',
+            'booker_email'      => get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '',
             'booker_phone'     => get_post_meta( $booking_id, '_etb_booker_phone', true ) ?: '',
             'booker_type'      => get_post_meta( $booking_id, '_etb_booker_type', true ) ?: '',
+            'billing_company'  => get_post_meta( $booking_id, '_etb_billing_company', true ) ?: '',
+            'billing_address'  => get_post_meta( $booking_id, '_etb_billing_address', true ) ?: '',
             'note'               => get_post_meta( $booking_id, '_etb_note', true ) ?: '',
             'pricing'            => $pricing,
         );
@@ -337,9 +341,13 @@ class ETB_Ajax {
         $cost_center      = get_post_meta( $booking_id, '_etb_cost_center', true );
         $occasion         = get_post_meta( $booking_id, '_etb_occasion', true ) ?: '';
         $booker_type      = get_post_meta( $booking_id, '_etb_booker_type', true ) ?: '';
-        $booker_name      = get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '';
-        $booker_email     = get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '';
+        $booker_name        = get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '';
+        $booker_first_name  = get_post_meta( $booking_id, '_etb_booker_first_name', true ) ?: '';
+        $booker_last_name   = get_post_meta( $booking_id, '_etb_booker_last_name', true ) ?: '';
+        $booker_email       = get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '';
         $booker_phone     = get_post_meta( $booking_id, '_etb_booker_phone', true ) ?: '';
+        $billing_company  = get_post_meta( $booking_id, '_etb_billing_company', true ) ?: '';
+        $billing_address  = get_post_meta( $booking_id, '_etb_billing_address', true ) ?: '';
         $base_fare        = floatval( get_post_meta( $booking_id, '_etb_base_price', true ) );
         $grand_total      = floatval( get_post_meta( $booking_id, '_etb_total_price', true ) );
         $is_multi_trip    = ( '1' === (string) get_post_meta( $booking_id, '_etb_is_multi_trip', true ) );
@@ -400,9 +408,13 @@ class ETB_Ajax {
             'cost_center'        => $cost_center,
             'occasion'           => $occasion,
             'booker_type'        => $booker_type,
+            'booker_first_name'  => $booker_first_name,
+            'booker_last_name'   => $booker_last_name,
             'booker_name'        => $booker_name,
             'booker_email'       => $booker_email,
             'booker_phone'       => $booker_phone,
+            'billing_company'    => $billing_company,
+            'billing_address'    => $billing_address,
             'pricing'            => array(
                 'grand_total'    => $grand_total,
                 'base_fare'      => $base_fare,
@@ -751,9 +763,16 @@ class ETB_Ajax {
         $last_name       = sanitize_text_field( $_POST['etb_last_name'] ?? '' );
         $email           = sanitize_email( $_POST['etb_email'] ?? '' );
         $phone           = sanitize_text_field( $_POST['etb_phone'] ?? '' );
+        $booker_first_name  = sanitize_text_field( $_POST['etb_booker_first_name'] ?? '' );
+        $booker_last_name   = sanitize_text_field( $_POST['etb_booker_last_name'] ?? '' );
         $booker_name        = sanitize_text_field( $_POST['etb_booker_name'] ?? '' );
+        if ( empty( $booker_name ) && ( ! empty( $booker_first_name ) || ! empty( $booker_last_name ) ) ) {
+            $booker_name = trim( $booker_first_name . ' ' . $booker_last_name );
+        }
         $booker_email       = sanitize_email( $_POST['etb_booker_email'] ?? '' );
         $booker_phone       = sanitize_text_field( $_POST['etb_booker_phone'] ?? '' );
+        $billing_company    = sanitize_text_field( $_POST['etb_billing_company'] ?? '' );
+        $billing_address    = sanitize_text_field( $_POST['etb_billing_address'] ?? '' );
         // Plafonds officiels : Max 2 sièges bébé et Max 3 rehausseurs
         $baby_seat_count    = min( 2, absint( $_POST['etb_baby_seat_count'] ?? 0 ) );
         $booster_seat_count = min( 3, absint( $_POST['etb_booster_seat_count'] ?? 0 ) );
@@ -1018,9 +1037,13 @@ class ETB_Ajax {
         update_post_meta( $booking_id, '_etb_waiting_board_text', $pickup_sign );
         update_post_meta( $booking_id, '_etb_occasion', $occasion );
         update_post_meta( $booking_id, '_etb_booker_type', $booker_type );
+        update_post_meta( $booking_id, '_etb_booker_first_name', $booker_first_name );
+        update_post_meta( $booking_id, '_etb_booker_last_name', $booker_last_name );
         update_post_meta( $booking_id, '_etb_booker_name', $booker_name );
         update_post_meta( $booking_id, '_etb_booker_email', $booker_email );
         update_post_meta( $booking_id, '_etb_booker_phone', $booker_phone );
+        update_post_meta( $booking_id, '_etb_billing_company', $billing_company );
+        update_post_meta( $booking_id, '_etb_billing_address', $billing_address );
         update_post_meta( $booking_id, '_etb_baby_seat_count', $baby_seat_count );
         update_post_meta( $booking_id, '_etb_booster_seat_count', $booster_seat_count );
         update_post_meta( $booking_id, '_etb_total_child_seats', $total_child_seats );
@@ -1228,9 +1251,13 @@ class ETB_Ajax {
             'cost_center'        => $cost_center,
             'occasion'           => $occasion,
             'booker_type'        => $booker_type,
+            'booker_first_name'  => $booker_first_name,
+            'booker_last_name'   => $booker_last_name,
             'booker_name'        => $booker_name,
             'booker_email'       => $booker_email,
             'booker_phone'       => $booker_phone,
+            'billing_company'    => $billing_company,
+            'billing_address'    => $billing_address,
             'pricing'            => array(
                 'grand_total'    => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $grand_total_with_tip,
                 'base_fare'      => ( $is_quote_ride && ! $is_submit_request ) ? 0.0 : $final_price,

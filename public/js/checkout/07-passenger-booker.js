@@ -10,23 +10,69 @@
     'use strict';
 
     etbApp.checkout.register('passenger-booker', function (ctx) {
+        const { etbT } = etbApp.utils;
         const {
             checkoutRoot, firstNameInput, lastNameInput, pickupSignInput, airportCard,
             toggleMyself, toggleGuest, guestFields, paxInputEl
         } = ctx;
 
+        const guestOnlyFields     = checkoutRoot.querySelector('#etb-guest-only-fields');
+        const bookerHeadingEl     = checkoutRoot.querySelector('#etb-booker-billing-heading');
+        const bookerFirstNameEl   = checkoutRoot.querySelector('#etb-booker-first-name');
+        const bookerLastNameEl    = checkoutRoot.querySelector('#etb-booker-last-name');
+        const bookerEmailEl       = checkoutRoot.querySelector('#etb-booker-email');
+        const bookerPhoneEl       = checkoutRoot.querySelector('#etb-booker-phone');
+        const bookerHiddenNameEl  = checkoutRoot.querySelector('#etb-booker-name');
+
+        const syncBookerFullName = () => {
+            if (!bookerHiddenNameEl) return;
+            const fn = bookerFirstNameEl ? bookerFirstNameEl.value.trim() : '';
+            const ln = bookerLastNameEl ? bookerLastNameEl.value.trim() : '';
+            bookerHiddenNameEl.value = [fn, ln].filter(Boolean).join(' ');
+        };
+
+        const applyBookerMode = (isGuest) => {
+            if (toggleMyself && toggleGuest) {
+                toggleMyself.classList.toggle('active', !isGuest);
+                toggleGuest.classList.toggle('active', isGuest);
+            }
+            if (guestOnlyFields) {
+                guestOnlyFields.style.display = isGuest ? 'block' : 'none';
+            }
+            if (bookerHeadingEl) {
+                bookerHeadingEl.textContent = isGuest
+                    ? etbT('Booker / Billing Information')
+                    : etbT('Billing Information');
+            }
+            [bookerFirstNameEl, bookerLastNameEl, bookerEmailEl, bookerPhoneEl].forEach((el) => {
+                if (el) el.required = isGuest;
+            });
+        };
+        ctx.applyBookerMode = applyBookerMode;
+
         // 5. Bascule Booker Type (Myself / Guest)
         if (toggleMyself && toggleGuest && guestFields) {
             toggleMyself.addEventListener('click', function () {
-                toggleMyself.classList.add('active');
-                toggleGuest.classList.remove('active');
-                guestFields.style.display = 'none';
+                applyBookerMode(false);
             });
 
             toggleGuest.addEventListener('click', function () {
-                toggleMyself.classList.remove('active');
-                toggleGuest.classList.add('active');
-                guestFields.style.display = 'block';
+                applyBookerMode(true);
+            });
+        }
+
+        if (bookerFirstNameEl) {
+            bookerFirstNameEl.addEventListener('input', syncBookerFullName);
+        }
+        if (bookerLastNameEl) {
+            bookerLastNameEl.addEventListener('input', function () {
+                const start = this.selectionStart;
+                const end   = this.selectionEnd;
+                this.value  = this.value.toUpperCase();
+                if (start !== null && end !== null) {
+                    this.setSelectionRange(start, end);
+                }
+                syncBookerFullName();
             });
         }
 

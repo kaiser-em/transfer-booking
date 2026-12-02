@@ -319,6 +319,18 @@ class ETB_Kymark {
             }
         }
 
+        // Facturation (Société / Adresse) si renseignée
+        $billing_parts = array();
+        if ( ! empty( $data['billing_company'] ) ) {
+            $billing_parts[] = trim( $data['billing_company'] );
+        }
+        if ( ! empty( $data['billing_address'] ) ) {
+            $billing_parts[] = trim( $data['billing_address'] );
+        }
+        if ( ! empty( $billing_parts ) ) {
+            $notes .= "\n🧾 BILLING : " . implode( ' | ', $billing_parts );
+        }
+
         // 6. Résolution véhicule WP → véhicule Kymark (type de course)
         $vehicle_type        = '';
         $kymark_vehicle_uuid = '';
@@ -441,6 +453,22 @@ class ETB_Kymark {
         $customer_record_id = self::get_or_create_customer( $data, $settings );
         if ( ! empty( $customer_record_id ) ) {
             $trip_payload['customer_record_id'] = $customer_record_id;
+        }
+        // En mode "Booking for someone else", synchronise aussi le réservataire / facturation dans /v1/customers
+        if ( ! empty( $data['booker_type'] ) && 'guest' === $data['booker_type'] && ! empty( $data['booker_email'] ) ) {
+            $passenger_email = trim( (string) ( $data['email'] ?? '' ) );
+            if ( strcasecmp( trim( $data['booker_email'] ), $passenger_email ) !== 0 ) {
+                $booker_data = array(
+                    'name'            => trim( (string) ( $data['booker_name'] ?? '' ) ),
+                    'first_name'      => trim( (string) ( $data['booker_first_name'] ?? '' ) ),
+                    'last_name'       => trim( (string) ( $data['booker_last_name'] ?? '' ) ),
+                    'email'           => trim( (string) $data['booker_email'] ),
+                    'phone'           => trim( (string) ( $data['booker_phone'] ?? '' ) ),
+                    'billing_company' => $data['billing_company'] ?? '',
+                    'billing_address' => $data['billing_address'] ?? '',
+                );
+                self::get_or_create_customer( $booker_data, $settings );
+            }
         }
 
         $trip_res = self::api_request( 'POST', '/trips', $trip_payload );
@@ -1000,46 +1028,72 @@ class ETB_Kymark {
     }
 
     /**
-     * Recherche ou crée un customer Kymark rattaché au passager.
+     * Recherche, met à jour (PATCH /v1/customers/{id}) ou crée (POST /v1/customers)
+     * un customer Kymark avec ses coordonnées et informations de facturation.
      * Retourne l'ID du customer (ou '' si échec non bloquant).
      *
-     * @param array $data   Données de réservation (name, email, phone)
+     * @param array $data     Données de réservation (name, email, phone, billing_company, billing_address)
      * @param array $settings Réglages WP (contient kymark_api_token)
      * @return string UUID du customer ou ''
      */
     public static function get_or_create_customer( $data, $settings ) {
-        $token      = $settings['kymark_api_token'] ?? '';
-        $email      = ! empty( $data['email'] ) ? trim( $data['email'] ) : '';
-        $name       = ! empty( $data['name'] ) ? trim( $data['name'] ) : 'Client';
-        $phone      = ! empty( $data['phone'] ) ? trim( $data['phone'] ) : '';
+        $token = $settings['kymark_api_token'] ?? '';
+        $email = ! empty( $data['email'] ) ? trim( (string) $data['email'] ) : '';
+        $name  = ! empty( $data['name'] ) ? trim( (string) $data['name'] ) : '';
+        $phone = ! empty( $data['phone'] ) ? trim( (string) $data['phone'] ) : '';
         if ( empty( $token ) || empty( $email ) ) {
             return '';
         }
 
-        // Split name into first/last
-        $name_parts   = explode( ' ', $name, 2 );
-        $first_name   = ! empty( $name_parts[0] ) ? $name_parts[0] : 'Client';
-        $last_name    = ! empty( $name_parts[1] ) ? $name_parts[1] : '';
+        // Split name into first/last (priorité aux champs explicites si fournis)
+        $first_name = ! empty( $data['first_name'] ) ? trim( (string) $data['first_name'] ) : '';
+        $last_name  = ! empty( $data['last_name'] ) ? trim( (string) $data['last_name'] ) : '';
+        if ( empty( $first_name ) ) {
+            $name_parts = explode( ' ', $name ?: 'Client', 2 );
+            $first_name = ! empty( $name_parts[0] ) ? $name_parts[0] : 'Client';
+            if ( empty( $last_name ) && ! empty( $name_parts[1] ) ) {
+                $last_name = $name_parts[1];
+            }
+        }
+
+        $customer_payload = array(
+            'first_name' => $first_name,
+            'email'      => $email,
+        );
+        if ( '' !== $last_name ) {
+            $customer_payload['last_name'] = $last_name;
+        }
+        if ( '' !== $phone ) {
+            $customer_payload['primary_phone'] = $phone;
+        }
+        if ( ! empty( $data['billing_company'] ) ) {
+            $customer_payload['company'] = sanitize_text_field( (string) $data['billing_company'] );
+        }
+        if ( ! empty( $data['billing_address'] ) ) {
+            $customer_payload['company_address'] = sanitize_text_field( (string) $data['billing_address'] );
+        }
 
         // 1. Recherche par email (paramètre ?search= confirmé fonctionnel)
         $search = self::api_request( 'GET', '/customers?search=' . rawurlencode( $email ), array() );
         if ( ! is_wp_error( $search ) && ! empty( $search['data'] ) && is_array( $search['data'] ) ) {
             foreach ( $search['data'] as $c ) {
                 if ( ! empty( $c['email'] ) && strcasecmp( $c['email'], $email ) === 0 ) {
-                    return (string) ( $c['id'] ?? '' );
+                    $existing_id = (string) ( $c['id'] ?? '' );
+                    if ( ! empty( $existing_id ) ) {
+                        // Mise à jour partielle PATCH /v1/customers/{id}
+                        $patch_payload = $customer_payload;
+                        unset( $patch_payload['email'] );
+                        if ( ! empty( $patch_payload ) ) {
+                            self::api_request( 'PATCH', '/customers/' . rawurlencode( $existing_id ), $patch_payload );
+                        }
+                        return $existing_id;
+                    }
                 }
             }
-            // Aucun match exact mais des résultats existent : prendre le premier
-            return (string) ( $search['data'][0]['id'] ?? '' );
         }
 
-        // 2. Création du customer (champs selon doc API : first_name requis, last_name, email, primary_phone)
-        $create = self::api_request( 'POST', '/customers', array(
-            'first_name'   => $first_name,
-            'last_name'    => $last_name,
-            'email'        => $email,
-            'primary_phone'=> $phone,
-        ) );
+        // 2. Création du customer (POST /v1/customers)
+        $create = self::api_request( 'POST', '/customers', $customer_payload );
         if ( is_wp_error( $create ) ) {
             return '';
         }

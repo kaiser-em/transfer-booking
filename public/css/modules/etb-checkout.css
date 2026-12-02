@@ -151,8 +151,8 @@ html, body {
 /* Champs & Grilles de saisie */
 .etb-chk-grid-2 {
     display: grid !important;
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
 }
 
 .etb-chk-field {
@@ -1785,10 +1785,6 @@ html, body {
         gap: 25px !important;
     }
 
-    .etb-chk-grid-2 {
-        grid-template-columns: 1fr !important;
-    }
-
     .etb-chk-sticky-card {
         position: static !important;
     }
@@ -1798,6 +1794,12 @@ html, body {
 }
 
 
+
+@media (max-width: 640px) {
+    .etb-chk-grid-2 {
+        grid-template-columns: 1fr !important;
+    }
+}
 
 @media (max-width: 600px) {
     .etb-chk-capacity-box {

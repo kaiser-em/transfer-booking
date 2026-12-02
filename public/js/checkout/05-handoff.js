@@ -366,9 +366,13 @@
                     setField('#etb-passenger-last-name', cd.last_name);
                     setField('#etb-passenger-email', cd.email);
                     setField('#etb-passenger-phone', cd.phone);
+                    setField('#etb-booker-first-name', cd.booker_first_name);
+                    setField('#etb-booker-last-name', cd.booker_last_name);
                     setField('#etb-booker-name', cd.booker_name);
                     setField('#etb-booker-email', cd.booker_email);
                     setField('#etb-booker-phone', cd.booker_phone);
+                    setField('#etb-billing-company', cd.billing_company);
+                    setField('#etb-billing-address', cd.billing_address);
                     setField('#etb-flight-number', cd.flight);
                     setField('#etb-pickup-sign', cd.sign);
                     setField('#etb-chauffeur-notes', cd.notes);
@@ -392,14 +396,9 @@
                     if (cd.booker_type) {
                         var rb = checkoutRoot.querySelector('input[name="etb_booker_type"][value="' + String(cd.booker_type).replace(/"/g, '\\"') + '"]');
                         if (rb) rb.checked = true;
-                        var guestFields = checkoutRoot.querySelector('#etb-guest-booker-fields');
-                        var toggleMyself = checkoutRoot.querySelector('#etb-toggle-myself');
-                        var toggleGuest = checkoutRoot.querySelector('#etb-toggle-guest');
-                        if (guestFields && toggleMyself && toggleGuest) {
-                            var isGuest = String(cd.booker_type) === 'guest';
-                            guestFields.style.display = isGuest ? '' : 'none';
-                            toggleMyself.classList.toggle('active', !isGuest);
-                            toggleGuest.classList.toggle('active', isGuest);
+                        var isGuest = String(cd.booker_type) === 'guest';
+                        if (typeof ctx.applyBookerMode === 'function') {
+                            ctx.applyBookerMode(isGuest);
                         }
                     }
 

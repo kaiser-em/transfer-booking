@@ -469,21 +469,58 @@ if ( $etb_is_editing ) {
                             </div>
                         </div>
 
-                        <!-- Champs additionnels Booker / Assistant -->
-                        <div id="etb-guest-booker-fields" style="display: none; border-top: 1px dashed var(--etb-border-light); padding-top: 16px; margin-top: 10px;">
-                            <h4 style="color: var(--etb-accent-gold); font-size: 13px; text-transform: lowercase; margin: 0 0 10px 0;"><?php echo esc_html( ETB_I18n::t( 'Booker / Assistant Information' ) ); ?></h4>
-                            <div class="etb-chk-grid-2">
-                                <div class="etb-chk-field">
-                                    <label for="etb-booker-name"><?php echo esc_html( ETB_I18n::t( 'Booker Full Name' ) ); ?></label>
-                                    <input type="text" name="etb_booker_name" id="etb-booker-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Assistant / Company Name' ) ); ?>">
+                        <!-- Bloc Billing Information (toujours visible) + Booker Information (si Guest) -->
+                        <div id="etb-guest-booker-fields" style="border-top: 1px dashed var(--etb-border-light); padding-top: 16px; margin-top: 14px;">
+                            <h4 id="etb-booker-billing-heading" style="color: var(--etb-accent-gold); font-size: 13px; margin: 0 0 12px 0;"><?php echo esc_html( ETB_I18n::t( 'Billing Information' ) ); ?></h4>
+
+                            <input type="hidden" name="etb_booker_name" id="etb-booker-name" value="">
+
+                            <!-- Champs Booker (affichés uniquement en mode "Booking for someone else") -->
+                            <div id="etb-guest-only-fields" style="display: none;">
+                                <div class="etb-chk-grid-2">
+                                    <div>
+                                        <div class="etb-floating-field">
+                                            <label for="etb-booker-first-name"><?php echo esc_html( ETB_I18n::t( 'First Name *' ) ); ?></label>
+                                            <input type="text" name="etb_booker_first_name" id="etb-booker-first-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. Donald' ) ); ?>">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="etb-floating-field">
+                                            <label for="etb-booker-last-name"><?php echo esc_html( ETB_I18n::t( 'Last Name *' ) ); ?></label>
+                                            <input type="text" name="etb_booker_last_name" id="etb-booker-last-name" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. TRUMP' ) ); ?>">
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="etb-chk-field">
-                                    <label for="etb-booker-email"><?php echo esc_html( ETB_I18n::t( 'Booker Email (for invoice copy)' ) ); ?></label>
-                                    <input type="email" name="etb_booker_email" id="etb-booker-email" placeholder="assistant@corp.com">
+
+                                <div class="etb-chk-grid-2" style="margin-top: 4px;">
+                                    <div>
+                                        <div class="etb-floating-field">
+                                            <label for="etb-booker-email"><?php echo esc_html( ETB_I18n::t( 'Email Address *' ) ); ?></label>
+                                            <input type="email" name="etb_booker_email" id="etb-booker-email" placeholder="email@domain.com">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="etb-floating-field">
+                                            <label for="etb-booker-phone"><?php echo esc_html( ETB_I18n::t( 'Mobile Phone *' ) ); ?></label>
+                                            <input type="tel" name="etb_booker_phone" id="etb-booker-phone" class="etb-phone-field" placeholder="6 12 34 56 78">
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="etb-chk-field">
-                                    <label for="etb-booker-phone"><?php echo esc_html( ETB_I18n::t( 'Booker Phone (for contact)' ) ); ?></label>
-                                    <input type="tel" name="etb_booker_phone" id="etb-booker-phone" class="etb-phone-field" placeholder="6 12 34 56 78">
+                            </div>
+
+                            <!-- Champs Billing (toujours visibles : Myself et Guest) -->
+                            <div id="etb-billing-common-fields" class="etb-chk-grid-2" style="margin-top: 4px;">
+                                <div>
+                                    <div class="etb-floating-field">
+                                        <label for="etb-billing-company"><?php echo esc_html( ETB_I18n::t( 'Company (optional)' ) ); ?></label>
+                                        <input type="text" name="etb_billing_company" id="etb-billing-company" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. Acme Corp...' ) ); ?>">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="etb-floating-field">
+                                        <label for="etb-billing-address"><?php echo esc_html( ETB_I18n::t( 'Billing address (optional)' ) ); ?></label>
+                                        <input type="text" name="etb_billing_address" id="etb-billing-address" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. 123 Main Street, Paris...' ) ); ?>">
+                                    </div>
                                 </div>
                             </div>
                         </div>
