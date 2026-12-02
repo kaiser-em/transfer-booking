@@ -190,6 +190,7 @@
                 dateFormat: 'Y-m-d',
                 allowInput: false,
                 clickOpens: true,
+                disableMobile: true,
                 onChange: function (selectedDates, dateStr, instance) {
                     dateInput.value = dateStr || '';
                     dateTextEl.textContent = formatCustomDate(dateStr || '');
