@@ -67,7 +67,7 @@
                 if (isHourly && !ctx.selectedCar.isQuote && parseFloat(ctx.selectedCar.price) > 0) {
                     const durationNum = parseFloat(durationSelect ? durationSelect.value : 4);
                     if (durationNum > 0) {
-                        const perHourRate = Math.round(parseFloat(ctx.selectedCar.price) / durationNum);
+                        const perHourRate = (parseFloat(ctx.selectedCar.price) / durationNum).toFixed(2);
                         perHourHtml = `• ${etbT('Per Hour')}: ${perHourRate} ${currency}\n`;
                     }
                 }
@@ -109,7 +109,7 @@
                         + `  • ${etbT('Rate')}: ${rText}\n\n`;
                 });
 
-                const finalSumText = hasQuote ? etbT('Custom Quote') : `${totalSum.toFixed(0)} ${currency}`;
+                const finalSumText = hasQuote ? etbT('Custom Quote') : `${totalSum.toFixed(2)} ${currency}`;
                 cartBody += `*${etbT('Estimated Total')}: ${finalSumText}*\n\n` + etbT('Thank you!');
 
                 message      = cartBaseMessage + cartBody;

@@ -385,7 +385,7 @@
                         }
 
                         if (targetCard) {
-                            const limoPrice = Math.round(item.prices[0].price);
+                            const limoPrice = parseFloat(item.prices[0].price).toFixed(2);
                             const priceBox  = targetCard.querySelector('.etb-quick-price-display');
                             const detailBox = targetCard.querySelector('.etb-quick-price-detail');
                             const selBtn    = targetCard.querySelector('.etb-quick-select-btn');

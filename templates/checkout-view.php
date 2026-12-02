@@ -1082,8 +1082,8 @@ if ( $etb_is_editing ) {
                                     }
                                 }
                                 $t_price_display = ( 'Custom Quote' === $t['price'] || floatval( $t['price'] ) <= 0 ) 
-                                    ? ETB_I18n::t( 'Custom Quote' ) 
-                                    : ( number_format_i18n( floatval( $t['price'] ), 0 ) . ' ' . $currency_symbol );
+                                    ? ETB_I18n::t( 'Custom Quote') 
+                                    : ( number_format_i18n( floatval( $t['price'] ), 2 ) . ' ' . $currency_symbol );
                             ?>
                                 <div class="etb-chk-multi-trip-card" style="background: var(--etb-bg-input); border: 1px solid var(--etb-border-main); border-radius: 10px; padding: 12px 14px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">

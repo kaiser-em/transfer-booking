@@ -302,7 +302,7 @@
                             }
 
                             if (targetCard) {
-                                var limoPrice = Math.round(item.prices[0].price);
+                                var limoPrice = parseFloat(item.prices[0].price).toFixed(2);
                                 var allInclEl = targetCard.querySelector('.etb-quick-all-inclusive');
                                 var selBtn    = targetCard.querySelector('.etb-quick-select-btn');
 

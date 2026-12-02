@@ -191,7 +191,7 @@
 
                 const priceDisplay = isQuote
                     ? '<span style="color: var(--etb-accent-gold, #fbac18); font-weight: 800; font-size: 13px;">' + etbT('Quote Upon Request') + '</span>'
-                    : `<strong style="color: var(--etb-text-primary, #ffffff); font-size: 15px; font-weight: 800;">${parseFloat(trip.price).toFixed(0)} <span style="font-size: 12px; color: var(--etb-accent-gold, #fbac18);">${currency}</span></strong>`;
+                    : `<strong style="color: var(--etb-text-primary, #ffffff); font-size: 15px; font-weight: 800;">${parseFloat(trip.price).toFixed(2)} <span style="font-size: 12px; color: var(--etb-accent-gold, #fbac18);">${currency}</span></strong>`;
 
                 const formattedDateTime = formatLuxuryDateText(trip.date, trip.time);
 
@@ -308,7 +308,7 @@
                         <div class="etb-bar-price">
                             ${hasCustomQuoteInCart
                                 ? '<span style="color: var(--etb-accent-gold, #fbac18); font-size: 22px; font-weight: 800;">' + etbT('Custom Quote') + '</span>'
-                                : `<span style="color: var(--etb-accent-gold, #fbac18); font-size: 28px; font-weight: 900; letter-spacing: -0.5px;">${cumulativeTotal.toFixed(0)} <span style="font-size: 18px;">${currency}</span></span>`}
+                                : `<span style="color: var(--etb-accent-gold, #fbac18); font-size: 28px; font-weight: 900; letter-spacing: -0.5px;">${cumulativeTotal.toFixed(2)} <span style="font-size: 18px;">${currency}</span></span>`}
                         </div>
                         ${!hasCustomQuoteInCart ? `<div class="etb-bar-sub" style="color: var(--etb-text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">
                             ${etbT('Fixed All-Inclusive Rate')}
@@ -323,7 +323,7 @@
                 if (priceBox) {
                     priceBox.innerHTML = hasCustomQuoteInCart
                         ? '<span style="color: var(--etb-accent-gold, #fbac18); font-size: 22px; font-weight: 800;">' + etbT('Custom Quote') + '</span>'
-                        : `<span style="color: var(--etb-accent-gold, #fbac18); font-size: 28px; font-weight: 900; letter-spacing: -0.5px;">${cumulativeTotal.toFixed(0)} <span style="font-size: 18px;">${currency}</span></span>`;
+                        : `<span style="color: var(--etb-accent-gold, #fbac18); font-size: 28px; font-weight: 900; letter-spacing: -0.5px;">${cumulativeTotal.toFixed(2)} <span style="font-size: 18px;">${currency}</span></span>`;
                 }
                 if (subBox) {
                     subBox.innerHTML = !hasCustomQuoteInCart
