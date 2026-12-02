@@ -12,8 +12,8 @@
     box-shadow: var(--etb-shadow-md, 0 10px 25px rgb(124 124 124 / 41%)) !important;
     color: var(--etb-text-primary, #ffffff) !important;
     font-family: var(--etb-font-family, Inter, sans-serif) !important;
-    padding: 14px !important;
-    min-width: 320px !important;   /* largeur suffisante pour que 'saturday' ne soit pas coupé */
+    padding: 10px !important;
+    /* pas de min-width force : laisse flatpickr ajuster pour eviter le decoupage a droite */
 }
 
 /* Entête : mois / flèches de navigation */
@@ -48,16 +48,16 @@
     font-size: 12px !important;
 }
 
-/* Jours du mois : cellule carrée suffisante pour que les noms de jours (ex: saturday) ne soient pas coupés */
+/* Jours du mois : cellule carrée reduite pour que les 7 colonnes rentrent sans decoupage a droite */
 .flatpickr-calendar .flatpickr-day {
     color: var(--etb-text-primary, #ffffff) !important;
     background: transparent !important;
     border: 1px solid transparent !important;
     border-radius: 50% !important;                 /* sélection toujours en rond */
     font-weight: 500 !important;
-    width: 40px !important;
-    height: 40px !important;
-    margin: 0 5px !important;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 3px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
