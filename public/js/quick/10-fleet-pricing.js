@@ -154,6 +154,25 @@
             };
         };
 
+        // Le bandeau « Limited Availability » doit rester visible tant que le
+        // véhicule concerné (Upon Request) reste sélectionné. Il ne doit donc
+        // pas être masqué par un simple rafraîchissement (date, heure, adresse…).
+        const syncUponRequestNotice = () => {
+            if (!uponRequestNoticeEl) return;
+
+            const selectedCard = quickRoot.querySelector('.etb-quick-car-item.selected')
+                || (ctx.selectedCar && ctx.selectedCar.id
+                    ? quickRoot.querySelector('.etb-quick-car-item[data-id="' + ctx.selectedCar.id + '"]')
+                    : null);
+
+            const isUpon = (selectedCard && selectedCard.style.display !== 'none')
+                ? selectedCard.dataset.isUponRequest === '1'
+                : !!(ctx.selectedCar && ctx.selectedCar.isUponRequest);
+
+            uponRequestNoticeEl.style.display = isUpon ? 'block' : 'none';
+        };
+        ctx.syncUponRequestNotice = syncUponRequestNotice;
+
        // Fonction utilitaire pour dévoiler la flotte et évaluer le bandeau urgent
         const showFleetSection = () => {
             if (fleetSection) {
@@ -167,10 +186,9 @@
             if (urgentNoticeEl) {
                 urgentNoticeEl.style.display = checkIsUrgent() ? 'block' : 'none';
             }
-            // On s'assure que le bandeau Upon Request est masqué au départ
-            if (uponRequestNoticeEl) {
-                uponRequestNoticeEl.style.display = 'none';
-            }
+            // Le bandeau Upon Request suit le véhicule sélectionné : il reste
+            // affiché tant que ce véhicule est sélectionné, et se masque sinon.
+            syncUponRequestNotice();
         };
         ctx.showFleetSection = showFleetSection;
 
@@ -251,7 +269,6 @@
                 const selBtn     = card.querySelector('.etb-quick-select-btn');
                 const allIncl    = card.querySelector('.etb-quick-all-inclusive');
                 const footer     = card.querySelector('.etb-quick-card-footer');
-                const priceBoxEl = card.querySelector('.etb-quick-price-box');
                 const breakdown  = card.querySelector('.etb-quick-price-breakdown');
 
                 // Nettoie un éventuel détail surge résiduel du mode transfert
@@ -318,27 +335,26 @@
 
                     if (priceBox) {
                         priceBox.classList.remove('is-upon-request');
-                        priceBox.innerHTML = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + displayPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span><span class="etb-quick-hourly-allinclusive">' + etbT('All inclusive') + '</span>';
+                        // Le montant est suivi des informations de tarification
+                        // (durée + prix par heure) à la place de « All inclusive ».
+                        let priceHtml = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + displayPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span>';
+                        if (priceDetailHtml) {
+                            priceHtml += '<div class="etb-quick-hourly-detail">' + priceDetailHtml + '</div>';
+                        }
+                        priceBox.innerHTML = priceHtml;
                     }
 
+                    // Le détail est désormais intégré sous le prix : la colonne
+                    // séparée n'est plus utilisée en mode horaire.
                     if (detailEl) {
-                        if (priceDetailHtml) {
-                            detailEl.innerHTML = priceDetailHtml;
-                            detailEl.style.display = 'block';
-                            detailEl.style.width = '100%';
-                        } else {
-                            detailEl.style.display = 'none';
-                        }
+                        detailEl.innerHTML = '';
+                        detailEl.style.display = 'none';
                     }
 
                     if (selBtn) selBtn.textContent = etbT('Select');
                     if (allIncl) allIncl.style.display = 'none';
 
                     if (footer) footer.classList.add('etb-quick-card-footer--hourly');
-                    // Sort le bloc détail du price-box pour en faire une colonne indépendante
-                    if (detailEl && priceBoxEl && detailEl.parentNode === priceBoxEl && selBtn) {
-                        try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
-                    }
                 }
 
                 // Cache le pied de carte (prix + info + Select) tant que la date et l'heure ne sont pas renseignées (mode horaire)
@@ -391,6 +407,9 @@
                     if (bookingBar) bookingBar.classList.remove('is-visible');
                 }
             }
+
+            // Maintient le bandeau Upon Request aligné sur la sélection courante.
+            syncUponRequestNotice();
 
             if (typeof updateFleetHeading === 'function') {
                 updateFleetHeading();

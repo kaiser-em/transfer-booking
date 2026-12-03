@@ -261,6 +261,7 @@
                                 ctx.selectedCar = null;
                             }
                         }
+                        if (ctx.syncUponRequestNotice) ctx.syncUponRequestNotice();
                         updateFleetHeading();
                         return;
                     }
@@ -428,6 +429,7 @@
                             ctx.selectedCar = null;
                         }
                     }
+                    if (ctx.syncUponRequestNotice) ctx.syncUponRequestNotice();
                     updateFleetHeading();
                 })
                 .catch(err => {

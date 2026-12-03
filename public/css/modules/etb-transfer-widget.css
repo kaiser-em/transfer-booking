@@ -313,7 +313,7 @@
 
 .etb-quick-date-display {
     color: var(--etb-text-primary, #ffffff) !important;
-    font-size: 15px !important;
+    font-size: 14px !important;
     font-weight: 600 !important;
     padding: 6px 0 !important;
     border-bottom: 1.5px solid var(--etb-border-input, rgba(255, 255, 255, 0.25)) !important;
@@ -334,16 +334,17 @@ span#etb-quick-date-text {
 /* Uniformiser l'input heure avec la date : même couleur, même taille, même graisse */
 #etb-quick-time {
     color: var(--etb-text-primary, #ffffff) !important;
-    font-size: 15px !important;
+    font-size: 14px !important;
     font-weight: 600 !important;
     padding: 6px 0 !important;
     text-align: left !important;
 }
 
 #etb-quick-time::placeholder {
+    font-family: var(--etb-font-family);
      color: var(--etb-text-primary, #ffffff) !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
     opacity: 1 !important;
 }
 
@@ -1264,7 +1265,7 @@ span#etb-quick-date-text {
     align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
-    align-self: center !important;
+    /*align-self: center !important;*/
     background: var(--etb-bg-input, #1e2638) !important;
     border: 1px solid var(--etb-border-input, #333f57) !important;
     color: var(--etb-text-primary, #ffffff) !important;
@@ -1602,6 +1603,7 @@ span#etb-quick-date-text {
      flex-basis: content;
      margin-left: auto !important;
      align-self: center !important;
+     
 }
 
 /* Boîte de suggestions (Priorité absolue et capture totale des événements souris) */
@@ -2761,6 +2763,17 @@ span#etb-quick-date-text {
    
 }
 
+/* Mobile : le bandeau « Limited Availability » occupe toute la largeur */
+@media (max-width: 768px) {
+    #etb-quick-upon-request-notice {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        box-sizing: border-box !important;
+    }
+}
+
 /* ==========================================================================
    RÉDUCTION DE LA TAILLE DU PRIX POUR UPON REQUEST / CUSTOM QUOTE
    ========================================================================== */
@@ -2832,6 +2845,42 @@ span#etb-quick-date-text {
     min-width: 0 !important;
     width: 100% !important;
     justify-content: flex-end !important;
+}
+
+/* Mode horaire : les informations de tarification (durée + prix par heure)
+   s'affichent sous le montant, à la place de la mention « All inclusive ».
+   Spécificité renforcée pour primer sur les règles Upon Request / Custom Quote. */
+.etb-quick-car-item .etb-quick-card-footer--hourly .etb-quick-price-display {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    gap: 2px !important;
+    width: auto !important;
+}
+
+.etb-quick-car-item .etb-quick-card-footer--hourly .etb-quick-hourly-detail {
+    display: block !important;
+    width: 100% !important;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0.01em !important;
+    color: var(--etb-text-secondary, #94a3b8) !important;
+    text-align: left !important;
+    margin-top: 2px !important;
+}
+
+.etb-quick-car-item .etb-quick-card-footer--hourly .etb-quick-hourly-detail strong {
+    color: var(--etb-text-primary, #ffffff) !important;
+    font-weight: 700 !important;
+}
+
+/* La colonne « détail » séparée n'est plus utilisée en mode horaire :
+   son contenu est désormais intégré sous le prix. */
+.etb-quick-car-item .etb-quick-card-footer--hourly .etb-quick-price-detail {
+    display: none !important;
 }
 
 /* Cache le bloc prix tant qu'aucun tarif n'a été calculé (évite le 0 € initial).
