@@ -446,7 +446,7 @@ if ( $etb_is_editing ) {
                             array(
                                 'value' => 'Corporate',
                                 'label' => ETB_I18n::t( 'Corporate' ),
-                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/><path d="M3 10h18"/></svg>',
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4z"/><path d="M10 8v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V8"/><path d="M11 11v1M13 11v1"/></svg>',
                             ),
                             array(
                                 'value' => 'Wedding',
@@ -920,10 +920,24 @@ if ( $etb_is_editing ) {
                                             <span class="etb-chk-seat-age"><?php echo esc_html( ETB_I18n::t( '0–2 years' ) ); ?></span>
                                         </div>
                                     </div>
-                                    <div class="etb-chk-qty-control">
-                                        <button type="button" class="etb-chk-qty-btn etb-seat-minus" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Decrease baby seats' ) ); ?>">-</button>
-                                        <input type="number" name="etb_baby_seat_count" id="etb-chk-baby-seats" value="0" min="0" max="10" readonly>
-                                        <button type="button" class="etb-chk-qty-btn etb-seat-plus" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Increase baby seats' ) ); ?>">+</button>
+                                    <div class="etb-chk-seat-select-wrap">
+                                        <input type="hidden" name="etb_baby_seat_count" id="etb-chk-baby-seats" value="0" data-max="2">
+                                        <div class="etb-luxury-select etb-baby-seat-custom-select" data-value="0">
+                                            <button type="button" id="etb-chk-baby-seat-trigger" class="etb-luxury-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Baby Seat' ) ); ?>">
+                                                <span class="etb-luxury-select-value">0</span>
+                                                <span class="etb-luxury-select-chevron" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                                </span>
+                                            </button>
+                                            <div class="etb-luxury-select-menu" role="listbox" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Baby Seat' ) ); ?>" hidden>
+                                                <?php for ( $seat_opt = 0; $seat_opt <= 2; $seat_opt++ ) : ?>
+                                                    <button type="button" role="option" data-value="<?php echo esc_attr( $seat_opt ); ?>" aria-selected="<?php echo ( 0 === $seat_opt ) ? 'true' : 'false'; ?>" class="etb-luxury-select-option<?php echo ( 0 === $seat_opt ) ? ' is-selected' : ''; ?>">
+                                                        <span class="etb-luxury-select-opt-label"><?php echo esc_html( $seat_opt ); ?></span>
+                                                        <svg class="etb-luxury-select-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                    </button>
+                                                <?php endfor; ?>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="etb-chk-seat-pricing-row">
@@ -951,10 +965,24 @@ if ( $etb_is_editing ) {
                                             <span class="etb-chk-seat-age"><?php echo esc_html( ETB_I18n::t( '2–10 years' ) ); ?></span>
                                         </div>
                                     </div>
-                                    <div class="etb-chk-qty-control">
-                                        <button type="button" class="etb-chk-qty-btn etb-booster-minus" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Decrease booster seats' ) ); ?>">-</button>
-                                        <input type="number" name="etb_booster_seat_count" id="etb-chk-booster-seats" value="0" min="0" max="10" readonly>
-                                        <button type="button" class="etb-chk-qty-btn etb-booster-plus">+</button>
+                                    <div class="etb-chk-seat-select-wrap">
+                                        <input type="hidden" name="etb_booster_seat_count" id="etb-chk-booster-seats" value="0" data-max="3">
+                                        <div class="etb-luxury-select etb-booster-seat-custom-select" data-value="0">
+                                            <button type="button" id="etb-chk-booster-seat-trigger" class="etb-luxury-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Booster Seat' ) ); ?>">
+                                                <span class="etb-luxury-select-value">0</span>
+                                                <span class="etb-luxury-select-chevron" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                                </span>
+                                            </button>
+                                            <div class="etb-luxury-select-menu" role="listbox" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Booster Seat' ) ); ?>" hidden>
+                                                <?php for ( $seat_opt = 0; $seat_opt <= 3; $seat_opt++ ) : ?>
+                                                    <button type="button" role="option" data-value="<?php echo esc_attr( $seat_opt ); ?>" aria-selected="<?php echo ( 0 === $seat_opt ) ? 'true' : 'false'; ?>" class="etb-luxury-select-option<?php echo ( 0 === $seat_opt ) ? ' is-selected' : ''; ?>">
+                                                        <span class="etb-luxury-select-opt-label"><?php echo esc_html( $seat_opt ); ?></span>
+                                                        <svg class="etb-luxury-select-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                    </button>
+                                                <?php endfor; ?>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="etb-chk-seat-pricing-row">
