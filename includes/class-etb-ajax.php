@@ -947,9 +947,10 @@ class ETB_Ajax {
         }
 
 
-        $vehicle_title = class_exists( 'ETB_Vehicle_Labels' )
-            ? ETB_Vehicle_Labels::name( get_the_title( $vehicle_id ) )
-            : get_the_title( $vehicle_id );
+        $vehicle_label = class_exists( 'ETB_Vehicle_Labels' )
+            ? ETB_Vehicle_Labels::get_by_id( $vehicle_id )
+            : array( 'name' => get_the_title( $vehicle_id ), 'type' => '' );
+        $vehicle_title = $vehicle_label['name'];
         $max_pax       = absint( get_post_meta( $vehicle_id, '_etb_max_pax', true ) ?: 1 );
         $max_bag       = absint( get_post_meta( $vehicle_id, '_etb_max_baggage', true ) ?: 0 );
 
@@ -1689,7 +1690,7 @@ class ETB_Ajax {
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 16px; margin-bottom: 22px;">'
                 . '<strong style="font-size: 13px; color: #92400e; display: block; margin-bottom: 6px;">👉 Dispatch Procedure:</strong>'
-                . '<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #78350f;">Verify chauffeur availability in LimoExpress. Once assigned, send this secure settlement link to the passenger:</p>'
+                . '<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #78350f;">Verify chauffeur availability. Once assigned, send this secure settlement link to the passenger:</p>'
                 . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-size: 13px; font-weight: 800; display: inline-block;">🔗 Open Payment Link ➔</a>'
                 . '</div>'
                 . '</div>'
@@ -1792,7 +1793,7 @@ class ETB_Ajax {
                 . $booker_whatsapp_block
                 . '<div style="margin: 18px 0;">' . $itinerary_table_html . '</div>'
                 . '<div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350f;">'
-                . '<strong>👉 Action:</strong> Price the route(s) in LimoExpress and send the payment link to the client.'
+                . '<strong>👉 Action:</strong> Price the route(s) and send the payment link to the client.'
                 . '</div>'
                 . '</div>'
                 . '</div>'
@@ -2166,9 +2167,10 @@ class ETB_Ajax {
                     $total_cart_price += $t_locked_price;
                 }
 
-                $v_title = class_exists( 'ETB_Vehicle_Labels' )
-                    ? ETB_Vehicle_Labels::name( get_the_title( $t_vehicle_id ) )
-                    : get_the_title( $t_vehicle_id );
+                $v_label = class_exists( 'ETB_Vehicle_Labels' )
+                    ? ETB_Vehicle_Labels::get_by_id( $t_vehicle_id )
+                    : array( 'name' => get_the_title( $t_vehicle_id ), 'type' => '' );
+                $v_title = $v_label['name'];
                 $v_img   = get_the_post_thumbnail_url( $t_vehicle_id, 'full' ) ?: '';
                 $v_pax   = absint( get_post_meta( $t_vehicle_id, '_etb_max_pax', true ) ?: 1 );
                 $v_bag   = absint( get_post_meta( $t_vehicle_id, '_etb_max_baggage', true ) ?: 0 );
@@ -2243,10 +2245,11 @@ class ETB_Ajax {
                 }
             }
 
-            $vehicle_name = class_exists( 'ETB_Vehicle_Labels' )
-                ? ETB_Vehicle_Labels::name( get_the_title( $vehicle_id ) )
-                : get_the_title( $vehicle_id );
-            $vehicle_img  = get_the_post_thumbnail_url( $vehicle_id, 'full' ) ?: '';
+            $vehicle_label = class_exists( 'ETB_Vehicle_Labels' )
+                ? ETB_Vehicle_Labels::get_by_id( $vehicle_id )
+                : array( 'name' => get_the_title( $vehicle_id ), 'type' => '' );
+            $vehicle_name  = $vehicle_label['name'];
+            $vehicle_img   = get_the_post_thumbnail_url( $vehicle_id, 'full' ) ?: '';
             $max_pax      = absint( get_post_meta( $vehicle_id, '_etb_max_pax', true ) ?: 1 );
             $max_bag      = absint( get_post_meta( $vehicle_id, '_etb_max_baggage', true ) ?: 0 );
 
