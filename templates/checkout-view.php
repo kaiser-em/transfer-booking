@@ -389,7 +389,7 @@ if ( $etb_is_editing ) {
                             </span>
                             <div>
                                 <h3 id="etb-chk-occasion-title"><?php echo esc_html( ETB_I18n::t( 'Occasions' ) ); ?></h3>
-                                <p id="etb-chk-occasion-desc"><?php echo esc_html( ETB_I18n::t( 'Select an occasion.' ) ); ?></p>
+                                <p id="etb-chk-occasion-desc"><?php echo esc_html( ETB_I18n::t( 'Optional' ) ); ?></p>
                             </div>
                         </div>
                         
