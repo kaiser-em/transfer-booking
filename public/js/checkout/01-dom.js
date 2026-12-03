@@ -304,19 +304,31 @@
             large:  checkoutRoot.querySelector('#etb-bags-row-large-label')
         };
 
-        const seatMinusBtn    = checkoutRoot.querySelector('.etb-seat-minus');
-        ctx.seatMinusBtn = seatMinusBtn;
-        const seatPlusBtn     = checkoutRoot.querySelector('.etb-seat-plus');
-        ctx.seatPlusBtn = seatPlusBtn;
-        const seatInput       = checkoutRoot.querySelector('#etb-chk-baby-seats');
-        ctx.seatInput = seatInput;
+        // Baby Seat dropdown (replaces stepper)
+        const babySeatInput       = checkoutRoot.querySelector('#etb-chk-baby-seats');
+        ctx.babySeatInput = babySeatInput;
+        const babySeatCustomSelect = checkoutRoot.querySelector('.etb-baby-seat-custom-select');
+        ctx.babySeatCustomSelect = babySeatCustomSelect;
+        const babySeatTrigger     = checkoutRoot.querySelector('#etb-chk-baby-seat-trigger');
+        ctx.babySeatTrigger = babySeatTrigger;
 
-        const boosterMinusBtn = checkoutRoot.querySelector('.etb-booster-minus');
-        ctx.boosterMinusBtn = boosterMinusBtn;
-        const boosterPlusBtn  = checkoutRoot.querySelector('.etb-booster-plus');
-        ctx.boosterPlusBtn = boosterPlusBtn;
-        const boosterInput    = checkoutRoot.querySelector('#etb-chk-booster-seats');
-        ctx.boosterInput = boosterInput;
+        // Booster Seat dropdown (replaces stepper)
+        const boosterSeatInput       = checkoutRoot.querySelector('#etb-chk-booster-seats');
+        ctx.boosterSeatInput = boosterSeatInput;
+        const boosterSeatCustomSelect = checkoutRoot.querySelector('.etb-booster-seat-custom-select');
+        ctx.boosterSeatCustomSelect = boosterSeatCustomSelect;
+        const boosterSeatTrigger     = checkoutRoot.querySelector('#etb-chk-booster-seat-trigger');
+        ctx.boosterSeatTrigger = boosterSeatTrigger;
+
+        // Legacy stepper buttons (kept for compatibility, will be null)
+        ctx.seatMinusBtn = null;
+        ctx.seatPlusBtn = null;
+        ctx.boosterMinusBtn = null;
+        ctx.boosterPlusBtn = null;
+
+        // Aliases compatibles avec l'ancien nom utilisé par pricing/counters (seatInput = baby seat)
+        ctx.seatInput = babySeatInput;
+        ctx.boosterInput = boosterSeatInput;
    // Champs de carte bancaire & Initialisation Stripe
         // Note (#17 revert) : ces 3 variables ciblent des sélecteurs qui n'existent
         // pas dans le template (Stripe Elements est utilisé). Les querySelector

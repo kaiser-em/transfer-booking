@@ -22,6 +22,7 @@
         const { etbT } = etbApp.utils;
         const {
             checkoutRoot, paxInputEl,
+            babySeatInput, boosterSeatInput,
             bagsTriggerBtn, bagsPreviewEl, bagsModalEl, bagsSegmentEl,
             bagsSaveBtn, bagsClearBtn,
             bagInputEl, cabinBagInputEl
@@ -230,6 +231,24 @@
                         if (t && t.input) t.input.value = String(clamped);
                         refreshPreview();
                         refreshTotal(readSelectState());
+                    } else if (selectEl.classList.contains('etb-baby-seat-custom-select')) {
+                        const maxSeats = parseInt(babySeatInput && babySeatInput.dataset.max, 10) || 2;
+                        const clamped = Math.max(0, Math.min(parseInt(val, 10) || 0, maxSeats));
+                        setSelectVisualValue(selectEl, clamped, true);
+                        closeSelect(selectEl);
+                        if (babySeatInput) {
+                            babySeatInput.value = String(clamped);
+                            babySeatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    } else if (selectEl.classList.contains('etb-booster-seat-custom-select')) {
+                        const maxSeats = parseInt(boosterSeatInput && boosterSeatInput.dataset.max, 10) || 3;
+                        const clamped = Math.max(0, Math.min(parseInt(val, 10) || 0, maxSeats));
+                        setSelectVisualValue(selectEl, clamped, true);
+                        closeSelect(selectEl);
+                        if (boosterSeatInput) {
+                            boosterSeatInput.value = String(clamped);
+                            boosterSeatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
                     }
 
                     const tr = selectEl.querySelector('.etb-luxury-select-trigger');
@@ -306,7 +325,54 @@
         }
 
         // ══════════════════════════════════════════════════════════════
-        // LOGIQUE DES BAGAGES & MODAL
+        // SYNCHRONISATION DU DROPDOWN BABY SEAT
+// ============================================
+const babySeatCustomEl = checkoutRoot.querySelector('.etb-baby-seat-custom-select');
+
+ctx.syncBabySeatCustomSelect = function (val) {
+    if (!babySeatCustomEl) return;
+    const maxSeats = parseInt(babySeatInput && babySeatInput.dataset.max, 10) || 2;
+    const clamped = Math.max(0, Math.min(parseInt(val, 10) || 0, maxSeats));
+    setSelectVisualValue(babySeatCustomEl, clamped, true);
+};
+
+if (babySeatInput) {
+    babySeatInput.addEventListener('change', function () {
+        ctx.syncBabySeatCustomSelect(babySeatInput.value);
+    });
+    ctx.syncBabySeatCustomSelect(babySeatInput.value);
+}
+
+// SYNCHRONISATION DU DROPDOWN BOOSTER SEAT
+// ============================================
+const boosterSeatCustomEl = checkoutRoot.querySelector('.etb-booster-seat-custom-select');
+
+ctx.syncBoosterSeatCustomSelect = function (val) {
+    if (!boosterSeatCustomEl) return;
+    const maxSeats = parseInt(boosterSeatInput && boosterSeatInput.dataset.max, 10) || 3;
+    const clamped = Math.max(0, Math.min(parseInt(val, 10) || 0, maxSeats));
+    setSelectVisualValue(boosterSeatCustomEl, clamped, true);
+};
+
+if (boosterSeatInput) {
+    boosterSeatInput.addEventListener('change', function () {
+        ctx.syncBoosterSeatCustomSelect(boosterSeatInput.value);
+    });
+    ctx.syncBoosterSeatCustomSelect(boosterSeatInput.value);
+}
+
+// Recalcul du total (sièges enfants + pourboire) quand une sélection de siège change
+const onSeatsChange = function () {
+    if (typeof ctx.recalculateTotalWithTip === 'function') {
+        const tipPill = checkoutRoot.querySelector('.etb-tip-pill.active');
+        const tipPct = tipPill ? (parseInt(tipPill.dataset.tip, 10) || 0) : 0;
+        ctx.recalculateTotalWithTip(tipPct);
+    }
+};
+if (babySeatInput) babySeatInput.addEventListener('change', onSeatsChange);
+if (boosterSeatInput) boosterSeatInput.addEventListener('change', onSeatsChange);
+
+// LOGIQUE DES BAGAGES & MODAL
         // ══════════════════════════════════════════════════════════════
         const readState = () => {
             const state = {};
