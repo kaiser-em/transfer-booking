@@ -366,7 +366,7 @@ if ( $etb_is_editing ) {
                             <div id="etb-chk-flight-field-pickup">
                                 <div class="etb-floating-field">
                                     <label for="etb-flight-number" id="etb-chk-flight-label"><?php echo esc_html( ETB_I18n::t( 'Flight Number' ) ); ?></label>
-                                    <input type="text" name="etb_flight_number" id="etb-flight-number" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g. DL0024 or Terminal 2' ) ); ?>" autocomplete="off">
+                                    <input type="text" name="etb_flight_number" id="etb-flight-number" placeholder="<?php echo esc_attr( ETB_I18n::t( 'e.g: DL0024' ) ); ?>" autocomplete="off">
                                 </div>
                                 <small class="etb-chk-hint" id="etb-chk-flight-hint"><?php echo esc_html( ETB_I18n::t( '1 hour free waiting time included after landing.' ) ); ?></small>
                             </div>
