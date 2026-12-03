@@ -45,17 +45,114 @@ class ETB_Meta_Manager {
 
         $limo_class_id = get_post_meta( $post->ID, '_etb_limo_class_id', true );
         $extras = get_posts( array( 'post_type' => 'tour_extra', 'numberposts' => -1, 'post_status' => 'publish' ) );
+
+        $gen_settings      = get_option( 'etb_general_settings', array() );
+        $active_dispatcher = $gen_settings['active_dispatcher'] ?? 'none';
+
+        $kymark_force_refresh = false;
+        if ( 'kymark' === $active_dispatcher && ! empty( $_GET['refresh_kymark'] ) ) {
+            $kymark_refresh_nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+            $kymark_force_refresh = (bool) wp_verify_nonce( $kymark_refresh_nonce, 'etb_refresh_kymark' );
+            if ( $kymark_force_refresh && class_exists( 'ETB_Kymark' ) ) {
+                ETB_Kymark::refresh_pricing_cache();
+            }
+        }
+
+        $resolved_hourly = class_exists( 'ETB_Pricing_Engine' )
+            ? ETB_Pricing_Engine::resolve_vehicle_hourly_pricing( $post->ID )
+            : null;
+        $is_kymark_authoritative = ( is_array( $resolved_hourly ) && 'kymark' === ( $resolved_hourly['source'] ?? '' ) );
         ?>
         <p>
-            <label><strong>Tarif forfaitaire de base (€) (Transfert simple / Fallback) :</strong></label><br>
+            <label><strong>Tarif forfaitaire de base (€) (Transfert simple / Secours WordPress uniquement) :</strong></label><br>
             <input type="number" step="0.01" min="0" name="etb_base_price" value="<?php echo esc_attr( $base_price ); ?>" class="widefat">
+            <span class="description">Ne sert jamais de tarif horaire lorsque les tarifs Kymark font foi.</span>
         </p>
 
-        <!-- GRILLE DE TARIFICATION PAR PALIERS (MISE À DISPOSITION / À L'HEURE) -->
+        <?php if ( 'kymark' === $active_dispatcher && is_array( $resolved_hourly ) ) : ?>
+            <?php if ( $is_kymark_authoritative ) : ?>
+                <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 14px; margin: 15px 0;">
+                    <h4 style="margin: 0 0 8px 0; color: #166534; font-size: 13px; text-transform: uppercase;">
+                        🟢 Tarifs horaires Kymark actifs (lecture seule — source de vérité)
+                    </h4>
+                    <p style="margin: 0 0 10px 0; font-size: 12px; color: #14532d;">
+                        Pricing group Kymark : <code><?php echo esc_html( $resolved_hourly['pricing_group_id'] ); ?></code>.
+                        Ces tarifs priment exclusivement sur les champs de secours WordPress ci-dessous (aucune écriture vers Kymark).
+                    </p>
+                    <table class="widefat striped" style="background: #fff;">
+                        <tbody>
+                            <tr>
+                                <th style="width: 220px;">Tarif horaire</th>
+                                <td>
+                                    <?php if ( $resolved_hourly['hourly_rate'] > 0 ) : ?>
+                                        <strong><?php echo esc_html( number_format( (float) $resolved_hourly['hourly_rate'], 2, ',', ' ' ) ); ?> €/h</strong>
+                                    <?php else : ?>
+                                        <em>Aucun tarif horaire (forfaits uniquement)</em>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Durée minimale</th>
+                                <td><strong><?php echo esc_html( rtrim( rtrim( number_format( (float) ( $resolved_hourly['minimum_hours'] > 0 ? $resolved_hourly['minimum_hours'] : 0.25 ), 2, ',', '' ), '0' ), ',' ) ); ?> h</strong></td>
+                            </tr>
+                            <tr>
+                                <th>Pas d'incrément horaire</th>
+                                <td><strong><?php echo esc_html( $resolved_hourly['hour_increment'] > 0 ? rtrim( rtrim( number_format( (float) $resolved_hourly['hour_increment'], 2, ',', '' ), '0' ), ',' ) . ' h' : 'Libre (0,25 h min.)' ); ?></strong></td>
+                            </tr>
+                            <tr>
+                                <th>Forfaits configurés</th>
+                                <td>
+                                    <?php if ( ! empty( $resolved_hourly['packages'] ) ) : ?>
+                                        <ul style="margin: 0; padding-left: 18px;">
+                                            <?php foreach ( $resolved_hourly['packages'] as $pkg ) : ?>
+                                                <li>
+                                                    <strong><?php echo esc_html( rtrim( rtrim( number_format( (float) $pkg['package_hours'], 2, ',', '' ), '0' ), ',' ) ); ?> h</strong>
+                                                    <?php if ( ! empty( $pkg['package_name'] ) ) : ?>
+                                                        (<?php echo esc_html( $pkg['package_name'] ); ?>)
+                                                    <?php endif; ?>
+                                                    : <strong><?php echo esc_html( number_format( (float) $pkg['rate_value'], 2, ',', ' ' ) ); ?> €</strong>
+                                                    — heure sup. :
+                                                    <?php if ( $pkg['additional_hour_rate'] > 0 ) : ?>
+                                                        <?php echo esc_html( number_format( (float) $pkg['additional_hour_rate'], 2, ',', ' ' ) ); ?> €/h
+                                                    <?php else : ?>
+                                                        <em>tarif horaire (<?php echo esc_html( number_format( (float) $resolved_hourly['hourly_rate'], 2, ',', ' ' ) ); ?> €/h)</em>
+                                                    <?php endif; ?>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php else : ?>
+                                        <em>Aucun forfait</em>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else : ?>
+                <?php
+                $reason_labels = array(
+                    'disabled'        => 'Les tarifs horaires Kymark sont désactivés dans les réglages — les champs de secours WordPress ci-dessous sont utilisés.',
+                    'unlinked'        => 'Aucun véhicule Kymark lié — les champs de secours WordPress ci-dessous sont utilisés.',
+                    'group_not_found' => 'Groupe de tarification Kymark introuvable pour ce véhicule — secours WordPress actif.',
+                    'api_error'       => 'API Kymark indisponible — secours WordPress actif.',
+                    'no_rates'        => 'Aucun tarif horaire ou forfait exploitable dans Kymark pour ce groupe — secours WordPress actif.',
+                );
+                $reason_text = $reason_labels[ $resolved_hourly['fallback_reason'] ?? '' ] ?? 'Secours WordPress actif.';
+                ?>
+                <div style="background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 8px; padding: 12px 14px; margin: 15px 0; color: #92400e; font-size: 12.5px;">
+                    <strong>⚠️ Secours WordPress actif :</strong> <?php echo esc_html( $reason_text ); ?>
+                </div>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <!-- GRILLE DE TARIFICATION PAR PALIERS (MISE À DISPOSITION / À L'HEURE — SECOURS WORDPRESS) -->
         <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 15px 0;">
-            <h4 style="margin: 0 0 10px 0; color: #0f172a; font-size: 13px; text-transform: uppercase;">
-                ⏱️ Tarification Mise à disposition (À l'heure)
+            <h4 style="margin: 0 0 6px 0; color: #0f172a; font-size: 13px; text-transform: uppercase;">
+                ⏱️ Tarification Mise à disposition (À l'heure — Secours WordPress)
             </h4>
+            <p class="description" style="margin: 0 0 10px 0; font-size: 11.5px;">
+                Champs de secours utilisés uniquement si Kymark est désactivé, indisponible, non lié ou sans tarif horaire/forfait.
+            </p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div>
                     <label>Durée minimale requise (h) :</label><br>
@@ -148,11 +245,8 @@ class ETB_Meta_Manager {
 
 
         
-                   <?php 
+            <?php
             // Vérification de l'application de dispatch active
-            $gen_settings      = get_option( 'etb_general_settings', array() );
-            $active_dispatcher = $gen_settings['active_dispatcher'] ?? 'none';
-
             // Affichage UNIQUEMENT si LimoExpress est sélectionné dans les Réglages
             if ( 'limoexpress' === $active_dispatcher ) :
                 $force_refresh = false;
@@ -190,11 +284,6 @@ class ETB_Meta_Manager {
             <?php elseif ( 'kymark' === $active_dispatcher ) :
                 // Affichage UNIQUEMENT si Kymark est sélectionné dans les Réglages
                 $kymark_vehicle_id_meta = get_post_meta( $post->ID, '_etb_kymark_vehicle_id', true );
-                $kymark_force_refresh = false;
-                if ( ! empty( $_GET['refresh_kymark'] ) ) {
-                    $kymark_refresh_nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
-                    $kymark_force_refresh = (bool) wp_verify_nonce( $kymark_refresh_nonce, 'etb_refresh_kymark' );
-                }
                 $kymark_vehicles = class_exists( 'ETB_Kymark' ) ? ETB_Kymark::get_vehicles( $kymark_force_refresh ) : array();
                 $kymark_refresh_url = wp_nonce_url( add_query_arg( 'refresh_kymark', '1' ), 'etb_refresh_kymark' );
             ?>

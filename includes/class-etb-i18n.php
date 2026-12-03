@@ -410,6 +410,7 @@ class ETB_I18n {
             'e.g. Terminal 2E, AF 7704 — Ensures a seamless curbside drop-off.' => 'ex. Terminal 2E, AF 7704 — Garantit une dépose fluide en bordure de trottoir.',
             'extra hour(s)' => 'heure(s) supplémentaire(s)',
             'per extra hour' => 'par heure supplémentaire',
+            'Package' => 'Forfait',
             'per hour' => 'par heure',
             'to charge your card for future payments in accordance with its' => 'à débiter votre carte pour les paiements futurs conformément à ses',
             'terms and conditions' => 'conditions générales',

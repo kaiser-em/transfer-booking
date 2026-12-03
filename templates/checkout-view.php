@@ -815,8 +815,8 @@ if ( $etb_is_editing ) {
                                 <div class="etb-bags-modal-body">
                                     <?php
                                     $etb_bag_types = array(
-                                        'small'  => array( 'label' => 'Small Bags',  'hint' => 'Cabin' ),
                                         'large'  => array( 'label' => 'Large Bags',  'hint' => 'Checked' ),
+                                        'small'  => array( 'label' => 'Small Bags',  'hint' => 'Cabin' ),
                                     );
                                     ?>
                                     <?php foreach ( $etb_bag_types as $etb_bag_key => $etb_bag_meta ) : ?>

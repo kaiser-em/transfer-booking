@@ -703,7 +703,7 @@ class ETB_Ajax {
         $mode            = sanitize_text_field( $_POST['etb_trip_mode'] ?? 'transfer' );
         $pickup          = sanitize_text_field( $_POST['etb_pickup_address'] ?? '' );
         $dropoff         = sanitize_text_field( $_POST['etb_dropoff_address'] ?? '' );
-        $duration        = max( 1, floatval( $_POST['etb_duration'] ?? 4 ) );
+        $duration        = max( 0.25, floatval( $_POST['etb_duration'] ?? 4 ) );
         $date            = sanitize_text_field( $_POST['etb_date'] ?? '' );
         $time            = sanitize_text_field( $_POST['etb_time'] ?? '' );
         $vehicle_id      = absint( $_POST['etb_vehicle_id'] ?? 0 );
@@ -2127,7 +2127,7 @@ class ETB_Ajax {
                 $t_mode       = sanitize_text_field( $t['mode'] ?? 'transfer' );
                 $t_pickup     = sanitize_text_field( $t['pickup'] ?? '' );
                 $t_dropoff    = sanitize_text_field( $t['dropoff'] ?? '' );
-                $t_duration   = max( 1, floatval( $t['duration'] ?? 4 ) );
+                $t_duration   = max( 0.25, floatval( $t['duration'] ?? 4 ) );
                 $t_date       = sanitize_text_field( $t['date'] ?? '' );
                 $t_time       = sanitize_text_field( $t['time'] ?? '' );
                 $t_vehicle_id = absint( $t['vehicle_id'] ?? 0 );
@@ -2206,7 +2206,7 @@ class ETB_Ajax {
             $mode       = sanitize_text_field( wp_unslash( $_POST['mode'] ?? 'transfer' ) );
             $pickup     = sanitize_text_field( wp_unslash( $_POST['pickup'] ?? '' ) );
             $dropoff    = sanitize_text_field( wp_unslash( $_POST['dropoff'] ?? '' ) );
-            $duration   = max( 1, floatval( $_POST['duration'] ?? 4 ) );
+            $duration   = max( 0.25, floatval( $_POST['duration'] ?? 4 ) );
             $date       = sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) );
             $time       = sanitize_text_field( wp_unslash( $_POST['time'] ?? '' ) );
             $vehicle_id = absint( $_POST['vehicle_id'] ?? 0 );

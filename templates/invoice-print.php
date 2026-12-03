@@ -163,19 +163,31 @@ $invoice_date   = get_the_date( 'd/m/Y', $booking_id );
             <tbody>
                 <?php
                 // 1. Ligne(s) Véhicule(s)
+                $service_type = get_post_meta( $booking_id, '_etb_service_type', true );
                 foreach ( $vehicles as $v_id => $qty ) :
                     if ( $qty <= 0 ) continue;
 
-                    $v_title    = get_the_title( $v_id );
-                    $unit_price = class_exists( 'ETB_Pricing_Engine' )
-                        ? ETB_Pricing_Engine::calculate_vehicle_price( $v_id, $duration_hours )
-                        : ( floatval( get_post_meta( $v_id, '_etb_hourly_rate', true ) ?: get_post_meta( $v_id, '_etb_base_price', true ) ) * $duration_hours );
+                    $v_title         = get_the_title( $v_id );
+                    $billed_duration = $duration_hours;
+                    if ( class_exists( 'ETB_Pricing_Engine' ) && method_exists( 'ETB_Pricing_Engine', 'calculate_vehicle_price_details' ) ) {
+                        $price_details   = ETB_Pricing_Engine::calculate_vehicle_price_details( $v_id, $duration_hours );
+                        $unit_price      = $price_details['price'];
+                        if ( 'hourly' === $service_type ) {
+                            $billed_duration = $price_details['effective_duration'];
+                        }
+                    } elseif ( class_exists( 'ETB_Pricing_Engine' ) ) {
+                        $unit_price = ETB_Pricing_Engine::calculate_vehicle_price( $v_id, $duration_hours );
+                    } else {
+                        $unit_price = floatval( get_post_meta( $v_id, '_etb_hourly_rate', true ) ?: get_post_meta( $v_id, '_etb_base_price', true ) ) * $duration_hours;
+                    }
                     $line_total = $unit_price * $qty;
                 ?>
                     <tr>
                         <td>
                             <strong>Véhicule : <?php echo esc_html( $v_title ); ?></strong><br>
-                            <small style="color: #64748b;">Mise à disposition avec chauffeur privé (<?php echo esc_html( $duration_hours ); ?>h)</small>
+                            <small style="color: #64748b;">
+                                Mise à disposition avec chauffeur privé (<?php echo esc_html( $billed_duration ); ?>h<?php echo ( 'hourly' === $service_type && $billed_duration > $duration_hours ) ? esc_html( sprintf( ' — demandé : %sh', $duration_hours ) ) : ''; ?>)
+                            </small>
                         </td>
                         <td class="qty"><?php echo esc_html( $qty ); ?></td>
                         <td class="price"><?php echo number_format_i18n( $unit_price, 2 ); ?> <?php echo esc_html( $currency ); ?></td>

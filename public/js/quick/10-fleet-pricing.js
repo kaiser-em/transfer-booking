@@ -10,13 +10,149 @@
     'use strict';
 
     etbApp.quick.register('fleet-pricing', function (ctx) {
-        const { etbT, renderKymarkPrice } = etbApp.utils;
+        const { escapeHtml, etbT, etbMoney, renderKymarkPrice } = etbApp.utils;
         const {
             quickRoot, durationSelect, getPriceBtn, fleetSection, hourlyFormComplete, carCards,
             bookingBar, selectedTotEl, quoteNoticeEl, bookBtnLabel, urgentNoticeEl,
             uponRequestNoticeEl, updateFleetHeading, checkIsUrgent, currency, pickupLatEl,
             pickupLngEl, dropoffLatEl, dropoffLngEl
         } = ctx;
+
+        const round2 = (n) => Math.round((Number(n) + 1e-9) * 100) / 100;
+        const round4 = (n) => Math.round((Number(n) + 1e-9) * 10000) / 10000;
+        const fmtHours = (h) => Number((Number(h) || 0).toFixed(2));
+        const fmtMoney = (v) => (typeof etbMoney === 'function')
+            ? etbMoney(round2(v))
+            : round2(v).toFixed(2);
+
+        /**
+         * Calcul horaire pur (parité stricte avec ETB_Pricing_Engine::calculate_hourly_price_details_from_config).
+         */
+        const calculateHourlyPrice = (config, durationHours) => {
+            const requested = Number(durationHours);
+            let effective = Math.max(0.25, isFinite(requested) && requested > 0 ? requested : 0.25);
+
+            const minHours = Math.max(0, Number(config.minimum_hours) || 0);
+            if (minHours > 0 && effective < minHours) {
+                effective = minHours;
+            }
+
+            const hourIncrement = Math.max(0, Number(config.hour_increment) || 0);
+            if (hourIncrement > 0) {
+                const steps = Math.ceil((effective / hourIncrement) - 1e-9);
+                effective = round4(steps * hourIncrement);
+            }
+
+            const hourlyRate = Math.max(0, Number(config.hourly_rate) || 0);
+            const packages = Array.isArray(config.packages)
+                ? config.packages
+                    .map(p => ({
+                        id: String(p.id || ''),
+                        package_name: String(p.package_name || ''),
+                        package_hours: Number(p.package_hours) || 0,
+                        rate_value: Number(p.rate_value) || 0,
+                        additional_hour_rate: Math.max(0, Number(p.additional_hour_rate) || 0)
+                    }))
+                    .filter(p => p.package_hours > 0 && p.rate_value > 0)
+                    .sort((a, b) => (Math.abs(a.package_hours - b.package_hours) > 1e-9)
+                        ? (a.package_hours - b.package_hours)
+                        : (a.rate_value - b.rate_value))
+                : [];
+
+            let matchedPackage = null;
+            let extraHours = 0;
+            let extraRate = 0;
+            let price = 0;
+
+            if (packages.length > 0) {
+                for (let i = 0; i < packages.length; i++) {
+                    if (packages[i].package_hours <= effective + 1e-9) {
+                        matchedPackage = packages[i];
+                    } else {
+                        break;
+                    }
+                }
+
+                if (matchedPackage) {
+                    extraHours = Math.max(0, round4(effective - matchedPackage.package_hours));
+                    extraRate = matchedPackage.additional_hour_rate > 0
+                        ? matchedPackage.additional_hour_rate
+                        : hourlyRate;
+                    price = round2(matchedPackage.rate_value + (extraHours * extraRate));
+                } else if (hourlyRate > 0) {
+                    price = round2(effective * hourlyRate);
+                } else {
+                    matchedPackage = packages[0];
+                    price = round2(packages[0].rate_value);
+                }
+            } else {
+                price = round2(effective * hourlyRate);
+            }
+
+            return {
+                price,
+                effectiveDuration: effective,
+                matchedPackage,
+                extraHours,
+                extraRate,
+                hourlyRate,
+                minHours,
+                hourIncrement
+            };
+        };
+        etbApp.utils.calculateHourlyPrice = calculateHourlyPrice;
+
+        const readCardHourlyConfig = (card) => {
+            const pricingSource = card.getAttribute('data-pricing-source') || 'wordpress';
+
+            const rawMinAttr = card.getAttribute('data-min-hours');
+            const parsedMin  = (rawMinAttr !== null && rawMinAttr !== '') ? parseFloat(rawMinAttr) : NaN;
+            const minimumHours = isFinite(parsedMin)
+                ? Math.max(0, parsedMin)
+                : (pricingSource === 'kymark' ? 0 : 4);
+
+            const rawIncAttr = card.getAttribute('data-hour-increment');
+            const parsedInc  = (rawIncAttr !== null && rawIncAttr !== '') ? parseFloat(rawIncAttr) : NaN;
+            const hourIncrement = (isFinite(parsedInc) && parsedInc > 0) ? parsedInc : 0;
+
+            const hourlyRate = Math.max(0, parseFloat(card.getAttribute('data-hourly-rate')) || 0);
+
+            const rawPackagesAttr = card.getAttribute('data-hourly-packages');
+            let packages = [];
+            if (rawPackagesAttr !== null) {
+                if (rawPackagesAttr !== '') {
+                    try {
+                        const parsed = JSON.parse(rawPackagesAttr);
+                        if (Array.isArray(parsed)) {
+                            packages = parsed;
+                        }
+                    } catch (e) {
+                        packages = [];
+                    }
+                }
+            } else {
+                // Compatibilité ancien cache HTML : lecture des anciens attributs 10h
+                const legacyPack10h = parseFloat(card.getAttribute('data-pack-10h')) || 0;
+                const legacySupHour = parseFloat(card.getAttribute('data-sup-hour-rate')) || 0;
+                if (legacyPack10h > 0) {
+                    packages = [{
+                        id: 'legacy_10h',
+                        package_name: '10h Package',
+                        package_hours: 10,
+                        rate_value: legacyPack10h,
+                        additional_hour_rate: legacySupHour
+                    }];
+                }
+            }
+
+            return {
+                source: pricingSource,
+                hourly_rate: hourlyRate,
+                minimum_hours: minimumHours,
+                hour_increment: hourIncrement,
+                packages
+            };
+        };
 
        // Fonction utilitaire pour dévoiler la flotte et évaluer le bandeau urgent
         const showFleetSection = () => {
@@ -45,53 +181,56 @@
             ctx.isQuoteMode = false;
             if (quoteNoticeEl) quoteNoticeEl.classList.remove('is-visible');
 
-            const durationHours = parseFloat(durationSelect ? durationSelect.value : 4);
+            const rawDur = parseFloat(durationSelect ? durationSelect.value : 4);
+            const durationHours = (isFinite(rawDur) && rawDur > 0) ? rawDur : 4;
             let availableCarsCount = 0;
 
             carCards.forEach(card => {
-                const minHours    = parseFloat(card.getAttribute('data-min-hours')) || 4;
-                const hourlyRate  = parseFloat(card.getAttribute('data-hourly-rate')) || 0;
-                const pack10h     = parseFloat(card.getAttribute('data-pack-10h')) || 0;
-                const supHourRate = parseFloat(card.getAttribute('data-sup-hour-rate')) || 0;
-                const kmPerHour   = parseFloat(card.getAttribute('data-km-ph')) || 35;
-                const kmSupRate   = parseFloat(card.getAttribute('data-km-sup-rate')) || 0;
+                const hourlyConfig = readCardHourlyConfig(card);
+                const kmPerHour    = parseFloat(card.getAttribute('data-km-ph')) || 35;
+                const kmSupRate    = parseFloat(card.getAttribute('data-km-sup-rate')) || 0;
 
                 // Détection du mode "Upon Request"
-                const isQuoteOnly          = card.getAttribute('data-hourly-quote-only') === '1';
-                const isForcedUponRequest  = card.getAttribute('data-upon-request') === '1';
+                const isQuoteOnly         = card.getAttribute('data-hourly-quote-only') === '1';
+                const isForcedUponRequest = card.getAttribute('data-upon-request') === '1';
 
                 // On affiche TOUJOURS le véhicule
                 card.style.display = 'flex';
                 card.classList.remove('etb-hidden');
 
-                // Calcul de la durée effective (minimum package)
-                const effectiveDuration = Math.max(durationHours, minHours);
-                let minimumNoticeHtml = '';
+                // 1. Calcul du prix (parité exacte avec le moteur PHP)
+                const calc = calculateHourlyPrice(hourlyConfig, durationHours);
+                const calculatedPrice   = calc.price;
+                const effectiveDuration = calc.effectiveDuration;
+                const minHours          = calc.minHours;
+                const hourlyRate        = calc.hourlyRate;
+                const matchedPackage    = calc.matchedPackage;
+                const extraHours        = calc.extraHours;
+                const extraRate         = calc.extraRate;
 
-                if (durationHours < minHours) {
-                    minimumNoticeHtml = `<div style="font-size: 11px; color: var(--etb-brand-ink, #fbac18); font-weight: 700; margin-bottom: 4px;">${etbT('Minimum package %s hours').replace('%s', minHours)}</div>`;
+                let minimumNoticeHtml = '';
+                if (minHours > 0 && durationHours < minHours) {
+                    minimumNoticeHtml = `<div style="font-size: 11px; color: var(--etb-brand-ink, #fbac18); font-weight: 700; margin-bottom: 4px;">${etbT('Minimum package %s hours').replace('%s', fmtHours(minHours))}</div>`;
                 }
 
-                let calculatedPrice = 0;
                 let priceDetailHtml = minimumNoticeHtml;
-
-                // 1. Calcul du prix
-                if (effectiveDuration < 10) {
-                    calculatedPrice = hourlyRate > 0 ? Math.round(effectiveDuration * hourlyRate) : pack10h;
-                    if (hourlyRate > 0) {
-                        priceDetailHtml += `${etbT('Price for %s hours').replace('%s', effectiveDuration)} </br> <strong>${hourlyRate} ${currency}</strong> ${etbT('per hour')}`;
+                if (matchedPackage && extraHours > 0) {
+                    const pkgTitle = matchedPackage.package_name
+                        ? escapeHtml(matchedPackage.package_name)
+                        : `${fmtHours(matchedPackage.package_hours)}h ${etbT('Package')}`;
+                    priceDetailHtml += `${pkgTitle} + ${fmtHours(extraHours)} ${etbT('extra hour(s)')} <br> <span style="white-space: nowrap"><strong>${fmtMoney(extraRate)} ${currency}</strong> ${etbT('per extra hour')}</span>`;
+                } else if (matchedPackage) {
+                    if (effectiveDuration < matchedPackage.package_hours - 1e-9) {
+                        const pkgTitle = matchedPackage.package_name
+                            ? escapeHtml(matchedPackage.package_name)
+                            : `${fmtHours(matchedPackage.package_hours)}h ${etbT('Package')}`;
+                        priceDetailHtml += `${pkgTitle} (${fmtHours(matchedPackage.package_hours)}h)`;
+                    } else {
+                        const hourlyEquivalent = round2(matchedPackage.rate_value / matchedPackage.package_hours);
+                        priceDetailHtml += `${etbT('Price for %s hours').replace('%s', fmtHours(effectiveDuration))} <br> <span style="white-space: nowrap"><strong>${fmtMoney(hourlyEquivalent)} ${currency}</strong> ${etbT('per hour')}</span>`;
                     }
-                } else if (effectiveDuration === 10) {
-                    calculatedPrice = pack10h > 0 ? pack10h : Math.round(effectiveDuration * hourlyRate);
-                    const hourlyEquivalent = pack10h > 0 ? Math.round(pack10h / 10) : hourlyRate;
-                    priceDetailHtml += `${etbT('Price for %s hours').replace('%s', 10)} <br> <span style="white-space: nowrap"><strong>${hourlyEquivalent} ${currency}</strong> ${etbT('per hour')}</span>`;
-                } else {
-                    const extraHours = effectiveDuration - 10;
-                    const basePack   = pack10h > 0 ? pack10h : Math.round(10 * hourlyRate);
-                    calculatedPrice  = Math.round(basePack + (extraHours * supHourRate));
-                    if (pack10h > 0 && supHourRate > 0) {
-                        priceDetailHtml += `${etbT('10h Package')} + ${extraHours} ${etbT('extra hour(s)')} <br> <span style="white-space: nowrap"><strong>${supHourRate} ${currency}</strong> ${etbT('per extra hour')}</span>`;
-                    }
+                } else if (hourlyRate > 0) {
+                    priceDetailHtml += `${etbT('Price for %s hours').replace('%s', fmtHours(effectiveDuration))} </br> <strong>${fmtMoney(hourlyRate)} ${currency}</strong> ${etbT('per hour')}`;
                 }
 
                 // 2. Quota kilométrique
@@ -107,52 +246,79 @@
                 }
 
                 // 3. Affichage conditionnel (Normal vs Upon Request)
-                const priceBox = card.querySelector('.etb-quick-price-display');
-                const detailEl = card.querySelector('.etb-quick-price-detail');
-                const selBtn = card.querySelector('.etb-quick-select-btn');
-                const allIncl = card.querySelector('.etb-quick-all-inclusive');
+                const priceBox   = card.querySelector('.etb-quick-price-display');
+                const detailEl   = card.querySelector('.etb-quick-price-detail');
+                const selBtn     = card.querySelector('.etb-quick-select-btn');
+                const allIncl    = card.querySelector('.etb-quick-all-inclusive');
+                const footer     = card.querySelector('.etb-quick-card-footer');
+                const priceBoxEl = card.querySelector('.etb-quick-price-box');
+                const breakdown  = card.querySelector('.etb-quick-price-breakdown');
 
-                // Pied de carte "by the hour" : 3 colonnes | Prix € | All inclusive + détails | Select |
-                const footer      = card.querySelector('.etb-quick-card-footer');
-                const priceBoxEl  = card.querySelector('.etb-quick-price-box');
+                // Nettoie un éventuel détail surge résiduel du mode transfert
+                if (breakdown) {
+                    breakdown.style.display = 'none';
+                    breakdown.innerHTML = '';
+                }
+                if (footer) {
+                    footer.classList.remove('etb-quick-card-footer--kymark', 'etb-quick-card-footer--simple', 'etb-quick-card-footer--surged');
+                }
 
                 // Détermine si le formulaire horaire est complet (date + heure renseignées)
                 // Seul un formulaire complet autorise l'affichage du prix et la sélection de véhicule.
                 const hourlyReady = hourlyFormComplete();
+                const datasetPrice = calculatedPrice > 0 ? calculatedPrice.toFixed(2) : 'Custom Quote';
+                const displayPrice = calculatedPrice > 0 ? fmtMoney(calculatedPrice) : '';
 
                 if (isQuoteOnly) {
                     // --- MODE UPON REQUEST (Prix visible + Demande de validation) ---
-                    if (hourlyReady) card.dataset.calculatedPrice = calculatedPrice > 0 ? calculatedPrice : 'Custom Quote';
+                    if (hourlyReady) card.dataset.calculatedPrice = datasetPrice;
                     else delete card.dataset.calculatedPrice; // pas de sélection tant que les champs ne sont pas remplis
                     card.dataset.isQuote = '0';       // On n'est PAS un Custom Quote
-                    card.dataset.isUponRequest = '1'; // NOUVEAU FLAG
+                    card.dataset.isUponRequest = '1';
 
                     if (priceBox) {
                         let priceHtml = '';
                         if (calculatedPrice > 0) {
-                            priceHtml = `<span class="etb-quick-price-value"><span class="etb-quick-amount">${calculatedPrice}</span><span class="etb-quick-currency">${currency}</span></span>`;
+                            priceHtml = `<span class="etb-quick-price-value"><span class="etb-quick-amount">${displayPrice}</span><span class="etb-quick-currency">${currency}</span></span>`;
                         }
                         priceHtml += ` <span class="etb-quick-quote-badge" style="vertical-align: middle;">${etbT('Upon Request')}</span>`;
                         priceBox.innerHTML = priceHtml;
                     }
 
                     if (detailEl) {
-                        // 💡 CORRECTION : On garde le message "Minimum package" et on ajoute l'info Upon Request
+                        // On garde le message "Minimum package" et on ajoute l'info Upon Request
                         detailEl.innerHTML = minimumNoticeHtml + etbT('Indicative info. Select to confirm availability and pricing.');
                         detailEl.style.display = 'block';
                     }
 
                     if (selBtn) selBtn.textContent = etbT('Request Quote');
                     if (allIncl) allIncl.style.display = 'none';
+                } else if (calculatedPrice <= 0) {
+                    // --- AUCUN TARIF EXPLOITABLE -> CUSTOM QUOTE ---
+                    if (hourlyReady) card.dataset.calculatedPrice = 'Custom Quote';
+                    else delete card.dataset.calculatedPrice;
+                    card.dataset.isQuote = '1';
+                    card.dataset.isUponRequest = isForcedUponRequest ? '1' : '0';
+
+                    if (priceBox) {
+                        priceBox.classList.add('is-upon-request');
+                        priceBox.innerHTML = `<span class="etb-quick-quote-badge">${etbT('Upon Request')}</span>`;
+                    }
+                    if (detailEl) {
+                        detailEl.innerHTML = etbT('Select to ask a custom quote');
+                        detailEl.style.display = 'block';
+                    }
+                    if (selBtn) selBtn.textContent = etbT('Request Quote');
+                    if (allIncl) allIncl.style.display = 'none';
                 } else {
                     // --- MODE NORMAL ---
-                    if (hourlyReady) card.dataset.calculatedPrice = calculatedPrice;
+                    if (hourlyReady) card.dataset.calculatedPrice = datasetPrice;
                     else delete card.dataset.calculatedPrice; // pas de sélection tant que les champs ne sont pas remplis
                     card.dataset.isQuote = '0';
 
                     if (priceBox) {
                         priceBox.classList.remove('is-upon-request');
-                        priceBox.innerHTML = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + calculatedPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span><span class="etb-quick-hourly-allinclusive">' + etbT('All inclusive') + '</span>';
+                        priceBox.innerHTML = '<span class="etb-quick-price-value"><span class="etb-quick-amount">' + displayPrice + '</span><span class="etb-quick-currency">' + currency + '</span></span><span class="etb-quick-hourly-allinclusive">' + etbT('All inclusive') + '</span>';
                     }
 
                     if (detailEl) {
@@ -169,10 +335,7 @@
                     if (allIncl) allIncl.style.display = 'none';
 
                     if (footer) footer.classList.add('etb-quick-card-footer--hourly');
-                    // En mode horaire, il n'y a pas de majoration surge : on retire la classe
-                    // pour éviter qu'une carte ne la conserve d'un calcul précédent (mode transfer)
-                    if (footer) footer.classList.remove('etb-quick-card-footer--surged');
-                    // Sorte le bloc détail du price-box pour en faire une colonne indépendante
+                    // Sort le bloc détail du price-box pour en faire une colonne indépendante
                     if (detailEl && priceBoxEl && detailEl.parentNode === priceBoxEl && selBtn) {
                         try { footer.insertBefore(detailEl, selBtn); } catch (e) {}
                     }
@@ -195,18 +358,42 @@
             // Si un véhicule est déjà sélectionné, on actualise la barre du bas
             if (ctx.selectedCar && ctx.selectedCar.id) {
                 const activeCard = quickRoot.querySelector(`.etb-quick-car-item[data-id="${ctx.selectedCar.id}"]`);
-                if (activeCard && activeCard.style.display !== 'none') {
-                    const updatedPrice = activeCard.dataset.calculatedPrice || '0';
-                    ctx.selectedCar.price   = updatedPrice;
-                    ctx.selectedCar.isQuote = false;
+                if (activeCard && activeCard.style.display !== 'none' && activeCard.dataset.calculatedPrice) {
+                    const updatedPrice   = activeCard.dataset.calculatedPrice || '0';
+                    const isActiveQuote  = activeCard.dataset.isQuote === '1';
+                    const isActiveUpon   = activeCard.dataset.isUponRequest === '1';
+                    ctx.selectedCar.price         = updatedPrice;
+                    ctx.selectedCar.isQuote       = isActiveQuote;
+                    ctx.selectedCar.isUponRequest = isActiveUpon;
+
                     if (selectedTotEl) selectedTotEl.textContent = updatedPrice + ' ' + currency;
-                    if (bookBtnLabel) bookBtnLabel.textContent = etbT('Book this Trip');
+                    const barPriceEl = quickRoot.querySelector('#etb-quick-dynamic-bar-content .etb-bar-price');
+                    if (barPriceEl && !isActiveQuote && !isActiveUpon) {
+                        barPriceEl.innerHTML = `<span style="color: var(--etb-text-primary); font-size: 26px; font-weight: 900;">${updatedPrice} <span style="font-size: 18px; color: var(--etb-text-primary);">${currency}</span></span>`;
+                    }
+                    const barRouteDur = quickRoot.querySelector('#etb-quick-dynamic-bar-content .etb-route-line strong');
+                    if (barRouteDur) {
+                        barRouteDur.textContent = `${etbT('By the hour')} (${fmtHours(durationHours)}h)`;
+                    }
+                    if (bookBtnLabel) {
+                        if (isActiveQuote) {
+                            bookBtnLabel.textContent = etbT('Request Quote');
+                        } else if (isActiveUpon || checkIsUrgent()) {
+                            bookBtnLabel.textContent = etbT('Request Availability');
+                        } else {
+                            bookBtnLabel.textContent = etbT('Book Trip');
+                        }
+                    }
                     const activeBtn = activeCard.querySelector('.etb-quick-select-btn');
-                    if (activeBtn) activeBtn.textContent = etbT('✓ Selected');
+                    if (activeBtn) activeBtn.textContent = etbT('Selected');
                 } else {
                     ctx.selectedCar = null;
                     if (bookingBar) bookingBar.classList.remove('is-visible');
                 }
+            }
+
+            if (typeof updateFleetHeading === 'function') {
+                updateFleetHeading();
             }
 
             return availableCarsCount;

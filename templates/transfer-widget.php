@@ -256,12 +256,54 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
         <div class="etb-quick-info-notice" id="etb-quick-quote-notice" style="display: none;"></div>
 
         <div class="etb-quick-cars-grid" id="etb-quick-vehicles-grid">
-            <?php if ( ! empty( $vehicles ) ) : foreach ( $vehicles as $v ) : 
-                $base_price    = get_post_meta( $v->ID, '_etb_base_price', true );
-                $min_hours     = get_post_meta( $v->ID, '_etb_min_hours', true ) ?: 4;
-                $hourly_rate   = get_post_meta( $v->ID, '_etb_hourly_rate', true );
-                $pack_10h      = get_post_meta( $v->ID, '_etb_pack_10h', true );
-                $sup_hour_rate = get_post_meta( $v->ID, '_etb_sup_hour_rate', true );
+            <?php if ( ! empty( $vehicles ) ) : foreach ( $vehicles as $v ) :
+                $base_price = get_post_meta( $v->ID, '_etb_base_price', true );
+                $hourly_cfg = class_exists( 'ETB_Pricing_Engine' )
+                    ? ETB_Pricing_Engine::resolve_vehicle_hourly_pricing( $v->ID )
+                    : null;
+
+                if ( is_array( $hourly_cfg ) ) {
+                    $pricing_source  = $hourly_cfg['source'];
+                    $hourly_rate     = $hourly_cfg['hourly_rate'];
+                    $hour_increment  = $hourly_cfg['hour_increment'];
+                    $hourly_packages = $hourly_cfg['packages'];
+                    $min_hours       = ( 'kymark' === $pricing_source )
+                        ? $hourly_cfg['minimum_hours']
+                        : ( $hourly_cfg['minimum_hours'] > 0 ? $hourly_cfg['minimum_hours'] : 4 );
+
+                    // Rétrocompatibilité des attributs historiques data-pack-10h / data-sup-hour-rate
+                    $pack_10h      = '';
+                    $sup_hour_rate = '';
+                    foreach ( $hourly_packages as $pkg ) {
+                        if ( abs( floatval( $pkg['package_hours'] ) - 10.0 ) < 1e-9 ) {
+                            $pack_10h      = $pkg['rate_value'];
+                            $sup_hour_rate = $pkg['additional_hour_rate'];
+                            break;
+                        }
+                    }
+                    if ( 'wordpress' === $pricing_source && '' === $pack_10h ) {
+                        $pack_10h      = get_post_meta( $v->ID, '_etb_pack_10h', true );
+                        $sup_hour_rate = get_post_meta( $v->ID, '_etb_sup_hour_rate', true );
+                    }
+                } else {
+                    $pricing_source  = 'wordpress';
+                    $min_hours       = get_post_meta( $v->ID, '_etb_min_hours', true ) ?: 4;
+                    $hourly_rate     = get_post_meta( $v->ID, '_etb_hourly_rate', true );
+                    $pack_10h        = get_post_meta( $v->ID, '_etb_pack_10h', true );
+                    $sup_hour_rate   = get_post_meta( $v->ID, '_etb_sup_hour_rate', true );
+                    $hour_increment  = 0;
+                    $hourly_packages = array();
+                    if ( floatval( $pack_10h ) > 0 ) {
+                        $hourly_packages[] = array(
+                            'id'                   => 'wp_pack_10h',
+                            'package_name'         => '10h Package',
+                            'package_hours'        => 10.0,
+                            'rate_value'           => floatval( $pack_10h ),
+                            'additional_hour_rate' => floatval( $sup_hour_rate ),
+                        );
+                    }
+                }
+
                 $km_included   = get_post_meta( $v->ID, '_etb_km_included_ph', true ) ?: 35;
                 $km_sup_rate   = get_post_meta( $v->ID, '_etb_km_sup_rate', true );
                 $hourly_quote_only = get_post_meta( $v->ID, '_etb_hourly_quote_only', true );
@@ -284,8 +326,11 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
                       data-limo-class-id="<?php echo esc_attr( $limo_class_id ); ?>"
                       data-kymark-vehicle-id="<?php echo esc_attr( $kymark_vehicle_id ); ?>"
                       data-id="<?php echo esc_attr( $v->ID ); ?>" 
+                     data-pricing-source="<?php echo esc_attr( $pricing_source ); ?>"
                      data-min-hours="<?php echo esc_attr( $min_hours ); ?>"
+                     data-hour-increment="<?php echo esc_attr( $hour_increment ); ?>"
                      data-hourly-rate="<?php echo esc_attr( $hourly_rate ); ?>" 
+                     data-hourly-packages="<?php echo esc_attr( wp_json_encode( $hourly_packages ) ); ?>"
                      data-pack-10h="<?php echo esc_attr( $pack_10h ); ?>"
                      data-sup-hour-rate="<?php echo esc_attr( $sup_hour_rate ); ?>"
                      data-km-ph="<?php echo esc_attr( $km_included ); ?>"

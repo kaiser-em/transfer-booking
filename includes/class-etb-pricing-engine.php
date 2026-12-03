@@ -222,29 +222,342 @@ class ETB_Pricing_Engine {
     }
 
     /**
-     * Calcule le prix unitaire d'un véhicule selon la durée et les paliers tarifaires (10h / heures sup.)
+     * Résout la configuration tarifaire horaire/forfaits normalisée d'un véhicule.
+     *
+     * Priorité : Kymark (exclusif dès qu'au moins un rate hourly/package existe)
+     * sinon repli complet sur les champs WordPress du véhicule.
+     *
+     * @param int $vehicle_id ID du post tour_vehicle
+     * @return array{
+     *     source: string,
+     *     fallback_reason: string,
+     *     kymark_vehicle_id: string,
+     *     pricing_group_id: string,
+     *     hourly_rate: float,
+     *     minimum_hours: float,
+     *     hour_increment: float,
+     *     packages: array
+     * }
      */
-    public static function calculate_vehicle_price( $vehicle_id, $duration_hours ) {
-        $duration      = max( 0.25, floatval( $duration_hours ) );
-        $hourly_rate   = floatval( get_post_meta( $vehicle_id, '_etb_hourly_rate', true ) );
-        $base_price    = floatval( get_post_meta( $vehicle_id, '_etb_base_price', true ) );
-        $pack_10h      = floatval( get_post_meta( $vehicle_id, '_etb_pack_10h', true ) );
-        $sup_hour_rate = floatval( get_post_meta( $vehicle_id, '_etb_sup_hour_rate', true ) );
+    public static function resolve_vehicle_hourly_pricing( $vehicle_id ) {
+        $vehicle_id        = absint( $vehicle_id );
+        $kymark_vehicle_id = $vehicle_id ? trim( (string) get_post_meta( $vehicle_id, '_etb_kymark_vehicle_id', true ) ) : '';
 
-        $standard_hourly = $hourly_rate > 0 ? $hourly_rate : $base_price;
+        $fallback_reason = 'disabled';
 
-        // Si un forfait 10h est défini et que la durée atteint ou dépasse 10 heures
-        if ( $pack_10h > 0 ) {
-            if ( $duration == 10.0 ) {
-                return $pack_10h;
-            } elseif ( $duration > 10.0 ) {
-                $extra_hours = $duration - 10.0;
-                $extra_rate  = $sup_hour_rate > 0 ? $sup_hour_rate : $standard_hourly;
-                return $pack_10h + ( $extra_hours * $extra_rate );
+        if ( class_exists( 'ETB_Kymark' ) && ETB_Kymark::is_hourly_pricing_enabled() ) {
+            if ( '' === $kymark_vehicle_id ) {
+                $fallback_reason = 'unlinked';
+            } else {
+                $group_id = ETB_Kymark::get_vehicle_pricing_group_id( $kymark_vehicle_id );
+                if ( is_wp_error( $group_id ) ) {
+                    $fallback_reason = 'api_error';
+                } elseif ( '' === $group_id ) {
+                    $fallback_reason = 'group_not_found';
+                } else {
+                    $rates_by_group = ETB_Kymark::get_rates_by_group();
+                    if ( is_wp_error( $rates_by_group ) ) {
+                        $fallback_reason = 'api_error';
+                    } else {
+                        $group_key   = strtolower( $group_id );
+                        $group_rates = $rates_by_group[ $group_key ] ?? array();
+                        $kymark_cfg  = self::build_kymark_hourly_config( $group_rates, $kymark_vehicle_id, $group_id );
+
+                        if ( null !== $kymark_cfg ) {
+                            return $kymark_cfg;
+                        }
+                        $fallback_reason = 'no_rates';
+                    }
+                }
             }
         }
 
-        // Tarification standard horaire (< 10h ou si pas de forfait 10h)
-        return $standard_hourly * $duration;
+        return self::build_wordpress_hourly_config( $vehicle_id, $kymark_vehicle_id, $fallback_reason );
+    }
+
+    /**
+     * Construit une structure normalisée depuis les rates Kymark d'un pricing group.
+     * Retourne null si aucun rate exploitable (hourly ou package) n'est présent.
+     *
+     * @param array  $group_rates
+     * @param string $kymark_vehicle_id
+     * @param string $pricing_group_id
+     * @return array|null
+     */
+    public static function build_kymark_hourly_config( array $group_rates, $kymark_vehicle_id = '', $pricing_group_id = '' ) {
+        $hourly_candidates = array();
+        $packages          = array();
+
+        foreach ( $group_rates as $rate ) {
+            if ( ! is_array( $rate ) ) {
+                continue;
+            }
+            if ( ( isset( $rate['enabled'] ) && ! $rate['enabled'] ) || ( isset( $rate['is_active'] ) && ! $rate['is_active'] ) ) {
+                continue;
+            }
+
+            $rate_type = strtolower( trim( (string) ( $rate['rate_type'] ?? '' ) ) );
+
+            if ( 'hourly' === $rate_type ) {
+                $hourly_candidates[] = $rate;
+            } elseif ( 'package' === $rate_type ) {
+                $pkg_hours = floatval( $rate['package_hours'] ?? 0 );
+                $pkg_value = floatval( $rate['rate_value'] ?? 0 );
+                if ( $pkg_hours > 0 && $pkg_value > 0 ) {
+                    $packages[] = array(
+                        'id'                   => (string) ( $rate['id'] ?? '' ),
+                        'package_name'         => (string) ( $rate['package_name'] ?? '' ),
+                        'package_hours'        => $pkg_hours,
+                        'rate_value'           => $pkg_value,
+                        'additional_hour_rate' => max( 0.0, floatval( $rate['additional_hour_rate'] ?? 0 ) ),
+                        'minimum_hours'        => max( 0.0, floatval( $rate['minimum_hours'] ?? 0 ) ),
+                        'hour_increment'       => max( 0.0, floatval( $rate['hour_increment'] ?? 0 ) ),
+                        'stack_order'          => intval( $rate['stack_order'] ?? 0 ),
+                    );
+                }
+            }
+        }
+
+        // Tri des candidats horaires par stack_order croissant
+        usort( $hourly_candidates, function ( $a, $b ) {
+            return intval( $a['stack_order'] ?? 0 ) <=> intval( $b['stack_order'] ?? 0 );
+        } );
+
+        $hourly_rate    = 0.0;
+        $minimum_hours  = 0.0;
+        $hour_increment = 0.0;
+        $has_hourly     = false;
+
+        foreach ( $hourly_candidates as $hc ) {
+            $val = max( 0.0, floatval( $hc['rate_value'] ?? 0 ) );
+            if ( $val > 0 ) {
+                $hourly_rate    = $val;
+                $minimum_hours  = max( 0.0, floatval( $hc['minimum_hours'] ?? 0 ) );
+                $hour_increment = max( 0.0, floatval( $hc['hour_increment'] ?? 0 ) );
+                $has_hourly     = true;
+                break;
+            }
+        }
+
+        // Tri des forfaits par durée croissante (puis stack_order, puis montant)
+        usort( $packages, function ( $a, $b ) {
+            if ( abs( $a['package_hours'] - $b['package_hours'] ) > 1e-9 ) {
+                return ( $a['package_hours'] < $b['package_hours'] ) ? -1 : 1;
+            }
+            if ( $a['stack_order'] !== $b['stack_order'] ) {
+                return $a['stack_order'] <=> $b['stack_order'];
+            }
+            return $a['rate_value'] <=> $b['rate_value'];
+        } );
+
+        // Si aucun rate horaire valide mais des forfaits existent, récupérer
+        // d'éventuels minimum_hours / hour_increment définis sur le premier forfait.
+        if ( ! $has_hourly && ! empty( $packages ) ) {
+            $minimum_hours  = $packages[0]['minimum_hours'];
+            $hour_increment = $packages[0]['hour_increment'];
+        }
+
+        if ( $hourly_rate <= 0 && empty( $packages ) ) {
+            return null;
+        }
+
+        $clean_packages = array();
+        foreach ( $packages as $pkg ) {
+            $clean_packages[] = array(
+                'id'                   => $pkg['id'],
+                'package_name'         => $pkg['package_name'],
+                'package_hours'        => $pkg['package_hours'],
+                'rate_value'           => $pkg['rate_value'],
+                'additional_hour_rate' => $pkg['additional_hour_rate'],
+            );
+        }
+
+        return array(
+            'source'            => 'kymark',
+            'fallback_reason'   => '',
+            'kymark_vehicle_id' => (string) $kymark_vehicle_id,
+            'pricing_group_id'  => (string) $pricing_group_id,
+            'hourly_rate'       => $hourly_rate,
+            'minimum_hours'     => $minimum_hours,
+            'hour_increment'    => $hour_increment,
+            'packages'          => $clean_packages,
+        );
+    }
+
+    /**
+     * Construit une structure normalisée depuis les meta WordPress (secours / rollback).
+     */
+    private static function build_wordpress_hourly_config( $vehicle_id, $kymark_vehicle_id = '', $fallback_reason = 'disabled' ) {
+        $hourly_rate   = $vehicle_id ? max( 0.0, floatval( get_post_meta( $vehicle_id, '_etb_hourly_rate', true ) ) ) : 0.0;
+        $base_price    = $vehicle_id ? max( 0.0, floatval( get_post_meta( $vehicle_id, '_etb_base_price', true ) ) ) : 0.0;
+        $pack_10h      = $vehicle_id ? max( 0.0, floatval( get_post_meta( $vehicle_id, '_etb_pack_10h', true ) ) ) : 0.0;
+        $sup_hour_rate = $vehicle_id ? max( 0.0, floatval( get_post_meta( $vehicle_id, '_etb_sup_hour_rate', true ) ) ) : 0.0;
+        $min_hours     = $vehicle_id ? max( 0.0, floatval( get_post_meta( $vehicle_id, '_etb_min_hours', true ) ) ) : 0.0;
+
+        $standard_hourly = $hourly_rate > 0 ? $hourly_rate : $base_price;
+        $packages        = array();
+
+        if ( $pack_10h > 0 ) {
+            $packages[] = array(
+                'id'                   => 'wp_pack_10h',
+                'package_name'         => '10h Package',
+                'package_hours'        => 10.0,
+                'rate_value'           => $pack_10h,
+                'additional_hour_rate' => $sup_hour_rate,
+            );
+        }
+
+        return array(
+            'source'            => 'wordpress',
+            'fallback_reason'   => (string) $fallback_reason,
+            'kymark_vehicle_id' => (string) $kymark_vehicle_id,
+            'pricing_group_id'  => '',
+            'hourly_rate'       => $standard_hourly,
+            'minimum_hours'     => $min_hours,
+            'hour_increment'    => 0.0,
+            'packages'          => $packages,
+        );
+    }
+
+    /**
+     * Calcul pur (sans accès base ni API) du tarif horaire et de son détail
+     * à partir d'une configuration normalisée.
+     *
+     * @param array $config         Configuration produite par le résolveur
+     * @param float $duration_hours Durée demandée (en heures)
+     * @return array{
+     *     price: float,
+     *     requested_duration: float,
+     *     effective_duration: float,
+     *     source: string,
+     *     pricing_group_id: string,
+     *     hourly_rate: float,
+     *     minimum_hours: float,
+     *     hour_increment: float,
+     *     matched_package: array|null,
+     *     extra_hours: float,
+     *     extra_rate: float
+     * }
+     */
+    public static function calculate_hourly_price_details_from_config( array $config, $duration_hours ) {
+        $requested_duration = floatval( $duration_hours );
+        $effective_duration = max( 0.25, $requested_duration );
+
+        $min_hours = max( 0.0, floatval( $config['minimum_hours'] ?? 0 ) );
+        if ( $min_hours > 0 && $effective_duration < $min_hours ) {
+            $effective_duration = $min_hours;
+        }
+
+        $hour_increment = max( 0.0, floatval( $config['hour_increment'] ?? 0 ) );
+        if ( $hour_increment > 0 ) {
+            $steps              = ceil( ( $effective_duration / $hour_increment ) - 1e-9 );
+            $effective_duration = round( $steps * $hour_increment, 4 );
+        }
+
+        $hourly_rate  = max( 0.0, floatval( $config['hourly_rate'] ?? 0 ) );
+        $raw_packages = is_array( $config['packages'] ?? null ) ? $config['packages'] : array();
+
+        $packages = array();
+        foreach ( $raw_packages as $pkg ) {
+            if ( ! is_array( $pkg ) ) {
+                continue;
+            }
+            $pkg_hours = floatval( $pkg['package_hours'] ?? 0 );
+            $pkg_value = floatval( $pkg['rate_value'] ?? 0 );
+            if ( $pkg_hours > 0 && $pkg_value > 0 ) {
+                $packages[] = array(
+                    'id'                   => (string) ( $pkg['id'] ?? '' ),
+                    'package_name'         => (string) ( $pkg['package_name'] ?? '' ),
+                    'package_hours'        => $pkg_hours,
+                    'rate_value'           => $pkg_value,
+                    'additional_hour_rate' => max( 0.0, floatval( $pkg['additional_hour_rate'] ?? 0 ) ),
+                );
+            }
+        }
+
+        usort( $packages, function ( $a, $b ) {
+            if ( abs( $a['package_hours'] - $b['package_hours'] ) > 1e-9 ) {
+                return ( $a['package_hours'] < $b['package_hours'] ) ? -1 : 1;
+            }
+            return $a['rate_value'] <=> $b['rate_value'];
+        } );
+
+        $matched_package = null;
+        $extra_hours     = 0.0;
+        $extra_rate      = 0.0;
+        $price           = 0.0;
+
+        if ( ! empty( $packages ) ) {
+            foreach ( $packages as $pkg ) {
+                if ( $pkg['package_hours'] <= ( $effective_duration + 1e-9 ) ) {
+                    $matched_package = $pkg;
+                } else {
+                    break;
+                }
+            }
+
+            if ( null !== $matched_package ) {
+                $extra_hours = max( 0.0, round( $effective_duration - $matched_package['package_hours'], 4 ) );
+                $extra_rate  = $matched_package['additional_hour_rate'] > 0
+                    ? $matched_package['additional_hour_rate']
+                    : $hourly_rate;
+                $price = round( $matched_package['rate_value'] + ( $extra_hours * $extra_rate ), 2 );
+            } elseif ( $hourly_rate > 0 ) {
+                $price = round( $effective_duration * $hourly_rate, 2 );
+            } else {
+                // Aucun tarif horaire : on facture le plus petit forfait
+                $matched_package = $packages[0];
+                $price           = round( $packages[0]['rate_value'], 2 );
+            }
+        } else {
+            $price = round( $effective_duration * $hourly_rate, 2 );
+        }
+
+        return array(
+            'price'              => (float) $price,
+            'requested_duration' => $requested_duration,
+            'effective_duration' => (float) $effective_duration,
+            'source'             => (string) ( $config['source'] ?? 'wordpress' ),
+            'pricing_group_id'   => (string) ( $config['pricing_group_id'] ?? '' ),
+            'hourly_rate'        => $hourly_rate,
+            'minimum_hours'      => $min_hours,
+            'hour_increment'     => $hour_increment,
+            'matched_package'    => $matched_package,
+            'extra_hours'        => (float) $extra_hours,
+            'extra_rate'         => (float) $extra_rate,
+        );
+    }
+
+    /**
+     * Calcul pur (sans accès base ni API) du montant horaire depuis une configuration normalisée.
+     *
+     * @param array $config
+     * @param float $duration_hours
+     * @return float
+     */
+    public static function calculate_hourly_price_from_config( array $config, $duration_hours ) {
+        $details = self::calculate_hourly_price_details_from_config( $config, $duration_hours );
+        return (float) $details['price'];
+    }
+
+    /**
+     * Calcule le prix unitaire d'un véhicule et retourne le détail complet (durée facturée, source, forfait…).
+     *
+     * @param int   $vehicle_id
+     * @param float $duration_hours
+     * @return array
+     */
+    public static function calculate_vehicle_price_details( $vehicle_id, $duration_hours ) {
+        $config = self::resolve_vehicle_hourly_pricing( $vehicle_id );
+        return self::calculate_hourly_price_details_from_config( $config, $duration_hours );
+    }
+
+    /**
+     * Calcule le prix unitaire d'un véhicule selon la durée et les paliers tarifaires.
+     * Conserve la signature historique utilisée par checkout, devis et facture.
+     */
+    public static function calculate_vehicle_price( $vehicle_id, $duration_hours ) {
+        $details = self::calculate_vehicle_price_details( $vehicle_id, $duration_hours );
+        return (float) $details['price'];
     }
 }

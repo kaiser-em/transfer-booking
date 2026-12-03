@@ -29,9 +29,9 @@ class ETB_Kymark {
     const API_BASE = 'https://api.kymark.app/functions/v1/public-api/v1';
 
     /**
-     * Durée du cache des listes de pricing (zones, routes tarifaires, véhicules).
+     * Durée du cache des listes de pricing (zones, routes tarifaires, véhicules, rates).
      * 6 h : les données ne changent que quand la config Kymark est modifiée,
-     * et chaque refresh coûte 5 crédits GET (1 par ressource).
+     * et chaque refresh coûte 6 crédits GET (1 par ressource).
      */
     const CACHE_TTL = 6 * HOUR_IN_SECONDS;
 
@@ -39,13 +39,14 @@ class ETB_Kymark {
     const SURGE_CACHE_KEY = 'etb_v1_kymark_surge_cache';
 
     /** Clés de cache transient (préfixées pour éviter les collisions). */
-    const CACHE_CLIENTS  = 'etb_v1_kymark_clients_cache';
-    const CACHE_CLASSES  = 'etb_v1_kymark_classes_cache';
-    const CACHE_TYPES    = 'etb_v1_kymark_types_cache';
-    const CACHE_STATUSES = 'etb_v1_kymark_statuses_cache';
-    const CACHE_ZONES    = 'etb_v1_kymark_zones_cache';
-    const CACHE_ROUTES   = 'etb_v1_kymark_routes_cache';
+    const CACHE_CLIENTS    = 'etb_v1_kymark_clients_cache';
+    const CACHE_CLASSES    = 'etb_v1_kymark_classes_cache';
+    const CACHE_TYPES      = 'etb_v1_kymark_types_cache';
+    const CACHE_STATUSES   = 'etb_v1_kymark_statuses_cache';
+    const CACHE_ZONES      = 'etb_v1_kymark_zones_cache';
+    const CACHE_ROUTES     = 'etb_v1_kymark_routes_cache';
     const CACHE_VEHICLES   = 'etb_v1_kymark_vehicles_cache';
+    const CACHE_RATES      = 'etb_v1_kymark_rates_cache';
     const CACHE_FEES_DISC  = 'etb_v1_kymark_fees_discounts_cache';
 
     /**
@@ -87,8 +88,9 @@ class ETB_Kymark {
             $new_input['kymark_client_id']          = ! empty( $raw_input['kymark_client_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_client_id'] ) ) : '';
             $new_input['kymark_booking_type_id']    = ! empty( $raw_input['kymark_booking_type_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_booking_type_id'] ) ) : '';
             $new_input['kymark_booking_status_id']  = ! empty( $raw_input['kymark_booking_status_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_booking_status_id'] ) ) : '';
-            $new_input['kymark_simulate']           = ! empty( $raw_input['kymark_simulate'] ) ? '1' : '0';
-            $new_input['kymark_company_id']         = ! empty( $raw_input['kymark_company_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_company_id'] ) ) : '';
+            $new_input['kymark_simulate']                = ! empty( $raw_input['kymark_simulate'] ) ? '1' : '0';
+            $new_input['kymark_hourly_pricing_enabled']  = ! empty( $raw_input['kymark_hourly_pricing_enabled'] ) ? '1' : '0';
+            $new_input['kymark_company_id']              = ! empty( $raw_input['kymark_company_id'] ) ? sanitize_text_field( trim( $raw_input['kymark_company_id'] ) ) : '';
 
             // Purge automatique des caches
             delete_transient( self::CACHE_CLIENTS );
@@ -96,10 +98,27 @@ class ETB_Kymark {
             delete_transient( self::CACHE_TYPES );
             delete_transient( self::CACHE_STATUSES );
 
-            // Purge du cache pricing (zones / routes / véhicules)
+            // Purge du cache pricing (zones / routes / véhicules / tarifs horaires)
             self::refresh_pricing_cache();
         }
         return $new_input;
+    }
+
+    /**
+     * Indique si les tarifs horaires / forfaits Kymark sont activés comme source de vérité.
+     * Par défaut actif lorsque Kymark est le dispatcher actif ; peut être désactivé
+     * depuis les réglages pour rollback immédiat vers les tarifs WordPress.
+     */
+    public static function is_hourly_pricing_enabled() {
+        $settings = get_option( 'etb_general_settings', array() );
+        if ( empty( $settings['active_dispatcher'] ) || 'kymark' !== $settings['active_dispatcher'] ) {
+            return false;
+        }
+
+        $enabled = ! isset( $settings['kymark_hourly_pricing_enabled'] )
+            || '1' === (string) $settings['kymark_hourly_pricing_enabled'];
+
+        return (bool) apply_filters( 'etb_kymark_hourly_pricing_enabled', $enabled, $settings );
     }
 
     /**
@@ -110,23 +129,38 @@ class ETB_Kymark {
             return;
         }
 
-        // Bouton « Rafraîchir les données Kymark » (5 crédits GET : zones + routes
-        // + véhicules + règles de majoration + liens pricing groups)
+        // Bouton « Rafraîchir les données Kymark » (6 crédits GET : zones + routes
+        // + véhicules + rates horaires/forfaits + règles de majoration + liens pricing groups)
         $kymark_refreshed = false;
         $kymark_refresh_error = '';
         if ( ! empty( $_GET['refresh_kymark'] ) ) {
             $refresh_nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
             if ( wp_verify_nonce( $refresh_nonce, 'etb_refresh_kymark' ) ) {
                 self::refresh_pricing_cache();
-                $zones_check = self::get_zones();
+                $zones_check = self::get_zones( true );
                 if ( is_wp_error( $zones_check ) ) {
                     $kymark_refresh_error = $zones_check->get_error_message();
                 } else {
-                    $kymark_refreshed = true;
+                    $routes_check   = self::get_routes( true );
+                    $vehicles_check = self::get_vehicles( true );
+                    $rates_check    = self::get_pricing_group_rates( true );
+                    self::get_surge_rules( true );
+
+                    foreach ( array( $routes_check, $vehicles_check, $rates_check ) as $res_check ) {
+                        if ( is_wp_error( $res_check ) ) {
+                            $kymark_refresh_error = $res_check->get_error_message();
+                            break;
+                        }
+                    }
+
+                    if ( empty( $kymark_refresh_error ) ) {
+                        $kymark_refreshed = true;
+                    }
                 }
             }
         }
         $kymark_refresh_url = wp_nonce_url( add_query_arg( 'refresh_kymark', '1' ), 'etb_refresh_kymark' );
+        $hourly_pricing_enabled = ! isset( $options['kymark_hourly_pricing_enabled'] ) || '1' === (string) $options['kymark_hourly_pricing_enabled'];
         ?>
         <tr class="etb-dispatcher-row kymark-row">
             <th scope="row" colspan="2">
@@ -140,14 +174,24 @@ class ETB_Kymark {
             <th scope="row">Données de tarification</th>
             <td>
                 <?php if ( $kymark_refreshed ) : ?>
-                    <p style="color: #166534; margin-top: 0;">✅ Cache Kymark rafraîchi (zones, routes tarifaires, véhicules, règles de majoration).</p>
+                    <p style="color: #166534; margin-top: 0;">✅ Cache Kymark rafraîchi (zones, routes tarifaires, véhicules, tarifs horaires/forfaits, règles de majoration).</p>
                 <?php elseif ( ! empty( $kymark_refresh_error ) ) : ?>
                     <p style="color: #991b1b; margin-top: 0;">⚠️ Erreur Kymark : <?php echo esc_html( $kymark_refresh_error ); ?></p>
                 <?php endif; ?>
                 <a href="<?php echo esc_url( $kymark_refresh_url ); ?>" class="button button-secondary">
                     🔄 Rafraîchir les données Kymark
                 </a>
-                <p class="description">Recharge les zones tarifaires, les routes A→B, les véhicules et les règles de majoration (surge) depuis l'API Kymark. Coût : 5 crédits GET (1 par ressource). Cache valable 6 h — les visiteurs du site ne consomment aucun crédit.</p>
+                <p class="description">Recharge les zones tarifaires, les routes A→B, les véhicules, les tarifs horaires/forfaits et les règles de majoration (surge) depuis l'API Kymark. Coût : 6 crédits GET (1 par ressource). Cache valable 6 h — les visiteurs du site ne consomment aucun crédit.</p>
+            </td>
+        </tr>
+        <tr class="etb-dispatcher-row kymark-row">
+            <th scope="row">Tarifs horaires &amp; forfaits Kymark</th>
+            <td>
+                <label>
+                    <input type="checkbox" name="etb_general_settings[kymark_hourly_pricing_enabled]" value="1" <?php checked( $hourly_pricing_enabled ); ?>>
+                    Utiliser Kymark comme source de vérité pour la mise à disposition à l'heure
+                </label>
+                <p class="description">Activé par défaut : les tarifs horaires, durées minimales, pas et forfaits proviennent de Kymark (<code>/pricing_group_rates</code>). Décochez pour revenir aux tarifs WordPress (secours / rollback immédiat).</p>
             </td>
         </tr>
         <tr class="etb-dispatcher-row kymark-row">
@@ -1245,18 +1289,34 @@ class ETB_Kymark {
      * @return array|WP_Error
      */
     private static function fetch_list_cached( $transient, $resource, $force_refresh = false ) {
+        $err_transient = $transient . '_err';
+
         if ( ! $force_refresh ) {
             $cached = get_transient( $transient );
             if ( false !== $cached && is_array( $cached ) ) {
                 return $cached;
             }
+
+            if ( ! defined( 'ETB_TESTS' ) ) {
+                $cached_err = get_transient( $err_transient );
+                if ( is_string( $cached_err ) && '' !== $cached_err ) {
+                    return new WP_Error( 'etb_kymark_cached_error', $cached_err );
+                }
+            }
         }
 
         $items = self::api_list_all( $resource );
         if ( is_wp_error( $items ) ) {
+            if ( ! defined( 'ETB_TESTS' ) && 'etb_kymark_no_token' !== $items->get_error_code() ) {
+                set_transient( $err_transient, $items->get_error_message(), 5 * MINUTE_IN_SECONDS );
+            }
+            if ( class_exists( 'ETB_Logger' ) ) {
+                ETB_Logger::error( sprintf( 'Ressource Kymark "%s" indisponible : %s', $resource, $items->get_error_message() ), 'kymark' );
+            }
             return $items;
         }
 
+        delete_transient( $err_transient );
         set_transient( $transient, $items, self::CACHE_TTL );
         return $items;
     }
@@ -1276,6 +1336,72 @@ class ETB_Kymark {
         return self::fetch_list_cached( self::CACHE_VEHICLES, 'vehicles', $force_refresh );
     }
 
+    /** Tarifs des groupes de tarification Kymark (hourly, package…) — cache 6 h */
+    public static function get_pricing_group_rates( $force_refresh = false ) {
+        return self::fetch_list_cached( self::CACHE_RATES, 'pricing_group_rates', $force_refresh );
+    }
+
+    /**
+     * Retourne les rates Kymark indexés par pricing_group_id (normalisé en minuscule).
+     *
+     * @param bool $force_refresh
+     * @return array|WP_Error  [ group_id_lower => array<rate> ] ou WP_Error
+     */
+    public static function get_rates_by_group( $force_refresh = false ) {
+        $rates = self::get_pricing_group_rates( $force_refresh );
+        if ( is_wp_error( $rates ) ) {
+            return $rates;
+        }
+
+        $indexed = array();
+        foreach ( $rates as $rate ) {
+            if ( ! is_array( $rate ) ) {
+                continue;
+            }
+            if ( ( isset( $rate['enabled'] ) && ! $rate['enabled'] ) || ( isset( $rate['is_active'] ) && ! $rate['is_active'] ) ) {
+                continue;
+            }
+            $group_id = strtolower( trim( (string) ( $rate['pricing_group_id'] ?? '' ) ) );
+            if ( '' === $group_id ) {
+                continue;
+            }
+            $indexed[ $group_id ][] = $rate;
+        }
+
+        return $indexed;
+    }
+
+    /**
+     * Résout le pricing_group_id Kymark à partir d'un ID véhicule Kymark (_etb_kymark_vehicle_id).
+     *
+     * @param string $kymark_vehicle_id
+     * @param bool   $force_refresh
+     * @return string|WP_Error  pricing_group_id (ou '' si introuvable) ou WP_Error si l'API échoue
+     */
+    public static function get_vehicle_pricing_group_id( $kymark_vehicle_id, $force_refresh = false ) {
+        $target_id = strtolower( trim( (string) $kymark_vehicle_id ) );
+        if ( '' === $target_id ) {
+            return '';
+        }
+
+        $vehicles = self::get_vehicles( $force_refresh );
+        if ( is_wp_error( $vehicles ) ) {
+            return $vehicles;
+        }
+
+        foreach ( $vehicles as $vehicle ) {
+            if ( ! is_array( $vehicle ) ) {
+                continue;
+            }
+            $vid = strtolower( trim( (string) ( $vehicle['id'] ?? '' ) ) );
+            if ( $vid === $target_id ) {
+                return trim( (string) ( $vehicle['pricing_group_id'] ?? '' ) );
+            }
+        }
+
+        return '';
+    }
+
     /** Frais / réductions Kymark (templates « Baby Seat », « Booster »…) — cache 6 h */
     public static function get_fees_discounts( $force_refresh = false ) {
         return self::fetch_list_cached( self::CACHE_FEES_DISC, 'fees_discounts', $force_refresh );
@@ -1283,10 +1409,17 @@ class ETB_Kymark {
 
     /** Purge manuelle du cache pricing (bouton dans les réglages) */
     public static function refresh_pricing_cache() {
-        delete_transient( self::CACHE_ZONES );
-        delete_transient( self::CACHE_ROUTES );
-        delete_transient( self::CACHE_VEHICLES );
-        delete_transient( self::CACHE_FEES_DISC );
+        $keys = array(
+            self::CACHE_ZONES,
+            self::CACHE_ROUTES,
+            self::CACHE_VEHICLES,
+            self::CACHE_RATES,
+            self::CACHE_FEES_DISC,
+        );
+        foreach ( $keys as $key ) {
+            delete_transient( $key );
+            delete_transient( $key . '_err' );
+        }
         delete_transient( self::SURGE_CACHE_KEY );
     }
 
