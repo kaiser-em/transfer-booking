@@ -399,21 +399,25 @@ if ( $etb_is_editing ) {
                             <option value="Airport"><?php echo esc_html( ETB_I18n::t( 'Airport' ) ); ?></option>
                             <option value="Transfer"><?php echo esc_html( ETB_I18n::t( 'Transfer' ) ); ?></option>
                             <option value="Tour"><?php echo esc_html( ETB_I18n::t( 'Tour' ) ); ?></option>
+                            <option value="Corporate"><?php echo esc_html( ETB_I18n::t( 'Corporate' ) ); ?></option>
                             <option value="Wedding"><?php echo esc_html( ETB_I18n::t( 'Wedding' ) ); ?></option>
                             <option value="Bachelor"><?php echo esc_html( ETB_I18n::t( 'Bachelor' ) ); ?></option>
                             <option value="Anniversary"><?php echo esc_html( ETB_I18n::t( 'Anniversary' ) ); ?></option>
                             <option value="Sightseeing"><?php echo esc_html( ETB_I18n::t( 'Sightseeing' ) ); ?></option>
                             <option value="Wine Tour"><?php echo esc_html( ETB_I18n::t( 'Wine Tour' ) ); ?></option>
+                            <option value="Perfume tours"><?php echo esc_html( ETB_I18n::t( 'Perfume tours' ) ); ?></option>
                             <option value="Shuttle"><?php echo esc_html( ETB_I18n::t( 'Shuttle' ) ); ?></option>
                             <option value="Other">Other</option>
                             <option value="Airport">Airport</option>
                             <option value="Transfer">Transfer</option>
                             <option value="Tour">Tour</option>
+                            <option value="Corporate">Corporate</option>
                             <option value="Wedding">Wedding</option>
                             <option value="Bachelor">Bachelor</option>
                             <option value="Anniversary">Anniversary</option>
                             <option value="Sightseeing">Sightseeing</option>
                             <option value="Wine Tour">Wine Tour</option>
+                            <option value="Perfume tours">Perfume tours</option>
                             <option value="Shuttle">Shuttle</option>
                         </select>
 
@@ -440,6 +444,11 @@ if ( $etb_is_editing ) {
                                 'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
                             ),
                             array(
+                                'value' => 'Corporate',
+                                'label' => ETB_I18n::t( 'Corporate' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/><path d="M3 10h18"/></svg>',
+                            ),
+                            array(
                                 'value' => 'Wedding',
                                 'label' => ETB_I18n::t( 'Wedding' ),
                                 'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.25" cy="14" r="4.75"/><circle cx="14.75" cy="14" r="4.75"/><path d="M12 6.5 13.75 4 12 2l-1.75 2L12 6.5z"/></svg>',
@@ -463,6 +472,11 @@ if ( $etb_is_editing ) {
                                 'value' => 'Wine Tour',
                                 'label' => ETB_I18n::t( 'Wine Tour' ),
                                 'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-7H9c-1.5 3-2 5-2 7a5 5 0 0 0 5 5Z"/><path d="M7.3 10h9.4"/></svg>',
+                            ),
+                            array(
+                                'value' => 'Perfume tours',
+                                'label' => ETB_I18n::t( 'Perfume tours' ),
+                                'svg'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M10 17h4"/><path d="M12 3v5"/><ellipse cx="12" cy="15.5" rx="5" ry="3.5"/><path d="M7 15.5a5 3.5 0 0 1 10 0"/></svg>',
                             ),
                             array(
                                 'value' => 'Shuttle',
