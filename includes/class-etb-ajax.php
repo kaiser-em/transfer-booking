@@ -3709,7 +3709,7 @@ class ETB_Ajax {
             return '';
         }
         $link = 'https://wa.me/' . ltrim( $digits, '+' );
-        return '<p style="margin: ' . esc_attr( $margin ) . ';"><a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">💬 ' . esc_html( trim( $prefix . ' ' . $raw_phone ) ) . '</a></p>';
+        return '<p style="margin: ' . esc_attr( $margin ) . ';"><a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">' . esc_html( trim( $prefix . ' ' . $raw_phone ) ) . '</a></p>';
     }
 
     /**
