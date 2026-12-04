@@ -70,31 +70,52 @@
 
 /* 2. Layout 2 Colonnes (Split Formulaire / Sticky Summary) */
 
-/* ⚙️ Réparation de position:sticky — le thème (Touriza) déclare html,body{overflow-x:hidden} :
-   cette combinaison transforme body en scroll container qui ne scrolle jamais (le défilement
-   se fait sur le viewport) → la colonne récap sticky ne "colle" plus.
-   overflow-x:clip conserve le clipping horizontal SANS créer de scroll container.
-   (Navigateurs modernes ; les anciens ignorent la règle et retombent sur hidden.) */
-html, body {
-    overflow-x: clip !important;
+/* ⚙️ position:sticky — Le thème (Touriza) déclare html,body{overflow-x:hidden} :
+   cette combinaison transforme <body> en conteneur de défilement qui ne défile jamais
+   (le défilement se fait sur le viewport) → la colonne récap sticky ne « colle » plus.
+   On force donc html/body (et les wrappers de thème) à rester en overflow:visible,
+   pour que le viewport soit l'unique conteneur de défilement. */
+html,
+body {
+    overflow: visible !important;
+}
+
+/* Neutraliser tout overflow:hidden/auto sur les conteneurs parents courants du thème. */
+#page,
+#wrapper,
+#main,
+.site-wrapper,
+.page-wrapper,
+.content-wrapper,
+.main-content,
+.site-content,
+.page-content,
+.container,
+.main-wrapper,
+.etb-checkout-wrapper {
+    overflow: visible !important;
 }
 
 .etb-checkout-layout {
     display: grid !important;
     grid-template-columns: 1.4fr 1fr !important;
     gap: 15px !important;
-    /* La grille s'étire naturellement sur la hauteur de la colonne gauche */
+    /* La grille s'étire naturellement sur la hauteur de la colonne gauche. */
 }
 
 .etb-checkout-left-col {
     width: 100% !important;
     min-width: 0 !important; /* Permet le rétrécissement en dessous du contenu sur mobile */
+    /* Garantit un minimum de défilement (une hauteur de viewport) pour que le sticky s'active
+       même sur un formulaire court, sans ajouter d'espace vide superflu. */
+    min-height: 100vh !important;
 }
 
 /* Colonne récapitulative : Glissement soyeux GPU bi-directionnel */
 .etb-checkout-right-col {
     width: 100% !important;
     min-width: 0 !important; /* Permet le rétrécissement en dessous du contenu sur mobile */
+    position: -webkit-sticky !important;
     position: sticky !important;
     top: 20px !important;
     align-self: start !important;

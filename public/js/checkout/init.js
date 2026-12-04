@@ -28,6 +28,7 @@
         'legs',
         'counters',
         'occasion-select',
+        'sticky-summary',
         'bags-modal',
         'card-country',
         'order-dispatch',
