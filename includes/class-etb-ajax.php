@@ -1695,7 +1695,7 @@ class ETB_Ajax {
             // ─────────────────────────────────────────────────────────────
             $email_type_title = $is_upon_request ? "Premium Vehicle Request Received" : "Urgent Booking Request Received";
             $subject_client = $email_type_title . ' #' . $booking_ref . ' — ' . $company_name;
-            $build_urgent_client_msg = function( $recipient_name ) use ( $company_name, $booking_ref, $formatted_dt, $client_parties_html, $itinerary_table_html ) {
+            $build_urgent_client_msg = function( $recipient_name ) use ( $company_name, $booking_ref, $formatted_dt, $client_parties_html, $admin_whatsapp_btn, $itinerary_table_html ) {
                 return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -1706,6 +1706,7 @@ class ETB_Ajax {
                     . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
                     . '<p style="font-size: 14px; margin-bottom: 20px;">We have received your request for pickup on ' . esc_html( $formatted_dt ) . '.</p>'
                     . $client_parties_html
+                    . $admin_whatsapp_btn
                     . '<div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 6px; margin: 16px 0 22px 0;">'
                     . '<strong style="color: #92400e; font-size: 13px; display: block; margin-bottom: 3px;">⏱️ Availability Check</strong>'
                     . '<p style="margin: 0; font-size: 13px; color: #78350f;">Our dispatch team is verifying availability. You will receive your payment link within <strong>1 hour during business hours.</strong></p>'
@@ -3283,10 +3284,12 @@ class ETB_Ajax {
 
         $contacts = self::get_booking_contacts( $booking_id );
         $client_parties_html = ! empty( $contacts['has_booker'] ) ? self::build_parties_html( $contacts, false ) : '';
+        $gen_settings_rcpt = get_option( 'etb_general_settings', array() );
+        $admin_whatsapp_btn_rcpt = self::build_whatsapp_button_html( $gen_settings_rcpt['company_whatsapp'] ?? '' );
 
         if ( ! empty( $contacts['primary_email'] ) && is_email( $contacts['primary_email'] ) ) {
             $subject = 'Official Payment Receipt #' . $final_ref . ' — ' . $company_name;
-            $build_receipt_msg = function( $recipient_name ) use ( $company_name, $final_ref, $amount, $currency_sym, $card_brand, $card_last4, $card_exp, $intent_id, $client_parties_html, $paid_items_html, $summary_rows_html ) {
+            $build_receipt_msg = function( $recipient_name ) use ( $company_name, $final_ref, $amount, $currency_sym, $card_brand, $card_last4, $card_exp, $intent_id, $client_parties_html, $admin_whatsapp_btn_rcpt, $paid_items_html, $summary_rows_html ) {
                 return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -3297,6 +3300,7 @@ class ETB_Ajax {
                     . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
                     . '<p style="font-size: 14px; margin-bottom: 20px;">Your payment has been successfully authorized and confirmed. Your mission is locked in dispatch.</p>'
                     . ( $client_parties_html ? '<div style="margin-bottom: 18px;">' . $client_parties_html . '</div>' : '' )
+                    . $admin_whatsapp_btn_rcpt
                     . '<div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 20px; margin-bottom: 24px;">'
                     . '<div style="margin-bottom: 14px;">'
                     . '<p style="margin: 0 0 4px 0; font-size: 13px; color: #166534;">Total Amount Paid:</p>'
@@ -3709,7 +3713,7 @@ class ETB_Ajax {
             return '';
         }
         $link = 'https://wa.me/' . ltrim( $digits, '+' );
-        return '<p style="margin: ' . esc_attr( $margin ) . ';"><a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">' . esc_html( trim( $prefix . ' ' . $raw_phone ) ) . '</a></p>';
+        return '<p style="margin: ' . esc_attr( $margin ) . ';"><span style="display:block; margin-bottom:6px; font-size:13px; color:#334155;">Phone: ' . esc_html( $raw_phone ) . '</span><a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">Whatsapp Us</a></p>';
     }
 
     /**
