@@ -280,13 +280,29 @@ class ETB_Kymark {
             return true;
         }
 
-        // 4. Données de réservation
-        $name_parts   = explode( ' ', trim( $data['name'] ?? '' ), 2 );
-        $first_name   = ! empty( $name_parts[0] ) ? $name_parts[0] : 'Client';
-        $last_name    = ! empty( $name_parts[1] ) ? $name_parts[1] : '--';
-        $rider_name   = trim( $first_name . ' ' . $last_name );
-        $rider_email  = ! empty( $data['email'] ) ? $data['email'] : '';
-        $rider_phone  = ! empty( $data['phone'] ) ? $data['phone'] : '';
+        // 4. Données de réservation (passager et éventuel booker)
+        $explicit_first = trim( (string) ( $data['first_name'] ?? '' ) );
+        $explicit_last  = trim( (string) ( $data['last_name'] ?? '' ) );
+        $name_parts     = explode( ' ', trim( (string) ( $data['name'] ?? '' ) ), 2 );
+        $first_name     = '' !== $explicit_first ? $explicit_first : ( ! empty( $name_parts[0] ) ? $name_parts[0] : 'Client' );
+        $last_name      = '' !== $explicit_last ? $explicit_last : ( ! empty( $name_parts[1] ) ? trim( $name_parts[1] ) : '' );
+        $rider_name     = trim( $first_name . ( '' !== $last_name ? ' ' . $last_name : '' ) );
+        $rider_email    = ! empty( $data['email'] ) ? trim( (string) $data['email'] ) : '';
+        $rider_phone    = ! empty( $data['phone'] ) ? trim( (string) $data['phone'] ) : '';
+
+        // 👤 « Booking for someone else » : le booker devient le customer Kymark
+        // et le passager est enregistré dans /v1/customer_passengers + /v1/trip_passengers.
+        $booker_type       = trim( (string) ( $data['booker_type'] ?? '' ) );
+        $booker_first_name = trim( (string) ( $data['booker_first_name'] ?? '' ) );
+        $booker_last_name  = trim( (string) ( $data['booker_last_name'] ?? '' ) );
+        $booker_name       = trim( (string) ( $data['booker_name'] ?? '' ) );
+        if ( '' === $booker_name ) {
+            $booker_name = trim( $booker_first_name . ' ' . $booker_last_name );
+        }
+        $booker_email = trim( (string) ( $data['booker_email'] ?? '' ) );
+        $booker_phone = trim( (string) ( $data['booker_phone'] ?? '' ) );
+
+        $has_booker = ( 'guest' === $booker_type && ( '' !== $booker_email || '' !== $booker_name ) );
 
         $total_passengers = intval( $data['adults'] ?? 0 ) + intval( $data['children'] ?? 0 );
         if ( $total_passengers <= 0 ) {
@@ -340,26 +356,6 @@ class ETB_Kymark {
             }
             if ( ! empty( $extra_lines ) ) {
                 $notes .= "\n🎁 EXTRAS : " . implode( ', ', $extra_lines );
-            }
-        }
-
-        // 👤 Booker (si différent du passager) — transmis dans les notes opérationnelles
-        if ( ! empty( $data['booker_name'] ) || ! empty( $data['booker_type'] ) ) {
-            $booker_parts = array();
-            if ( ! empty( $data['booker_type'] ) ) {
-                $booker_parts[] = ucfirst( sanitize_text_field( $data['booker_type'] ) );
-            }
-            if ( ! empty( $data['booker_name'] ) ) {
-                $booker_parts[] = trim( $data['booker_name'] );
-            }
-            if ( ! empty( $data['booker_email'] ) ) {
-                $booker_parts[] = trim( $data['booker_email'] );
-            }
-            if ( ! empty( $data['booker_phone'] ) ) {
-                $booker_parts[] = trim( $data['booker_phone'] );
-            }
-            if ( ! empty( $booker_parts ) ) {
-                $notes .= "\n👤 BOOKER : " . implode( ' | ', $booker_parts );
             }
         }
 
@@ -493,26 +489,39 @@ class ETB_Kymark {
         }
         $trip_payload['trip_type'] = $mode_label . ' • ' . $type_label;
 
-        // 8bis. Customer Kymark rattaché au passager (pour que le nom apparaisse sur le trip)
-        $customer_record_id = self::get_or_create_customer( $data, $settings );
+        // 8bis. Customer Kymark rattaché au trip.
+        // - Mode standard : le passager est le customer (comportement inchangé).
+        // - « Booking for someone else » : le booker devient le customer (avec la
+        //   facturation), et le passager est lié séparément via /v1/customer_passengers
+        //   et /v1/trip_passengers (étape 8bis-2).
+        if ( $has_booker ) {
+            $customer_data = array(
+                'name'            => $booker_name,
+                'first_name'      => $booker_first_name,
+                'last_name'       => $booker_last_name,
+                'email'           => $booker_email,
+                'phone'           => $booker_phone,
+                'billing_company' => $data['billing_company'] ?? '',
+                'billing_address' => $data['billing_address'] ?? '',
+            );
+            $trip_payload['communication_contact'] = 'customer';
+        } else {
+            $customer_data = array(
+                'name'            => $rider_name,
+                'first_name'      => $first_name,
+                'last_name'       => $last_name,
+                'email'           => $rider_email,
+                'phone'           => $rider_phone,
+                'billing_company' => $data['billing_company'] ?? '',
+                'billing_address' => $data['billing_address'] ?? '',
+            );
+        }
+
+        $customer_record_id = self::get_or_create_customer( $customer_data, $settings );
         if ( ! empty( $customer_record_id ) ) {
             $trip_payload['customer_record_id'] = $customer_record_id;
-        }
-        // En mode "Booking for someone else", synchronise aussi le réservataire / facturation dans /v1/customers
-        if ( ! empty( $data['booker_type'] ) && 'guest' === $data['booker_type'] && ! empty( $data['booker_email'] ) ) {
-            $passenger_email = trim( (string) ( $data['email'] ?? '' ) );
-            if ( strcasecmp( trim( $data['booker_email'] ), $passenger_email ) !== 0 ) {
-                $booker_data = array(
-                    'name'            => trim( (string) ( $data['booker_name'] ?? '' ) ),
-                    'first_name'      => trim( (string) ( $data['booker_first_name'] ?? '' ) ),
-                    'last_name'       => trim( (string) ( $data['booker_last_name'] ?? '' ) ),
-                    'email'           => trim( (string) $data['booker_email'] ),
-                    'phone'           => trim( (string) ( $data['booker_phone'] ?? '' ) ),
-                    'billing_company' => $data['billing_company'] ?? '',
-                    'billing_address' => $data['billing_address'] ?? '',
-                );
-                self::get_or_create_customer( $booker_data, $settings );
-            }
+            update_post_meta( $booking_id, '_etb_kymark_customer_id', $customer_record_id );
+            update_post_meta( $booking_id, '_etb_kymark_customer_role', $has_booker ? 'booker' : 'passenger' );
         }
 
         $trip_res = self::api_request( 'POST', '/trips', $trip_payload );
@@ -531,6 +540,66 @@ class ETB_Kymark {
         update_post_meta( $booking_id, '_etb_kymark_trip_uuid', $trip_uuid );
         if ( ! empty( $trip_res['data']['trip_number'] ) ) {
             update_post_meta( $booking_id, '_etb_kymark_trip_number', (string) $trip_res['data']['trip_number'] );
+        }
+
+        // 8bis-2. Passager Kymark : en mode « Booking for someone else », le
+        // passager est distinct du customer (le booker). On l'enregistre dans
+        // /v1/customer_passengers (sous le customer du booker) puis on crée le
+        // /v1/trip_passengers rattaché au trip (avec customer_passenger_id).
+        if ( $has_booker ) {
+            $customer_passenger_uuid = '';
+            if ( ! empty( $customer_record_id ) ) {
+                $customer_passenger_uuid = self::get_or_create_customer_passenger(
+                    $customer_record_id,
+                    array(
+                        'full_name'  => $rider_name,
+                        'first_name' => $first_name,
+                        'last_name'  => $last_name,
+                        'email'      => $rider_email,
+                        'phone'      => $rider_phone,
+                    ),
+                    $settings,
+                    $booking_id
+                );
+                if ( '' !== $customer_passenger_uuid ) {
+                    update_post_meta( $booking_id, '_etb_kymark_customer_passenger_id', $customer_passenger_uuid );
+                }
+            }
+
+            $passenger_payload = array(
+                'trip_id'    => $trip_uuid,
+                'first_name' => $first_name,
+            );
+            if ( '' !== $last_name ) {
+                $passenger_payload['last_name'] = $last_name;
+            }
+            if ( '' !== $rider_email ) {
+                $passenger_payload['email'] = $rider_email;
+            }
+            if ( '' !== $rider_phone ) {
+                $passenger_payload['phone']      = $rider_phone;
+                $passenger_payload['phone_type'] = 'mobile';
+            }
+            if ( '' !== $customer_passenger_uuid ) {
+                $passenger_payload['customer_passenger_id'] = $customer_passenger_uuid;
+            } else {
+                $passenger_payload['save_for_future'] = true;
+            }
+
+            $passenger_res = self::api_request( 'POST', '/trip_passengers', $passenger_payload );
+            if ( is_wp_error( $passenger_res ) ) {
+                update_post_meta( $booking_id, '_etb_kymark_passenger_error', $passenger_res->get_error_message() );
+            } else {
+                delete_post_meta( $booking_id, '_etb_kymark_passenger_error' );
+                $passenger_data = $passenger_res['data'] ?? $passenger_res;
+                if ( isset( $passenger_data[0] ) && is_array( $passenger_data[0] ) ) {
+                    $passenger_data = $passenger_data[0];
+                }
+                $passenger_uuid = (string) ( $passenger_data['id'] ?? '' );
+                if ( '' !== $passenger_uuid ) {
+                    update_post_meta( $booking_id, '_etb_kymark_passenger_id', $passenger_uuid );
+                }
+            }
         }
 
         // Détection direction vol : pickup à aéroport = arrival, dropoff à aéroport = departure
@@ -790,22 +859,6 @@ class ETB_Kymark {
         $internal_content = implode( "\n", $internal_parts );
 
         $booking_form_parts = array();
-        $booker_parts = array();
-        if ( ! empty( $data['booker_type'] ) ) {
-            $booker_parts[] = ucfirst( sanitize_text_field( $data['booker_type'] ) );
-        }
-        if ( ! empty( $data['booker_name'] ) ) {
-            $booker_parts[] = trim( $data['booker_name'] );
-        }
-        if ( ! empty( $data['booker_email'] ) ) {
-            $booker_parts[] = trim( $data['booker_email'] );
-        }
-        if ( ! empty( $data['booker_phone'] ) ) {
-            $booker_parts[] = trim( $data['booker_phone'] );
-        }
-        if ( ! empty( $booker_parts ) ) {
-            $booking_form_parts[] = '👤 BOOKER : ' . implode( ' | ', $booker_parts );
-        }
         if ( ! empty( $data['client_note'] ) ) {
             $booking_form_parts[] = trim( $data['client_note'] );
         }
@@ -844,36 +897,48 @@ class ETB_Kymark {
     }
 
     /**
-     * Requête POST / PATCH sur l'API Kymark.
+     * Requête GET / POST / PATCH sur l'API Kymark.
      *
-     * @param string $method  'POST' ou 'PATCH'
-     * @param string $path    Chemin après la base (ex: '/trips')
-     * @param array  $payload Body JSON
+     * @param string      $method   'GET', 'POST' ou 'PATCH'
+     * @param string      $path     Chemin après la base (ex: '/trips')
+     * @param array       $payload  Body JSON (ignoré en GET)
+     * @param string|null $base_url Base URL optionnelle
      * @return array|WP_Error Body décodé ou erreur (message d'API Kymark inclus)
      */
-    private static function api_request( $method, $path, $payload, $base_url = null ) {
+    private static function api_request( $method, $path, $payload = array(), $base_url = null ) {
         $settings = get_option( 'etb_general_settings', array() );
         $token    = $settings['kymark_api_token'] ?? '';
         if ( empty( $token ) ) {
             return new WP_Error( 'etb_kymark_no_token', 'Clé API Kymark manquante dans les réglages.' );
         }
 
-        $args = array(
-            'headers' => array(
-                'Content-Type' => 'application/json',
-                'Accept'       => 'application/json',
-                'X-API-Key'    => $token,
-            ),
-            'body'    => wp_json_encode( $payload ),
-            'timeout' => 15,
-        );
+        $base   = $base_url ?? self::API_BASE;
+        $method = strtoupper( (string) $method );
 
-        $base = $base_url ?? self::API_BASE;
-
-        if ( 'PATCH' === $method ) {
-            $response = wp_remote_request( $base . $path, array_merge( $args, array( 'method' => 'PATCH' ) ) );
+        if ( 'GET' === $method ) {
+            $response = wp_remote_get( $base . $path, array(
+                'headers' => array(
+                    'Accept'    => 'application/json',
+                    'X-API-Key' => $token,
+                ),
+                'timeout' => 15,
+            ) );
         } else {
-            $response = wp_remote_post( $base . $path, $args );
+            $args = array(
+                'headers' => array(
+                    'Content-Type' => 'application/json',
+                    'Accept'       => 'application/json',
+                    'X-API-Key'    => $token,
+                ),
+                'body'    => wp_json_encode( $payload ),
+                'timeout' => 15,
+            );
+
+            if ( 'PATCH' === $method ) {
+                $response = wp_remote_request( $base . $path, array_merge( $args, array( 'method' => 'PATCH' ) ) );
+            } else {
+                $response = wp_remote_post( $base . $path, $args );
+            }
         }
 
         if ( is_wp_error( $response ) ) {
@@ -1085,25 +1150,31 @@ class ETB_Kymark {
         $email = ! empty( $data['email'] ) ? trim( (string) $data['email'] ) : '';
         $name  = ! empty( $data['name'] ) ? trim( (string) $data['name'] ) : '';
         $phone = ! empty( $data['phone'] ) ? trim( (string) $data['phone'] ) : '';
-        if ( empty( $token ) || empty( $email ) ) {
-            return '';
-        }
 
         // Split name into first/last (priorité aux champs explicites si fournis)
         $first_name = ! empty( $data['first_name'] ) ? trim( (string) $data['first_name'] ) : '';
         $last_name  = ! empty( $data['last_name'] ) ? trim( (string) $data['last_name'] ) : '';
-        if ( empty( $first_name ) ) {
-            $name_parts = explode( ' ', $name ?: 'Client', 2 );
-            $first_name = ! empty( $name_parts[0] ) ? $name_parts[0] : 'Client';
-            if ( empty( $last_name ) && ! empty( $name_parts[1] ) ) {
-                $last_name = $name_parts[1];
+        if ( '' === $first_name && '' !== $name ) {
+            $name_parts = explode( ' ', $name, 2 );
+            $first_name = ! empty( $name_parts[0] ) ? $name_parts[0] : '';
+            if ( '' === $last_name && ! empty( $name_parts[1] ) ) {
+                $last_name = trim( $name_parts[1] );
             }
+        }
+
+        if ( empty( $token ) || ( '' === $email && '' === $first_name ) ) {
+            return '';
+        }
+        if ( '' === $first_name ) {
+            $first_name = 'Client';
         }
 
         $customer_payload = array(
             'first_name' => $first_name,
-            'email'      => $email,
         );
+        if ( '' !== $email ) {
+            $customer_payload['email'] = $email;
+        }
         if ( '' !== $last_name ) {
             $customer_payload['last_name'] = $last_name;
         }
@@ -1118,19 +1189,21 @@ class ETB_Kymark {
         }
 
         // 1. Recherche par email (paramètre ?search= confirmé fonctionnel)
-        $search = self::api_request( 'GET', '/customers?search=' . rawurlencode( $email ), array() );
-        if ( ! is_wp_error( $search ) && ! empty( $search['data'] ) && is_array( $search['data'] ) ) {
-            foreach ( $search['data'] as $c ) {
-                if ( ! empty( $c['email'] ) && strcasecmp( $c['email'], $email ) === 0 ) {
-                    $existing_id = (string) ( $c['id'] ?? '' );
-                    if ( ! empty( $existing_id ) ) {
-                        // Mise à jour partielle PATCH /v1/customers/{id}
-                        $patch_payload = $customer_payload;
-                        unset( $patch_payload['email'] );
-                        if ( ! empty( $patch_payload ) ) {
-                            self::api_request( 'PATCH', '/customers/' . rawurlencode( $existing_id ), $patch_payload );
+        if ( '' !== $email ) {
+            $search = self::api_request( 'GET', '/customers?search=' . rawurlencode( $email ), array() );
+            if ( ! is_wp_error( $search ) && ! empty( $search['data'] ) && is_array( $search['data'] ) ) {
+                foreach ( $search['data'] as $c ) {
+                    if ( ! empty( $c['email'] ) && 0 === strcasecmp( $c['email'], $email ) ) {
+                        $existing_id = (string) ( $c['id'] ?? '' );
+                        if ( ! empty( $existing_id ) ) {
+                            // Mise à jour partielle PATCH /v1/customers/{id}
+                            $patch_payload = $customer_payload;
+                            unset( $patch_payload['email'] );
+                            if ( ! empty( $patch_payload ) ) {
+                                self::api_request( 'PATCH', '/customers/' . rawurlencode( $existing_id ), $patch_payload );
+                            }
+                            return $existing_id;
                         }
-                        return $existing_id;
                     }
                 }
             }
@@ -1142,6 +1215,94 @@ class ETB_Kymark {
             return '';
         }
         return (string) ( $create['data']['id'] ?? $create['id'] ?? '' );
+    }
+
+    /**
+     * Recherche, met à jour ou crée un passager rattaché à un customer Kymark
+     * (/v1/customer_passengers) afin de lier customer_passenger_id sur /v1/trip_passengers.
+     *
+     * @param string $customer_id    UUID du customer Kymark (le booker)
+     * @param array  $passenger_data Coordonnées du passager (full_name, first_name, last_name, email, phone)
+     * @param array  $settings       Réglages WP (contient kymark_api_token)
+     * @param int    $booking_id     ID réservation WP optionnel (méta d'erreur non bloquante)
+     * @return string UUID du customer_passenger ou ''
+     */
+    public static function get_or_create_customer_passenger( $customer_id, $passenger_data, $settings, $booking_id = 0 ) {
+        $token       = $settings['kymark_api_token'] ?? '';
+        $customer_id = trim( (string) $customer_id );
+        $first_name  = trim( (string) ( $passenger_data['first_name'] ?? '' ) );
+        $last_name   = trim( (string) ( $passenger_data['last_name'] ?? '' ) );
+        $full_name   = trim( (string) ( $passenger_data['full_name'] ?? '' ) );
+        if ( '' === $full_name ) {
+            $full_name = trim( $first_name . ( '' !== $last_name ? ' ' . $last_name : '' ) );
+        }
+        $email = trim( (string) ( $passenger_data['email'] ?? '' ) );
+        $phone = trim( (string) ( $passenger_data['phone'] ?? '' ) );
+
+        if ( empty( $token ) || '' === $customer_id || '' === $full_name ) {
+            return '';
+        }
+
+        $payload = array(
+            'customer_id' => $customer_id,
+            'full_name'   => $full_name,
+        );
+        if ( '' !== $first_name ) {
+            $payload['first_name'] = $first_name;
+        }
+        if ( '' !== $last_name ) {
+            $payload['last_name'] = $last_name;
+        }
+        if ( '' !== $email ) {
+            $payload['email'] = $email;
+        }
+        if ( '' !== $phone ) {
+            $payload['phone']      = $phone;
+            $payload['phone_type'] = 'mobile';
+        }
+
+        $search_term = '' !== $email ? $email : $full_name;
+        $search      = self::api_request( 'GET', '/customer_passengers?search=' . rawurlencode( $search_term ), array() );
+        if ( ! is_wp_error( $search ) && ! empty( $search['data'] ) && is_array( $search['data'] ) ) {
+            foreach ( $search['data'] as $cp ) {
+                if ( (string) ( $cp['customer_id'] ?? '' ) !== $customer_id ) {
+                    continue;
+                }
+                $email_match = ( '' !== $email && ! empty( $cp['email'] ) && 0 === strcasecmp( $cp['email'], $email ) );
+                $name_match  = ( ! empty( $cp['full_name'] ) && 0 === strcasecmp( trim( (string) $cp['full_name'] ), $full_name ) );
+                if ( $email_match || $name_match ) {
+                    $existing_id = (string) ( $cp['id'] ?? '' );
+                    if ( '' !== $existing_id ) {
+                        $patch_payload = $payload;
+                        unset( $patch_payload['customer_id'] );
+                        if ( ! empty( $patch_payload ) ) {
+                            self::api_request( 'PATCH', '/customer_passengers/' . rawurlencode( $existing_id ), $patch_payload );
+                        }
+                        if ( $booking_id ) {
+                            delete_post_meta( $booking_id, '_etb_kymark_customer_passenger_error' );
+                        }
+                        return $existing_id;
+                    }
+                }
+            }
+        }
+
+        $create = self::api_request( 'POST', '/customer_passengers', $payload );
+        if ( is_wp_error( $create ) ) {
+            if ( $booking_id ) {
+                update_post_meta( $booking_id, '_etb_kymark_customer_passenger_error', $create->get_error_message() );
+            }
+            return '';
+        }
+
+        if ( $booking_id ) {
+            delete_post_meta( $booking_id, '_etb_kymark_customer_passenger_error' );
+        }
+        $created_data = $create['data'] ?? $create;
+        if ( isset( $created_data[0] ) && is_array( $created_data[0] ) ) {
+            $created_data = $created_data[0];
+        }
+        return (string) ( $created_data['id'] ?? '' );
     }
 
     /**

@@ -525,10 +525,26 @@ class ETB_Meta_Manager {
 
         <div class="etb-admin-grid">
             <div class="etb-admin-card">
-                <h4>👤 Client</h4>
-                <p><strong>Nom :</strong> <?php echo esc_html( $name ?: 'Non renseigné' ); ?></p>
+                <?php
+                $contacts = class_exists( 'ETB_Ajax' ) ? ETB_Ajax::get_booking_contacts( $post->ID ) : array( 'has_booker' => false );
+                ?>
+                <h4><?php echo ! empty( $contacts['has_booker'] ) ? '👤 Passager & Booker' : '👤 Client'; ?></h4>
+                <?php if ( ! empty( $contacts['has_booker'] ) ) : ?>
+                    <p><strong>Booker / Payeur :</strong> <?php echo esc_html( $contacts['booker_name'] ?: 'Non renseigné' ); ?></p>
+                    <?php if ( ! empty( $contacts['booker_email'] ) ) : ?>
+                        <p><strong>E-mail Booker :</strong> <?php echo esc_html( $contacts['booker_email'] ); ?></p>
+                    <?php endif; ?>
+                    <?php if ( ! empty( $contacts['booker_phone'] ) ) : ?>
+                        <p><strong>Tél. Booker :</strong> <?php echo esc_html( $contacts['booker_phone'] ); ?></p>
+                    <?php endif; ?>
+                    <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 8px 0;">
+                <?php endif; ?>
+                <p><strong><?php echo ! empty( $contacts['has_booker'] ) ? 'Passager' : 'Nom'; ?> :</strong> <?php echo esc_html( $name ?: 'Non renseigné' ); ?></p>
                 <p><strong>E-mail :</strong> <?php echo esc_html( $email ?: 'Non renseigné' ); ?></p>
-                 <p><strong>Téléphone :</strong> <?php echo esc_html( get_post_meta( $post->ID, '_etb_customer_phone', true ) ?: 'Non renseigné' ); ?></p>
+                <p><strong>Téléphone :</strong> <?php echo esc_html( get_post_meta( $post->ID, '_etb_customer_phone', true ) ?: 'Non renseigné' ); ?></p>
+                <?php if ( ! empty( $contacts['billing_company'] ) || ! empty( $contacts['billing_address'] ) ) : ?>
+                    <p><strong>Facturation :</strong> <?php echo esc_html( implode( ' — ', array_filter( array( $contacts['billing_company'], $contacts['billing_address'] ) ) ) ); ?></p>
+                <?php endif; ?>
             </div>
 
             <div class="etb-admin-card">
@@ -936,8 +952,15 @@ class ETB_Meta_Manager {
     }
 
     private function send_status_change_email( $booking_id, $new_status ) {
-        $email = get_post_meta( $booking_id, '_etb_customer_email', true );
-        $name  = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client';
+        $contacts = class_exists( 'ETB_Ajax' ) ? ETB_Ajax::get_booking_contacts( $booking_id ) : array(
+            'has_booker'      => false,
+            'primary_email'   => get_post_meta( $booking_id, '_etb_customer_email', true ),
+            'primary_name'    => get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client',
+            'passenger_email' => get_post_meta( $booking_id, '_etb_customer_email', true ),
+            'passenger_name'  => get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client',
+        );
+        $email = $contacts['primary_email'];
+        $name  = $contacts['primary_name'] ?: 'Client';
         $date  = get_post_meta( $booking_id, '_etb_booking_date', true );
         $time  = get_post_meta( $booking_id, '_etb_booking_time', true );
 
@@ -1024,50 +1047,61 @@ class ETB_Meta_Manager {
             ? ETB_Settings::get_mail_headers( $admin_email, $company_name )
             : array( 'Content-Type: text/html; charset=UTF-8' );
 
-        $message = '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
-            . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
-            . '<div style="background: #0f172a; padding: 25px 30px;">'
-            . '<h1 style="margin: 0; color: #fbac18; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">' . esc_html( $company_name ) . '</h1>'
-            . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Status Update — Dossier #' . esc_html( $client_ref ) . '</p>'
-            . '</div>'
-            . '<div style="padding: 30px;">'
-            . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $name ) . '</strong>,</p>'
-            . '<div style="background: #f8fafc; border-left: 4px solid ' . $badge_color . '; padding: 14px 18px; border-radius: 6px; margin-bottom: 24px;">'
-            . '<strong style="color: ' . $badge_color . '; font-size: 14px; display: block; margin-bottom: 4px;">' . esc_html( $status_title ) . '</strong>'
-            . '<p style="margin: 0; font-size: 13.5px; color: #334155;">' . esc_html( $status_message ) . '</p>'
-            . '</div>'
-            . '<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13.5px;">'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Booking Reference:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">#' . esc_html( $client_ref ) . '</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $datetime_display ) . '</td></tr>'
-            . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">Total Fare:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 800; color: #e65a15;">' . $formatted_total . '</td></tr>'
-            . '</table>'
-            // Détails mission (vehicle, route, passagers, bagages, sièges, tip, préférences, contact)
-            . '<table style="width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13.5px;">'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Vehicle:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $status_v_title ) . '</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Pickup:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pickup ) . '</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Drop-off:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_dropoff ) . '</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $formatted_dt ) . '</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pax ) . ' Pax</td></tr>'
-            . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_luggage_summary ) . '</td></tr>'
-            . ( $status_baby > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_baby ) . '</td></tr>' : '' )
-            . ( $status_booster > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_booster ) . '</td></tr>' : '' )
-            . ( $status_tip > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $status_tip, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
-            . ( $status_flight ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Flight:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0284c7;">' . esc_html( $status_flight ) . '</td></tr>' : '' )
-            . ( $status_sign ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Greeting Sign:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $status_sign ) . '</td></tr>' : '' )
-            . ( ! empty( $status_notes ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Requests:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #e65a15; font-style: italic;">' . esc_html( $status_notes ) . '</td></tr>' : '' )
-            . ( $status_phone ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Phone:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_phone ) . '</td></tr>' : '' )
-            . '</table>'
-            . '<div style="margin-top: 25px; padding: 14px 16px; background: #f8fafc; border-radius: 6px; font-size: 12.5px; color: #64748b; text-align: center;">'
-            . 'If you have any questions, feel free to reply directly to this email.'
-            . '</div>'
-            . '</div>'
-            . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
-            . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
-            . '</div>'
-            . '</div>'
-            . '</div>';
+        $status_parties_html = ( ! empty( $contacts['has_booker'] ) && class_exists( 'ETB_Ajax' ) )
+            ? '<div style="margin-bottom: 16px;">' . ETB_Ajax::build_parties_html( $contacts, false ) . '</div>'
+            : '';
 
-        wp_mail( $email, $subject, $message, $headers );
+        $build_status_msg = function( $recipient_name ) use ( $company_name, $client_ref, $badge_color, $status_title, $status_message, $status_parties_html, $datetime_display, $formatted_total, $status_v_title, $status_pickup, $status_dropoff, $formatted_dt, $status_pax, $status_luggage_summary, $status_baby, $status_booster, $status_tip, $currency_symbol, $status_flight, $status_sign, $status_notes, $status_phone ) {
+            return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
+                . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
+                . '<div style="background: #0f172a; padding: 25px 30px;">'
+                . '<h1 style="margin: 0; color: #fbac18; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">' . esc_html( $company_name ) . '</h1>'
+                . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Status Update — Dossier #' . esc_html( $client_ref ) . '</p>'
+                . '</div>'
+                . '<div style="padding: 30px;">'
+                . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
+                . '<div style="background: #f8fafc; border-left: 4px solid ' . $badge_color . '; padding: 14px 18px; border-radius: 6px; margin-bottom: 24px;">'
+                . '<strong style="color: ' . $badge_color . '; font-size: 14px; display: block; margin-bottom: 4px;">' . esc_html( $status_title ) . '</strong>'
+                . '<p style="margin: 0; font-size: 13.5px; color: #334155;">' . esc_html( $status_message ) . '</p>'
+                . '</div>'
+                . $status_parties_html
+                . '<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13.5px;">'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Booking Reference:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">#' . esc_html( $client_ref ) . '</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $datetime_display ) . '</td></tr>'
+                . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 700; color: #0f172a;">Total Fare:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: 800; color: #e65a15;">' . $formatted_total . '</td></tr>'
+                . '</table>'
+                // Détails mission (vehicle, route, passagers, bagages, sièges, tip, préférences, contact)
+                . '<table style="width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13.5px;">'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Vehicle:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $status_v_title ) . '</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Pickup:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pickup ) . '</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Drop-off:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_dropoff ) . '</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Date & Time:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $formatted_dt ) . '</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Passengers:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_pax ) . ' Pax</td></tr>'
+                . '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Luggage:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_luggage_summary ) . '</td></tr>'
+                . ( $status_baby > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Baby Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_baby ) . '</td></tr>' : '' )
+                . ( $status_booster > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Booster Seat:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #0f172a;">x' . esc_html( $status_booster ) . '</td></tr>' : '' )
+                . ( $status_tip > 0 ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Driver Tip:</td><td style="padding: 8px 0; text-align: right; font-weight: 600; color: #16a34a;">+' . number_format_i18n( $status_tip, 2 ) . ' ' . $currency_symbol . '</td></tr>' : '' )
+                . ( $status_flight ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Flight:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0284c7;">' . esc_html( $status_flight ) . '</td></tr>' : '' )
+                . ( $status_sign ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Greeting Sign:</td><td style="padding: 10px 0; text-align: right; font-weight: 700; color: #0f172a;">' . esc_html( $status_sign ) . '</td></tr>' : '' )
+                . ( ! empty( $status_notes ) ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Requests:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #e65a15; font-style: italic;">' . esc_html( $status_notes ) . '</td></tr>' : '' )
+                . ( $status_phone ? '<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 0; color: #64748b;">Phone:</td><td style="padding: 10px 0; text-align: right; font-weight: 600; color: #0f172a;">' . esc_html( $status_phone ) . '</td></tr>' : '' )
+                . '</table>'
+                . '<div style="margin-top: 25px; padding: 14px 16px; background: #f8fafc; border-radius: 6px; font-size: 12.5px; color: #64748b; text-align: center;">'
+                . 'If you have any questions, feel free to reply directly to this email.'
+                . '</div>'
+                . '</div>'
+                . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
+                . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
+                . '</div>'
+                . '</div>'
+                . '</div>';
+        };
+
+        if ( class_exists( 'ETB_Ajax' ) ) {
+            ETB_Ajax::send_client_emails_for_booking( $contacts, $subject, $build_status_msg, $headers );
+        } else {
+            wp_mail( $email, $subject, $build_status_msg( $name ), $headers );
+        }
     }
 
     /**

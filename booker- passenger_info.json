@@ -1,0 +1,490 @@
+{
+  "base_url": "https://api.kymark.app/functions/v1/public-api",
+  "endpoints": [
+    {
+      "id": "create_customer_passenger",
+      "method": "POST",
+      "path": "/v1/customer_passengers",
+      "full_url": "https://api.kymark.app/functions/v1/public-api/v1/customer_passengers",
+      "summary": "Create a customer passenger",
+      "description": "Adds a new customer passenger record to your company and returns it.",
+      "supports_arrays": false,
+      "authentication": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "An active API key for your company, sent in the X-API-Key header. Requests count toward the key's daily rate limit."
+      },
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "required": true,
+          "value": "your-api-key"
+        },
+        {
+          "name": "Content-Type",
+          "required": true,
+          "value": "application/json"
+        }
+      ],
+      "parameters": {
+        "path": [],
+        "query": []
+      },
+      "request_body": {
+        "required_fields": [
+          "customer_id",
+          "full_name"
+        ],
+        "writable_fields": [
+          {
+            "name": "customer_id",
+            "type": "string",
+            "format": "uuid",
+            "required": true,
+            "nullable": false,
+            "rules": "ID of an existing record in /v1/customers that belongs to your company (from GET /v1/customers).",
+            "example": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10"
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "jane.doe@example.com"
+          },
+          {
+            "name": "first_name",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "Jane"
+          },
+          {
+            "name": "full_name",
+            "type": "string",
+            "required": true,
+            "nullable": false,
+            "rules": null,
+            "example": "Jane Doe"
+          },
+          {
+            "name": "last_name",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "Doe"
+          },
+          {
+            "name": "notes",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "Client requested a child seat."
+          },
+          {
+            "name": "phone",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "+1-555-123-4567"
+          },
+          {
+            "name": "phone_type",
+            "type": "enum",
+            "enum_values": [
+              "mobile",
+              "home",
+              "work",
+              "other"
+            ],
+            "required": false,
+            "nullable": true,
+            "rules": "One of: mobile, home, work, other. May be null.",
+            "example": "mobile"
+          }
+        ],
+        "server_managed_fields": [
+          {
+            "name": "company_id",
+            "behavior": "Set to your company by the API. Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "created_at",
+            "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "id",
+            "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "updated_at",
+            "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+          }
+        ]
+      },
+      "payload_examples": {
+        "required_only": {
+          "customer_id": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10",
+          "full_name": "Jane Doe"
+        },
+        "all_writable_fields": {
+          "customer_id": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10",
+          "email": "jane.doe@example.com",
+          "first_name": "Jane",
+          "full_name": "Jane Doe",
+          "last_name": "Doe",
+          "notes": "Client requested a child seat.",
+          "phone": "+1-555-123-4567",
+          "phone_type": "mobile"
+        }
+      },
+      "responses": {
+        "201": {
+          "status": "201 Created",
+          "description": "The body's data is the new record with all of its columns. If the request contained server-set fields, a rejected_fields array lists the ones that were ignored."
+        }
+      }
+    },
+    {
+      "id": "create_customer",
+      "method": "POST",
+      "path": "/v1/customers",
+      "full_url": "https://api.kymark.app/functions/v1/public-api/v1/customers",
+      "summary": "Create a customer",
+      "description": "Adds a new customer record to your company and returns it.",
+      "supports_arrays": false,
+      "authentication": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "An active API key for your company, sent in the X-API-Key header. Requests count toward the key's daily rate limit."
+      },
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "required": true,
+          "value": "your-api-key"
+        },
+        {
+          "name": "Content-Type",
+          "required": true,
+          "value": "application/json"
+        }
+      ],
+      "parameters": {
+        "path": [],
+        "query": []
+      },
+      "request_body": {
+        "required_fields": [
+          "first_name"
+        ],
+        "writable_fields": [
+          {
+            "name": "auto_messages_email_off",
+            "type": "boolean",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": true
+          },
+          {
+            "name": "auto_messages_sms_off",
+            "type": "boolean",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": true
+          },
+          {
+            "name": "birthday",
+            "type": "string",
+            "format": "date (YYYY-MM-DD)",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "2026-09-25"
+          },
+          {
+            "name": "company",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": null,
+            "example_note": "Documentation Required"
+          },
+          {
+            "name": "company_address",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "350 5th Ave, New York, NY 10118"
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "jane.doe@example.com"
+          },
+          {
+            "name": "first_name",
+            "type": "string",
+            "required": true,
+            "nullable": false,
+            "rules": null,
+            "example": "Jane"
+          },
+          {
+            "name": "last_name",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "Doe"
+          },
+          {
+            "name": "notes",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "Client requested a child seat."
+          },
+          {
+            "name": "preferences",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": null,
+            "example_note": "Documentation Required"
+          },
+          {
+            "name": "primary_phone",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "+1-555-123-4567"
+          },
+          {
+            "name": "secondary_phone",
+            "type": "string",
+            "required": false,
+            "nullable": true,
+            "rules": "May be null.",
+            "example": "+1-555-123-4567"
+          }
+        ],
+        "server_managed_fields": [
+          {
+            "name": "account_number",
+            "behavior": "Generated by the database: a unique 10-digit number. Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "company_id",
+            "behavior": "Set to your company by the API. Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "created_at",
+            "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "id",
+            "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+          },
+          {
+            "name": "updated_at",
+            "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+          }
+        ]
+      },
+      "payload_examples": {
+        "required_only": {
+          "first_name": "Jane"
+        },
+        "all_writable_fields": {
+          "auto_messages_email_off": true,
+          "auto_messages_sms_off": true,
+          "birthday": "2026-09-25",
+          "company": null,
+          "company_address": "350 5th Ave, New York, NY 10118",
+          "email": "jane.doe@example.com",
+          "first_name": "Jane",
+          "last_name": "Doe",
+          "notes": "Client requested a child seat.",
+          "preferences": null,
+          "primary_phone": "+1-555-123-4567",
+          "secondary_phone": "+1-555-123-4567"
+        }
+      },
+      "responses": {
+        "201": {
+          "status": "201 Created",
+          "description": "The body's data is the new record with all of its columns. If the request contained server-set fields, a rejected_fields array lists the ones that were ignored."
+        }
+      }
+    }
+  ]
+}
+
+
+
+{
+  "id": "create_trip_passenger",
+  "method": "POST",
+  "path": "/v1/trip_passengers",
+  "base_url": "https://api.kymark.app/functions/v1/public-api",
+  "full_url": "https://api.kymark.app/functions/v1/public-api/v1/trip_passengers",
+  "summary": "Create a trip passenger",
+  "description": "Adds a new trip passenger record to your company and returns it.",
+  "supports_arrays": false,
+  "authentication": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-API-Key",
+    "description": "An active API key for your company, sent in the X-API-Key header. Requests count toward the key's daily rate limit."
+  },
+  "headers": [
+    {
+      "name": "X-API-Key",
+      "required": true,
+      "value": "your-api-key"
+    },
+    {
+      "name": "Content-Type",
+      "required": true,
+      "value": "application/json"
+    }
+  ],
+  "parameters": {
+    "path": [],
+    "query": []
+  },
+  "request_body": {
+    "required_fields": [
+      "first_name",
+      "trip_id"
+    ],
+    "writable_fields": [
+      {
+        "name": "customer_passenger_id",
+        "type": "string",
+        "format": "uuid",
+        "required": false,
+        "nullable": true,
+        "rules": "ID of an existing record in /v1/customer_passengers that belongs to your company. May be null.",
+        "example": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10"
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "required": false,
+        "nullable": true,
+        "rules": "May be null.",
+        "example": "jane.doe@example.com"
+      },
+      {
+        "name": "first_name",
+        "type": "string",
+        "required": true,
+        "nullable": false,
+        "rules": null,
+        "example": "Jane"
+      },
+      {
+        "name": "last_name",
+        "type": "string",
+        "required": false,
+        "nullable": true,
+        "rules": "May be null.",
+        "example": "Doe"
+      },
+      {
+        "name": "phone",
+        "type": "string",
+        "required": false,
+        "nullable": true,
+        "rules": "May be null.",
+        "example": "+1-555-123-4567"
+      },
+      {
+        "name": "phone_type",
+        "type": "enum",
+        "enum_values": [
+          "mobile",
+          "home",
+          "work",
+          "other"
+        ],
+        "required": false,
+        "nullable": true,
+        "rules": "One of: mobile, home, work, other. May be null.",
+        "example": "mobile"
+      },
+      {
+        "name": "save_for_future",
+        "type": "boolean",
+        "required": false,
+        "nullable": true,
+        "rules": "May be null.",
+        "example": true
+      },
+      {
+        "name": "trip_id",
+        "type": "string",
+        "format": "uuid",
+        "required": true,
+        "nullable": false,
+        "rules": "ID of an existing record in /v1/trips that belongs to your company (from GET /v1/trips).",
+        "example": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10"
+      }
+    ],
+    "server_managed_fields": [
+      {
+        "name": "company_id",
+        "behavior": "Set to your company by the API. Dropped and listed in rejected_fields if sent."
+      },
+      {
+        "name": "created_at",
+        "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+      },
+      {
+        "name": "id",
+        "behavior": "Set automatically (database default). Dropped and listed in rejected_fields if sent."
+      }
+    ]
+  },
+  "payload_examples": {
+    "required_only": {
+      "first_name": "Jane",
+      "trip_id": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10"
+    },
+    "all_writable_fields": {
+      "customer_passenger_id": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10",
+      "email": "jane.doe@example.com",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "phone": "+1-555-123-4567",
+      "phone_type": "mobile",
+      "save_for_future": true,
+      "trip_id": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b8a9c10"
+    }
+  },
+  "responses": {
+    "201": {
+      "status": "201 Created",
+      "description": "The body's data is the new record with all of its columns. If the request contained server-set fields, a rejected_fields array lists the ones that were ignored."
+    }
+  }
+}

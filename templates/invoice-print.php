@@ -20,9 +20,19 @@ $admin_email  = get_option( 'admin_email' );
 $currency     = $company['currency_symbol'];
 
 // 3. Récupération des données de la réservation
-$customer_name  = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client';
-$customer_email = get_post_meta( $booking_id, '_etb_customer_email', true ) ?: 'Non renseigné';
-$customer_phone = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: 'Non renseigné';
+$customer_name   = get_post_meta( $booking_id, '_etb_customer_name', true ) ?: 'Client';
+$customer_email  = get_post_meta( $booking_id, '_etb_customer_email', true ) ?: 'Non renseigné';
+$customer_phone  = get_post_meta( $booking_id, '_etb_customer_phone', true ) ?: 'Non renseigné';
+$booker_type     = get_post_meta( $booking_id, '_etb_booker_type', true ) ?: '';
+$booker_name     = get_post_meta( $booking_id, '_etb_booker_name', true ) ?: '';
+$booker_email    = get_post_meta( $booking_id, '_etb_booker_email', true ) ?: '';
+$booker_phone    = get_post_meta( $booking_id, '_etb_booker_phone', true ) ?: '';
+$billing_company = get_post_meta( $booking_id, '_etb_billing_company', true ) ?: '';
+$billing_address = get_post_meta( $booking_id, '_etb_billing_address', true ) ?: '';
+$has_booker      = ( 'guest' === $booker_type && ( '' !== trim( $booker_email ) || '' !== trim( $booker_name ) ) );
+$billed_name     = $has_booker ? ( $booker_name ?: $customer_name ) : $customer_name;
+$billed_email    = $has_booker ? ( $booker_email ?: $customer_email ) : $customer_email;
+$billed_phone    = $has_booker ? ( $booker_phone ?: $customer_phone ) : $customer_phone;
 $booking_date   = get_post_meta( $booking_id, '_etb_booking_date', true );
 $booking_time   = get_post_meta( $booking_id, '_etb_booking_time', true );
 $pickup_address = get_post_meta( $booking_id, '_etb_pickup_address', true ) ?: 'Non renseigné';
@@ -136,9 +146,18 @@ $invoice_date   = get_the_date( 'd/m/Y', $booking_id );
         <div class="invoice-parties">
             <div class="party-card">
                 <h3>Facturé à</h3>
-                <strong><?php echo esc_html( $customer_name ); ?></strong>
-                <p>📞 <?php echo esc_html( $customer_phone ); ?></p>
-                <p>✉️ <?php echo esc_html( $customer_email ); ?></p>
+                <strong><?php echo esc_html( $billed_name ); ?></strong>
+                <?php if ( ! empty( $billing_company ) ) : ?>
+                    <p>🏢 <?php echo esc_html( $billing_company ); ?></p>
+                <?php endif; ?>
+                <?php if ( ! empty( $billing_address ) ) : ?>
+                    <p>📍 <?php echo esc_html( $billing_address ); ?></p>
+                <?php endif; ?>
+                <p>📞 <?php echo esc_html( $billed_phone ); ?></p>
+                <p>✉️ <?php echo esc_html( $billed_email ); ?></p>
+                <?php if ( $has_booker ) : ?>
+                    <p style="margin-top: 6px;">👤 <strong>Passager :</strong> <?php echo esc_html( $customer_name ); ?></p>
+                <?php endif; ?>
             </div>
             <div class="party-card">
                 <h3>Détails de la mission</h3>
