@@ -364,4 +364,69 @@ class ETB_Kymark_Test extends WP_UnitTestCase {
 		$this->assertCount( 1, $sent );
 		$this->assertSame( 'john@example.com', $sent[0]['to'] );
 	}
+
+	public function test_send_booking_sends_distinct_labels_for_free_and_paid_child_seats() {
+		$fee_posts = array();
+
+		add_filter( 'pre_http_request', function ( $preempt, $args, $url ) use ( &$fee_posts ) {
+			$body = isset( $args['body'] ) ? json_decode( $args['body'], true ) : null;
+
+			if ( false !== strpos( $url, '/customers?search=' ) ) {
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => wp_json_encode( array( 'data' => array( array( 'id' => 'cust-uuid-1', 'email' => 'jane.passenger@example.com' ) ) ) ),
+				);
+			}
+			if ( preg_match( '#/trips$#', $url ) ) {
+				return array(
+					'response' => array( 'code' => 201 ),
+					'body'     => wp_json_encode( array( 'data' => array( 'id' => 'trip-uuid-seats' ) ) ),
+				);
+			}
+			if ( preg_match( '#/shuttle_bookings$#', $url ) ) {
+				return array(
+					'response' => array( 'code' => 201 ),
+					'body'     => wp_json_encode( array( 'data' => array( 'id' => 'shuttle-uuid-seats' ) ) ),
+				);
+			}
+			if ( preg_match( '#/trip_fees_discounts$#', $url ) ) {
+				$fee_posts[] = $body;
+				return array(
+					'response' => array( 'code' => 201 ),
+					'body'     => wp_json_encode( array( 'data' => array( 'id' => 'fee-uuid-' . count( $fee_posts ) ) ) ),
+				);
+			}
+
+			return array(
+				'response' => array( 'code' => 201 ),
+				'body'     => wp_json_encode( array( 'data' => array( 'id' => 'generic-uuid' ) ) ),
+			);
+		}, 10, 3 );
+
+		$data = $this->base_booking_data( array(
+			'baby_seat_count'    => 2, // 1 free + 1 paid
+			'booster_seat_count' => 3, // 2 free + 1 paid
+		) );
+
+		$ok = ETB_Kymark::send_booking( $this->booking_id, $data );
+		$this->assertTrue( $ok );
+
+		$this->assertCount( 4, $fee_posts );
+
+		$this->assertSame( 'Baby Seat (extra)', $fee_posts[0]['label'] );
+		$this->assertEquals( 50.0, $fee_posts[0]['value'] );
+		$this->assertSame( 1, $fee_posts[0]['quantity'] );
+
+		$this->assertSame( 'Baby Seat', $fee_posts[1]['label'] );
+		$this->assertEquals( 0.0, $fee_posts[1]['value'] );
+		$this->assertSame( 1, $fee_posts[1]['quantity'] );
+
+		$this->assertSame( 'Booster (extra)', $fee_posts[2]['label'] );
+		$this->assertEquals( 50.0, $fee_posts[2]['value'] );
+		$this->assertSame( 1, $fee_posts[2]['quantity'] );
+
+		$this->assertSame( 'Booster', $fee_posts[3]['label'] );
+		$this->assertEquals( 0.0, $fee_posts[3]['value'] );
+		$this->assertSame( 2, $fee_posts[3]['quantity'] );
+	}
 }
