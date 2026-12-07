@@ -35,6 +35,16 @@
 
         if (!fleetSection) return;
 
+        /* La flotte s'affiche DANS la zone dépliée du widget, à la place des instructions.
+           On déplace la section dans le panneau une seule fois : tous les ID, sélecteurs et
+           écouteurs posés par les autres modules restent valides (les nœuds sont conservés). */
+        const hintPanel = quickRoot.querySelector('#etb-pc-hint');
+        const hintInner = hintPanel ? hintPanel.querySelector('.etb-pc-hint-inner') : null;
+
+        if (hintPanel && hintInner && fleetSection.parentNode !== hintInner) {
+            hintInner.appendChild(fleetSection);
+        }
+
         // Empreinte des champs qui influencent le prix. Sert à savoir si le client a réellement
         // modifié quelque chose depuis le dernier « Show Prices » (ouvrir puis fermer le sélecteur
         // d'heure sans rien changer ne doit pas re-masquer la flotte).
@@ -61,6 +71,11 @@
             shownSnapshot = pendingSnapshot || snapshot();
             pendingSnapshot = null;
 
+            // La zone étendue bascule en mode « véhicules » : les instructions disparaissent,
+            // et le panneau s'ouvre même si aucun champ n'a encore reçu le focus.
+            if (hintPanel) hintPanel.classList.add('is-fleet-open');
+            if (typeof ctx.pcRevealPanel === 'function') ctx.pcRevealPanel();
+
             if (el.classList.contains('etb-pc-revealed')) return; // déjà visible : simple actualisation
             el.classList.add('etb-pc-revealed');                  // déclenche l'animation d'apparition (CSS)
 
@@ -81,6 +96,7 @@
 
             fleetSection.style.display = 'none';
             fleetSection.classList.remove('etb-pc-revealed');
+            if (hintPanel) hintPanel.classList.remove('is-fleet-open');
             shownSnapshot = null;
 
             ctx.selectedCar = null;
@@ -147,7 +163,6 @@
          * n'a ni ce panneau ni ces écouteurs.
          * ================================================================== */
         const glassBar = quickRoot.querySelector('.etb-quick-glass-bar');
-        const hintPanel = quickRoot.querySelector('#etb-pc-hint');
 
         if (glassBar && hintPanel) {
             const HINT_BY_COL = {
@@ -206,6 +221,10 @@
                 // Filet de sécurité si aucun transitionend n'est émis.
                 window.setTimeout(once, 450);
             };
+
+            // Exposé à onFleetShown / hideFleet : le panneau doit s'ouvrir aussi au clic sur
+            // « Show Prices » quand le client n'a jamais focalisé un champ.
+            ctx.pcRevealPanel = reveal;
 
             const setHint = function (key) {
                 if (!key) return;

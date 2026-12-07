@@ -219,6 +219,44 @@
 }
 
 /* --------------------------------------------------------------------------
+   2bis. LA ZONE ÉTENDUE ACCUEILLE LA FLOTTE
+   Au clic sur « Show Prices », 16-price-checker.js déplace #etb-quick-fleet-section
+   dans le panneau et pose .is-fleet-open : les instructions disparaissent et les
+   cartes véhicules prennent leur place, dans la même plaque de verre.
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-pc-hint.is-fleet-open[data-active] .etb-pc-hint-item,
+.etb-price-checker .etb-pc-hint.is-fleet-open[data-active] .etb-pc-hint-item[data-hint] {
+    display: none !important;
+    animation: none !important;
+}
+
+/* La hauteur n'est plus figée : ce sont les cartes qui la donnent */
+.etb-price-checker .etb-pc-hint.is-fleet-open .etb-pc-hint-inner {
+    overflow: visible !important;
+    padding: 14px 12px 4px !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-fleet-open .etb-quick-fleet-wrapper {
+    margin-top: 0 !important;
+}
+
+/* Une carte ne doit jamais déborder du panneau sur les petits écrans */
+.etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+}
+
+@media (max-width: 768px) {
+    .etb-price-checker .etb-pc-hint.is-fleet-open .etb-pc-hint-inner {
+        padding: 10px 8px 2px !important;
+    }
+
+    .etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
    3. FLOTTE DE VÉHICULES
    -------------------------------------------------------------------------- */
 
@@ -254,5 +292,136 @@
 
     .etb-price-checker .etb-quick-fleet-wrapper.etb-pc-revealed {
         animation: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   4. CARTES VÉHICULES COMPACTES (dans la zone étendue uniquement)
+   Objectif : faire tenir toute la flotte dans le panneau sans le faire grandir.
+   - Le type de véhicule remonte dans l'image, en pastille de verre (haut gauche).
+   - Plus de hauteur minimale fixe ni d'air mort : la carte se règle sur son contenu.
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-quick-car-item {
+    min-height: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    border-radius: 16px !important;
+}
+
+.etb-price-checker .etb-quick-card-hero {
+    height: 122px !important;
+    border-radius: 16px 16px 0 0 !important;
+}
+
+/* L'image respire moins : on récupère de la hauteur sur le haut de la carte */
+.etb-price-checker .etb-quick-img-box .etb-img-static {
+    padding: 12px 16px 8px 16px !important;
+}
+
+/* Pastille « type de véhicule » posée sur l'image, fond flouté */
+.etb-price-checker .etb-quick-card-hero .etb-quick-car-type {
+    position: absolute !important;
+    top: 10px !important;
+    left: 10px !important;
+    z-index: 6 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    max-width: calc(100% - 64px) !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 999px !important;
+    background: rgba(14, 14, 18, 0.42) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+    backdrop-filter: blur(12px) saturate(150%) !important;
+    color: #ffffff !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.03em !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.8) !important;
+}
+
+[data-etb-theme="light"] .etb-price-checker .etb-quick-card-hero .etb-quick-car-type,
+.etb-price-checker[data-etb-theme="light"] .etb-quick-card-hero .etb-quick-car-type {
+    background: rgba(255, 255, 255, 0.68) !important;
+    border-color: rgba(13, 13, 13, 0.08) !important;
+    color: var(--etb-text-primary, #343333) !important;
+    box-shadow: 0 6px 16px -12px rgba(13, 13, 13, 0.5) !important;
+}
+
+/* Corps resserré : le nom passe juste sous l'image, sans marge morte */
+.etb-price-checker .etb-quick-card-body {
+    padding: 11px 13px 12px 13px !important;
+}
+
+.etb-price-checker .etb-quick-car-title {
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 5px 0 !important;
+}
+
+.etb-price-checker .etb-quick-specs {
+    gap: 8px !important;
+    font-size: 12px !important;
+    margin-bottom: 8px !important;
+}
+
+.etb-price-checker .etb-spec-item {
+    gap: 5px !important;
+}
+
+.etb-price-checker .etb-spec-item svg {
+    width: 15px !important;
+    height: 15px !important;
+}
+
+.etb-price-checker .etb-quick-card-footer {
+    gap: 8px !important;
+}
+
+.etb-price-checker .etb-quick-amount {
+    font-size: 21px !important;
+}
+
+.etb-price-checker .etb-quick-currency {
+    font-size: 14px !important;
+}
+
+.etb-price-checker .etb-quick-all-inclusive {
+    font-size: 10px !important;
+    margin-top: 1px !important;
+}
+
+.etb-price-checker .etb-quick-select-btn {
+    padding: 7px 16px !important;
+    font-size: 12px !important;
+}
+
+/* Le titre de section ne mange plus la hauteur du panneau */
+.etb-price-checker .etb-pc-hint .etb-quick-fleet-heading {
+    margin: 0 0 10px 0 !important;
+    padding: 7px 10px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.06em !important;
+}
+
+/* Une carte plus étroite : toute la flotte tient sur une seule rangée */
+.etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
+    gap: 12px !important;
+    grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)) !important;
+}
+
+@media (max-width: 768px) {
+    .etb-price-checker .etb-quick-card-hero {
+        height: 132px !important;
+    }
+
+    .etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
+        grid-template-columns: 1fr !important;
     }
 }
