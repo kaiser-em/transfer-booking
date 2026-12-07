@@ -410,10 +410,18 @@
     letter-spacing: 0.06em !important;
 }
 
-/* Une carte plus étroite : toute la flotte tient sur une seule rangée */
+/* Trois cartes par rangée (3 en haut, 3 en bas) : les largeurs restent identiques
+   d'une rangée à l'autre, donc les cartes se lisent comme une grille régulière. */
 .etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
     gap: 12px !important;
-    grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    justify-items: stretch !important;
+}
+
+@media (max-width: 1024px) {
+    .etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
 }
 
 @media (max-width: 768px) {
