@@ -2697,7 +2697,8 @@ button#etb-chk-submit-quote-btn {
 }
 
 
-button#etb-chk-submit-btn {
+button#etb-chk-submit-btn,
+button#etb-chk-request-btn {
     padding: 10px 10px !important;
 }
 

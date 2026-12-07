@@ -11,7 +11,13 @@
 
     etbApp.checkout.register('order-dispatch', function (ctx) {
         const { escapeHtml, etbT } = etbApp.utils;
-        const { checkoutRoot, formEl, submitText, step1Panel, step2Panel, backToStep1Btn } = ctx;
+        const { checkoutRoot, formEl, submitText, requestText, step1Panel, step2Panel, backToStep1Btn } = ctx;
+
+        const getIdleMainLabel = () => {
+            if (ctx.isUrgentRide) return etbT('Request Urgent Booking');
+            if (ctx.isSpecialApprovalFlow || ctx.isQuoteRide) return etbT('Submit Request');
+            return etbT('Book & Pay');
+        };
 
         // 11. Lien retour : Revenir à l'Étape 1 (Coordonnées)
         if (backToStep1Btn) {
@@ -20,7 +26,11 @@
                 if (step2Panel) step2Panel.style.display = 'none';
                 if (step1Panel) step1Panel.style.display = 'block';
                 ctx.currentCheckoutStep = 1;
-                if (submitText) submitText.textContent = ctx.isQuoteRide ? etbT('Submit Quote Request') : etbT('Continue to Payment');
+                if (ctx.isSpecialApprovalFlow && requestText) {
+                    requestText.textContent = getIdleMainLabel();
+                } else if (submitText && !ctx.isSpecialApprovalFlow) {
+                    submitText.textContent = getIdleMainLabel();
+                }
                 checkoutRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         }
@@ -30,8 +40,11 @@
             // Force la synchronisation des données de l'onglet actif juste avant l'envoi
             if (typeof window.etbForceSyncActiveLeg === 'function') window.etbForceSyncActiveLeg();
 
-            const originalBtnText = ctx.isQuoteRide ? etbT('Submit Quote Request') : etbT('Continue to Payment');
-            if (submitText) submitText.textContent = isPayLater ? etbT('Registering...') : etbT('Dispatching ...');
+            if (ctx.isSpecialApprovalFlow && requestText) {
+                requestText.textContent = etbT('Dispatching ...');
+            } else if (submitText && !ctx.isSpecialApprovalFlow) {
+                submitText.textContent = isPayLater ? etbT('Registering...') : etbT('Dispatching ...');
+            }
 
             const emailVal = checkoutRoot.querySelector('#etb-passenger-email')?.value.trim() || '';
             const tipVal   = checkoutRoot.querySelector('#etb-chk-tip-amount')?.value || '0';
@@ -90,8 +103,9 @@
                     const isUrgentBooking    = formData.get('etb_is_urgent') === '1';
                     const isUponRequest      = formData.get('etb_is_upon_request') === '1';
 
-                    // On ne redirige PAS si c'est urgent ou upon request
-                    if (!ctx.isQuoteRide && !isExplicitPayLater && !isUrgentBooking && !isUponRequest && res.data && res.data.payment_url) {
+                    // On ne redirige PAS si c'est urgent, upon request, quote ou validation manuelle serveur
+                    const serverManualApproval = !!(res.data && res.data.requires_manual_approval);
+                    if (!ctx.isQuoteRide && !ctx.isSpecialApprovalFlow && !isExplicitPayLater && !isUrgentBooking && !isUponRequest && !serverManualApproval && res.data && res.data.payment_url) {
                         if (submitText) submitText.textContent = etbT('Opening Payment...');
                         window.location.href = res.data.payment_url;
                         return;

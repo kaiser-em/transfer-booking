@@ -64,6 +64,11 @@
 
         // 2. Fonction de recalcul du total incluant sièges enfants et pourboire
         const recalculateTotalWithTip = (tipPercent) => {
+            const isManualFlow = !!(ctx.isSpecialApprovalFlow || ctx.isUrgentRide || ctx.isUponRequestRide || ctx.isQuoteRide);
+            if (isManualFlow) {
+                tipPercent = 0;
+            }
+
             if (ctx.isQuoteRide) {
                 if (tipRow) {
                     tipRow.classList.remove('is-visible');
@@ -84,7 +89,7 @@
             const seatsFee = calculateChildSeatsFee();
 
             // Le pourboire se calcule STRICTEMENT sur le tarif de transport (Base Fare), jamais sur les sièges enfants
-            const tipVal = Math.round((ctx.baseNumericPrice * (tipPercent / 100)) * 100) / 100;
+            const tipVal = isManualFlow ? 0 : Math.round((ctx.baseNumericPrice * (tipPercent / 100)) * 100) / 100;
             if (tipAmountInput) tipAmountInput.value = tipVal.toFixed(2);
 
             const subtotalBeforeTip = ctx.baseNumericPrice + seatsFee;
@@ -124,7 +129,7 @@
                 if (payTotalDueEl) payTotalDueEl.textContent = subtotalFormatted;
             }
 
-            if (ctx.currentCheckoutStep === 2 && submitText) {
+            if (ctx.currentCheckoutStep === 2 && submitText && !isManualFlow) {
                 const finalBtnTotal = (tipVal > 0) ? formattedTotal : (subtotalBeforeTip.toFixed(2) + ' ' + currency);
                 submitText.textContent = etbT('Pay %s Now').replace('%s', finalBtnTotal);
             }

@@ -19,6 +19,10 @@
         ctx.submitBtn = submitBtn;
         const submitText      = checkoutRoot.querySelector('#etb-chk-submit-text');
         ctx.submitText = submitText;
+        const requestBtn      = checkoutRoot.querySelector('#etb-chk-request-btn');
+        ctx.requestBtn = requestBtn;
+        const requestText     = checkoutRoot.querySelector('#etb-chk-request-text');
+        ctx.requestText = requestText;
         const submitQuoteBtn  = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
         ctx.submitQuoteBtn = submitQuoteBtn;
         const whatsappBtn     = checkoutRoot.querySelector('#etb-chk-whatsapp-btn');

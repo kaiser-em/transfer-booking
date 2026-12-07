@@ -188,7 +188,8 @@
                             if (!targetCard) return;
                             var kymarkPrice = Math.round((Number(item.price) || 0) * 100) / 100;
                             var selBtn    = targetCard.querySelector('.etb-quick-select-btn');
-                            var isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1';
+                            var isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1'
+                                || targetCard.getAttribute('data-upon-request') === '1';
 
                             if (isTransferQuoteOnly) {
                                 targetCard.dataset.calculatedPrice = kymarkPrice > 0 ? kymarkPrice : 'Custom Quote';
@@ -308,7 +309,8 @@
                                 var selBtn    = targetCard.querySelector('.etb-quick-select-btn');
 
                                 // Vérification du forçage Upon Request
-                                var isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1';
+                                var isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1'
+                                || targetCard.getAttribute('data-upon-request') === '1';
 
                                 if (isTransferQuoteOnly) {
                                     // --- MODE UPON REQUEST ---

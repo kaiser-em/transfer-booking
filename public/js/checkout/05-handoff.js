@@ -12,7 +12,7 @@
     etbApp.checkout.register('handoff', function (ctx) {
         const { etbT } = etbApp.utils;
         const {
-            checkoutRoot, submitText, modeInput, pickupInput, dropoffInput, durationInput,
+            checkoutRoot, modeInput, pickupInput, dropoffInput, durationInput,
             dateInput, timeInput, vehicleIdInput, priceInput, airportCard, occasionCard,
             paxInputEl, paxHint, bagInputEl, cabinBagInputEl, payTipRowEl, sumPax, sumBag,
             sumPickup, sumDropoff, sumDropoffRow, sumDuration, sumDurationRow, sumDatetime,
@@ -23,22 +23,29 @@
         const hydrateFromHandoff = () => {
             const urlParams = new URLSearchParams(window.location.search);
             let sessionData = {};
+            let quickState  = {};
 
             try {
                 const rawSession = sessionStorage.getItem('etb_checkout_data');
-                if (rawSession) sessionData = JSON.parse(rawSession);
+                if (rawSession) sessionData = JSON.parse(rawSession) || {};
             } catch (e) {}
 
-            // Lecture prioritaire des champs scellés par le serveur dans le template HTML
-            const tripMode    = (modeInput && modeInput.value) ? modeInput.value : (urlParams.get('mode') || sessionData.mode || 'transfer');
-            const pickupAddr  = (pickupInput && pickupInput.value) ? pickupInput.value : (urlParams.get('pickup') || sessionData.pickup || '');
-            const dropoffAddr = (dropoffInput && dropoffInput.value) ? dropoffInput.value : (urlParams.get('dropoff') || sessionData.dropoff || '');
-            const durVal      = (durationInput && durationInput.value) ? durationInput.value : (urlParams.get('duration') || sessionData.duration || '4');
-            const dateVal     = (dateInput && dateInput.value) ? dateInput.value : (urlParams.get('date') || sessionData.date || '');
-            const timeVal     = (timeInput && timeInput.value) ? timeInput.value : (urlParams.get('time') || sessionData.time || '');
-            const vehicleId   = (vehicleIdInput && vehicleIdInput.value) ? vehicleIdInput.value : (urlParams.get('vehicle_id') || sessionData.vehicle_id || '');
+            try {
+                const rawQuick = sessionStorage.getItem('etb_quick_form_state');
+                if (rawQuick) quickState = JSON.parse(rawQuick) || {};
+            } catch (e) {}
 
-            // Récupération du prix : input scellé PHP > session > défaut
+            // Lecture prioritaire des champs scellés par le serveur dans le template HTML,
+            // avec repli sur URL, etb_checkout_data, puis etb_quick_form_state.
+            const tripMode    = (modeInput && modeInput.value) ? modeInput.value : (urlParams.get('mode') || sessionData.mode || quickState.mode || 'transfer');
+            const pickupAddr  = (pickupInput && pickupInput.value) ? pickupInput.value : (urlParams.get('pickup') || sessionData.pickup || quickState.pickup || '');
+            const dropoffAddr = (dropoffInput && dropoffInput.value) ? dropoffInput.value : (urlParams.get('dropoff') || sessionData.dropoff || quickState.dropoff || '');
+            const durVal      = (durationInput && durationInput.value) ? durationInput.value : (urlParams.get('duration') || sessionData.duration || quickState.duration || '4');
+            const dateVal     = (dateInput && dateInput.value) ? dateInput.value : (urlParams.get('date') || sessionData.date || quickState.date || '');
+            const timeVal     = (timeInput && timeInput.value) ? timeInput.value : (urlParams.get('time') || sessionData.time || quickState.time || '');
+            const vehicleId   = (vehicleIdInput && vehicleIdInput.value && vehicleIdInput.value !== '0') ? vehicleIdInput.value : (urlParams.get('vehicle_id') || sessionData.vehicle_id || '');
+
+            // Récupération du prix : input scellé PHP > URL > session > défaut
             let rawPrice = (priceInput && priceInput.value && priceInput.value !== '0') ? priceInput.value : (urlParams.get('price') || sessionData.price || '');
             if (!rawPrice) rawPrice = 'Custom Quote';
 
@@ -119,16 +126,20 @@
             const guaranteesBoxEl = checkoutRoot.querySelector('.etb-chk-guarantees');
 
             // Seuil d'urgence identique au serveur (réglage min_delay, 24 h par défaut)
-            const minDelayHours = (typeof etbAjax !== 'undefined' && etbAjax.min_delay_hours)
-                ? (parseInt(etbAjax.min_delay_hours, 10) || 24)
+            const rawMinDelay = (typeof etbAjax !== 'undefined' && etbAjax.min_delay_hours !== undefined && etbAjax.min_delay_hours !== '')
+                ? parseInt(etbAjax.min_delay_hours, 10)
                 : 24;
+            const minDelayHours = isNaN(rawMinDelay) ? 24 : rawMinDelay;
 
             // Détection dynamique de l'urgence (seuil min_delay) sur TOUS les trajets du panier
             const checkIsUrgentCheckout = () => {
+                if (minDelayHours <= 0) return false;
+
                 const evaluateHoursDiff = (dateStr, timeStr) => {
-                    if (!dateStr || !timeStr || timeStr === '-- : --') return 999;
+                    if (!dateStr) return 999;
+                    const normalizedTime = (!timeStr || timeStr === '-- : --') ? '09:00' : String(timeStr).trim();
                     let h = 9, m = 0;
-                    const cleanTime = timeStr.toUpperCase();
+                    const cleanTime = normalizedTime.toUpperCase();
                     if (cleanTime.includes('AM') || cleanTime.includes('PM')) {
                         const parts = cleanTime.split(/\s+/);
                         const hm = (parts[0] || '').split(':');
@@ -142,7 +153,7 @@
                         m = parseInt(hm[1], 10) || 0;
                     }
 
-                    const dParts = dateStr.split('-');
+                    const dParts = String(dateStr).split('-');
                     if (dParts.length !== 3) return 999;
 
                     const pickupDate = new Date(parseInt(dParts[0], 10), parseInt(dParts[1], 10) - 1, parseInt(dParts[2], 10), h, m, 0);
@@ -150,19 +161,27 @@
                     return (pickupDate.getTime() - now.getTime()) / (1000 * 60 * 60);
                 };
 
-                // 1. Multi-trajet : analyse de chaque trajet du panier mémorisé en session
-                // (uniquement en multi-trajets, pour éviter qu'un ancien panier ne fausse
-                // la détection d'un checkout mono-trajet).
+                const isUrgentDiff = (diffH) => diffH >= -0.05 && diffH < minDelayHours;
+
+                // 1. Multi-trajet : analyse des onglets rendus en PHP et du panier mémorisé en session
                 const isMultiTripOrder = checkoutRoot.querySelector('#etb-chk-is-multi-trip')?.value === '1';
                 if (isMultiTripOrder) {
+                    const legBtns = checkoutRoot.querySelectorAll('.etb-chk-leg-tab-btn');
+                    for (let i = 0; i < legBtns.length; i++) {
+                        const d = legBtns[i].dataset.rawDate || '';
+                        const t = legBtns[i].dataset.rawTime || '';
+                        if (isUrgentDiff(evaluateHoursDiff(d, t))) {
+                            return true;
+                        }
+                    }
+
                     try {
                         const storedCart = sessionStorage.getItem('etb_cart_trips');
                         if (storedCart) {
                             const trips = JSON.parse(storedCart);
                             if (Array.isArray(trips) && trips.length > 0) {
                                 for (let i = 0; i < trips.length; i++) {
-                                    const diffH = evaluateHoursDiff(trips[i].date, trips[i].time);
-                                    if (diffH >= 0 && diffH < minDelayHours) {
+                                    if (isUrgentDiff(evaluateHoursDiff(trips[i].date, trips[i].time))) {
                                         return true; // AU MOINS UN trajet a lieu dans moins de min_delay -> Urgent !
                                     }
                                 }
@@ -174,24 +193,94 @@
                 // 2. Repli classique si mono-trajet
                 const rawDate = dateInput ? dateInput.value.trim() : '';
                 const rawTime = timeInput ? timeInput.value.trim() : '';
-                const singleDiff = evaluateHoursDiff(rawDate, rawTime);
-                return singleDiff >= 0 && singleDiff < minDelayHours;
+                return isUrgentDiff(evaluateHoursDiff(rawDate, rawTime));
             };
 
-            const isUrgentInput  = checkoutRoot.querySelector('#etb-chk-is-urgent');
-            const urgentNoticeEl = checkoutRoot.querySelector('#etb-chk-urgent-notice-box');
-            const payLaterWrap   = checkoutRoot.querySelector('#etb-chk-pay-later-wrap');
-            const uponRequestInput = checkoutRoot.querySelector('#etb-chk-is-upon-request'); // <-- NOUVEAU
+            const isUrgentInput    = checkoutRoot.querySelector('#etb-chk-is-urgent');
+            const urgentNoticeEl   = checkoutRoot.querySelector('#etb-chk-urgent-notice-box');
+            const uponNoticeEl     = checkoutRoot.querySelector('#etb-chk-upon-request-notice');
+            const payLaterWrap     = checkoutRoot.querySelector('#etb-chk-pay-later-wrap');
+            const uponRequestInput = checkoutRoot.querySelector('#etb-chk-is-upon-request');
 
-            const isUrgentRide = checkIsUrgentCheckout() || (isUrgentInput && isUrgentInput.value === '1');
-            const isUponRequestRide = (uponRequestInput && uponRequestInput.value === '1'); // <-- NOUVEAU
+            const isUrgentFallback = (urlParams.get('is_urgent') === '1') || (sessionData.is_urgent === true || sessionData.is_urgent === '1');
+            const isUponFallback   = (urlParams.get('is_upon_request') === '1') || (sessionData.is_upon_request === true || sessionData.is_upon_request === '1');
+
+            const isUrgentRide      = checkIsUrgentCheckout() || (isUrgentInput && isUrgentInput.value === '1') || isUrgentFallback;
+            const isUponRequestRide = (uponRequestInput && uponRequestInput.value === '1') || isUponFallback;
+
+            ctx.isUrgentRide          = isUrgentRide;
+            ctx.isUponRequestRide     = isUponRequestRide;
+            ctx.isSpecialApprovalFlow = !!(ctx.isQuoteRide || isUrgentRide || isUponRequestRide);
 
             if (isUrgentInput) isUrgentInput.value = isUrgentRide ? '1' : '0';
+            if (uponRequestInput) uponRequestInput.value = isUponRequestRide ? '1' : '0';
             if (urgentNoticeEl) urgentNoticeEl.style.display = isUrgentRide ? 'block' : 'none';
-            if (payLaterWrap && (isUrgentRide || isUponRequestRide)) payLaterWrap.style.display = 'none';
+            if (uponNoticeEl) uponNoticeEl.style.display = isUponRequestRide ? 'block' : 'none';
+            if (payLaterWrap && ctx.isSpecialApprovalFlow) payLaterWrap.style.display = 'none';
 
-            // 💡 SÉCURITÉ : Masquage des pourboires pour Devis, Urgent et Upon Request
-            if (ctx.isQuoteRide || isUrgentRide || isUponRequestRide) {
+            // Helper DOM : supprime tout bouton de paiement immédiat ("Book & Pay" / "Submit Request secondaire")
+            // et s'assure que le bouton unique de demande (#etb-chk-request-btn) est présent avant WhatsApp.
+            const ensureManualRequestButton = (labelText) => {
+                const legacySubmitBtn = checkoutRoot.querySelector('#etb-chk-submit-btn');
+                if (legacySubmitBtn) legacySubmitBtn.remove();
+                const legacyQuoteBtn = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
+                if (legacyQuoteBtn) legacyQuoteBtn.remove();
+
+                ctx.submitBtn = null;
+                ctx.submitText = null;
+                ctx.submitQuoteBtn = null;
+                ctx.submitQuoteText = null;
+
+                if (ctx.step2Panel) {
+                    ctx.step2Panel.style.display = 'none';
+                    ctx.currentCheckoutStep = 1;
+                }
+
+                let requestBtnEl = checkoutRoot.querySelector('#etb-chk-request-btn');
+                if (!requestBtnEl) {
+                    const actionsContainer = checkoutRoot.querySelector('.etb-chk-action-buttons');
+                    if (actionsContainer) {
+                        requestBtnEl = document.createElement('button');
+                        requestBtnEl.type = 'button';
+                        requestBtnEl.className = 'etb-chk-submit-btn etb-chk-request-btn';
+                        requestBtnEl.id = 'etb-chk-request-btn';
+
+                        const textSpan = document.createElement('span');
+                        textSpan.id = 'etb-chk-request-text';
+                        const subSpan = document.createElement('span');
+                        subSpan.className = 'etb-chk-subtitle';
+                        subSpan.textContent = etbT('Reply within 1h');
+                        const iconSpan = document.createElement('span');
+                        iconSpan.className = 'dashicons dashicons-arrow-right-alt2';
+
+                        requestBtnEl.appendChild(textSpan);
+                        requestBtnEl.appendChild(subSpan);
+                        requestBtnEl.appendChild(iconSpan);
+
+                        const waBtnEl = actionsContainer.querySelector('#etb-chk-whatsapp-btn');
+                        if (waBtnEl) {
+                            actionsContainer.insertBefore(requestBtnEl, waBtnEl);
+                        } else {
+                            actionsContainer.appendChild(requestBtnEl);
+                        }
+                    }
+                }
+
+                if (requestBtnEl) {
+                    const reqTextEl = requestBtnEl.querySelector('#etb-chk-request-text');
+                    if (reqTextEl) reqTextEl.textContent = labelText;
+                    const reqSubEl = requestBtnEl.querySelector('.etb-chk-subtitle');
+                    if (reqSubEl) {
+                        reqSubEl.textContent = etbT('Reply within 1h');
+                        reqSubEl.style.display = '';
+                    }
+                    ctx.requestBtn = requestBtnEl;
+                    ctx.requestText = reqTextEl;
+                }
+            };
+
+            // 💡 SÉCURITÉ : Masquage des pourboires et suppression du flux "Book & Pay" pour Devis, Urgent et Upon Request
+            if (ctx.isSpecialApprovalFlow) {
                 if (tipSectionEl) tipSectionEl.style.setProperty('display', 'none', 'important');
                 if (tipAmountInput) tipAmountInput.value = '0'; // On remet à 0 par sécurité
 
@@ -205,44 +294,23 @@
                     payTipRowEl.style.setProperty('display', 'none', 'important');
                 }
 
-                // Cohérence UI : Urgent / Upon Request / Devis n'affichent que le bouton
-                // principal + WhatsApp. Si la page a été rendue en mode standard (3 boutons)
-                // mais que l'état réel est spécial, on retire l'action secondaire et on
-                // aligne l'icône/sous-titre du bouton principal.
-                const specialQuoteBtn = checkoutRoot.querySelector('#etb-chk-submit-quote-btn');
-                if (specialQuoteBtn) specialQuoteBtn.remove();
-                const specialMainBtn = checkoutRoot.querySelector('#etb-chk-submit-btn');
-                if (specialMainBtn) {
-                    const specialSubtitle = specialMainBtn.querySelector('.etb-chk-subtitle');
-                    if (specialSubtitle) {
-                        // Urgent / Upon Request / Devis : sous-titre "Reply within 1h"
-                        // (comme "Instant confirmation" sous Book & Pay).
-                        specialSubtitle.textContent = etbT('Reply within 1h');
-                        specialSubtitle.style.display = '';
-                    }
-                    const specialIcon = specialMainBtn.querySelector('.dashicons');
-                    if (specialIcon) {
-                        specialIcon.classList.remove('dashicons-lock');
-                        specialIcon.classList.add('dashicons-arrow-right-alt2');
-                    }
-                }
+                const requestLabel = isUrgentRide ? etbT('Request Urgent Booking') : etbT('Submit Request');
+                ensureManualRequestButton(requestLabel);
             }
 
-            if (ctx.isQuoteRide) {
-                if (submitText) submitText.textContent = etbT('Submit Request');
-            } else if (isUponRequestRide) {
-                if (submitText) submitText.textContent = etbT('Submit Request');
-            } else if (isUrgentRide) {
-                if (submitText) submitText.textContent = etbT('Request Availability');
+            if (ctx.isSpecialApprovalFlow) {
+                // Masquage de la ligne Base Fare uniquement quand le tarif est Custom Quote (redondant)
+                if (ctx.isQuoteRide && baseFareRowEl) {
+                    baseFareRowEl.style.setProperty('display', 'none', 'important');
+                }
 
-                // 3. Masquage de la ligne Base Fare redondante
-                if (baseFareRowEl) baseFareRowEl.style.setProperty('display', 'none', 'important');
+                // Libellé propre : "Estimated Rate" pour devis / urgent / upon request
+                if (totalLabelEl && (ctx.isQuoteRide || isUrgentRide)) {
+                    totalLabelEl.textContent = etbT('Estimated Rate');
+                }
 
-                // 4. Libellé propre : "Estimated Rate" au lieu de "Total (All Inclusive)"
-                if (totalLabelEl) totalLabelEl.textContent = etbT('Estimated Rate');
-
-                // 5. Engagements adaptés au devis
-                if (guaranteesBoxEl) {
+                // Engagements adaptés au flux de validation manuelle
+                if (isUrgentRide && guaranteesBoxEl) {
                     guaranteesBoxEl.innerHTML = `
                         <div class="etb-chk-guarantee-line">
                             <span class="dashicons dashicons-clock"></span>
@@ -441,8 +509,8 @@
                         }
                     }
 
-                    // Pourboire : cocher la pilule sauvegardée et recalculer le total
-                    if (cd.tip !== undefined) {
+                    // Pourboire : restaurer uniquement sur course standard (jamais en Urgent / Upon Request / Devis)
+                    if (!ctx.isSpecialApprovalFlow && cd.tip !== undefined) {
                         var tipPill = checkoutRoot.querySelector('.etb-tip-pill[data-tip="' + String(cd.tip) + '"]');
                         if (tipPill) {
                             checkoutRoot.querySelectorAll('.etb-tip-pill').forEach(function (p) { p.classList.remove('active'); });
@@ -466,43 +534,30 @@
                 }
             } catch (e) {}
 
-            // 💡 GESTION DE L'UPON REQUEST AU CHARGEMENT
-            const isUponRequestEl = checkoutRoot.querySelector('#etb-chk-is-upon-request');
-            const isUponRequest = isUponRequestEl && isUponRequestEl.value === '1';
-
-            if (isUponRequest) {
-                if (submitText) submitText.textContent = etbT('Request Availability');
-                if (payLaterWrap) payLaterWrap.style.display = 'none';
-                // On masque la section "tip" si on veut (optionnel)
-                // const tipSectionEl = checkoutRoot.querySelector('.etb-chk-tip-section');
-                // if (tipSectionEl) tipSectionEl.style.display = 'none';
-            }
-
-            // Sécurité : forcer l'application du pourboire au chargement
-            // (retour Payment/Transfert → Checkout) au cas où le recalcul
-            // précédent n'aurait pas pris effet (pilule cochée mais montant absent)
-            // On lit tip directement depuis sessionStorage plutôt que le DOM,
-            // car la pilule "None" porte déjà la classe .active par défaut dans le HTML.
-            try {
-                var rawCdTip = sessionStorage.getItem('etb_checkout_data');
-                if (rawCdTip) {
-                    var cdTip = JSON.parse(rawCdTip);
-                    var savedTip = cdTip && cdTip.tip !== undefined ? parseInt(cdTip.tip, 10) || 0 : 0;
-                    if (savedTip > 0 && typeof recalculateTotalWithTip === 'function') {
-                        recalculateTotalWithTip(savedTip);
-                        // Cocher explicitement la pilule ET le radio correspondant,
-                        // car le HTML PHP met "None" checked par défaut et le radio
-                        // n'est pas mis à jour par recalculateTotalWithTip seul.
-                        var savedTipPill = checkoutRoot.querySelector('.etb-tip-pill[data-tip="' + savedTip + '"]');
-                        if (savedTipPill) {
-                            checkoutRoot.querySelectorAll('.etb-tip-pill').forEach(function (p) { p.classList.remove('active'); });
-                            savedTipPill.classList.add('active');
-                            var savedTipRadio = savedTipPill.querySelector('input[type="radio"]');
-                            if (savedTipRadio) savedTipRadio.checked = true;
+            // Sécurité : forcer l'application du pourboire au chargement uniquement en mode standard
+            // (jamais en Urgent / Upon Request / Devis).
+            if (!ctx.isSpecialApprovalFlow) {
+                try {
+                    var rawCdTip = sessionStorage.getItem('etb_checkout_data');
+                    if (rawCdTip) {
+                        var cdTip = JSON.parse(rawCdTip);
+                        var savedTip = cdTip && cdTip.tip !== undefined ? parseInt(cdTip.tip, 10) || 0 : 0;
+                        if (savedTip > 0 && typeof recalculateTotalWithTip === 'function') {
+                            recalculateTotalWithTip(savedTip);
+                            // Cocher explicitement la pilule ET le radio correspondant,
+                            // car le HTML PHP met "None" checked par défaut et le radio
+                            // n'est pas mis à jour par recalculateTotalWithTip seul.
+                            var savedTipPill = checkoutRoot.querySelector('.etb-tip-pill[data-tip="' + savedTip + '"]');
+                            if (savedTipPill) {
+                                checkoutRoot.querySelectorAll('.etb-tip-pill').forEach(function (p) { p.classList.remove('active'); });
+                                savedTipPill.classList.add('active');
+                                var savedTipRadio = savedTipPill.querySelector('input[type="radio"]');
+                                if (savedTipRadio) savedTipRadio.checked = true;
+                            }
                         }
                     }
-                }
-            } catch (e) {}
+                } catch (e) {}
+            }
         };
 
         hydrateFromHandoff();

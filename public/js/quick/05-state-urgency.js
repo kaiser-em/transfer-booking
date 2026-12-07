@@ -60,9 +60,13 @@
         ctx.isDateTimeInPast = isDateTimeInPast;
 
         // Dynamic urgent ride detection (threshold from server config)
-        const minDelayHours = (typeof etbAjax !== 'undefined' && etbAjax.min_delay_hours) ? parseInt(etbAjax.min_delay_hours, 10) : 24;
+        const rawMinDelay = (typeof etbAjax !== 'undefined' && etbAjax.min_delay_hours !== undefined && etbAjax.min_delay_hours !== '')
+            ? parseInt(etbAjax.min_delay_hours, 10)
+            : 24;
+        const minDelayHours = isNaN(rawMinDelay) ? 24 : rawMinDelay;
 
         const checkIsUrgent = () => {
+            if (minDelayHours <= 0) return false;
             const rawDate = dateInput ? dateInput.value.trim() : '';
             const rawTime = timeInput ? timeInput.value.trim() : '';
             if (!rawDate || !rawTime || rawTime === '-- : --') return false;
@@ -90,7 +94,7 @@
             const diffHours = (pickupDate.getTime() - now.getTime()) / (1000 * 60 * 60);
 
             // Retourne true UNIQUEMENT si la course a lieu entre 0h et minDelayHours
-            return diffHours >= 0 && diffHours < 24;
+            return diffHours >= -0.05 && diffHours < minDelayHours;
         };
         ctx.checkIsUrgent = checkIsUrgent;
 

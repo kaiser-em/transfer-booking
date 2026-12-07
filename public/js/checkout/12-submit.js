@@ -12,7 +12,7 @@
     etbApp.checkout.register('submit', function (ctx) {
         const { etbT } = etbApp.utils;
         const {
-            checkoutRoot, submitBtn, submitText, submitQuoteBtn, whatsappBtn, submitQuoteText,
+            checkoutRoot, submitBtn, submitText, requestBtn, requestText, submitQuoteBtn, whatsappBtn, submitQuoteText,
             feedbackEl, vehicleIdInput, firstNameInput, lastNameInput, phoneInputEl, bookerPhoneInputEl,
             executeFinalOrderDispatch
         } = ctx;
@@ -20,10 +20,15 @@
         // 12. Validation commune et gestion de soumission anti-doublon (Mutex Lock)
         let isSubmittingCheckout = false;
 
+        const getIdleRequestLabel = () => {
+            if (ctx.isUrgentRide) return etbT('Request Urgent Booking');
+            return etbT('Submit Request');
+        };
+
         const setCheckoutButtonsLocked = (locked, isPayLaterClick = false, activeBtn = null) => {
             isSubmittingCheckout = locked;
 
-            const allButtons = [submitBtn, submitQuoteBtn, whatsappBtn].filter(Boolean);
+            const allButtons = [submitBtn, requestBtn, submitQuoteBtn, whatsappBtn].filter(Boolean);
             allButtons.forEach((btn) => {
                 if (btn === activeBtn) {
                     btn.disabled = locked;
@@ -46,11 +51,19 @@
                 }
             });
 
-            if (submitBtn && submitText) {
+            if (submitBtn && submitText && !ctx.isSpecialApprovalFlow) {
                 if (locked && activeBtn === submitBtn) {
                     submitText.textContent = ctx.isQuoteRide ? etbT('Submitting Quote Request...') : etbT('Securing & Redirecting...');
                 } else if (!locked) {
-                    submitText.textContent = ctx.isQuoteRide ? etbT('Submit Quote Request') : etbT('Continue to Payment');
+                    submitText.textContent = ctx.isQuoteRide ? etbT('Submit Request') : etbT('Book & Pay');
+                }
+            }
+
+            if (requestBtn && requestText) {
+                if (locked && activeBtn === requestBtn) {
+                    requestText.textContent = ctx.isQuoteRide ? etbT('Submitting Quote Request...') : etbT('Submitting Request...');
+                } else if (!locked) {
+                    requestText.textContent = getIdleRequestLabel();
                 }
             }
 
@@ -136,7 +149,7 @@
             return true;
         };
 
-        // Clic sur le Bouton Principal (Continue to Payment ou Submit Quote Request)
+        // Clic sur le Bouton Principal (Book & Pay standard uniquement)
         if (submitBtn) {
             submitBtn.addEventListener('click', function (e) {
                 e.preventDefault();
@@ -148,6 +161,22 @@
 
                 // Verrouillage immédiat et total de tous les boutons et liens
                 setCheckoutButtonsLocked(true, false, submitBtn);
+
+                executeFinalOrderDispatch(null, false);
+            });
+        }
+
+        // Clic sur le Bouton de Demande (Urgent / Upon Request / Custom Quote)
+        if (requestBtn) {
+            requestBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (feedbackEl) feedbackEl.style.display = 'none';
+
+                if (isSubmittingCheckout) return;
+                if (!validatePassengerStep()) return;
+
+                setCheckoutButtonsLocked(true, false, requestBtn);
 
                 executeFinalOrderDispatch(null, false);
             });

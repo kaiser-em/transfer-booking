@@ -494,9 +494,9 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
             <?php endforeach; endif; ?>
         </div>
         <div class='etb-notice-wrapper'>
-            <!-- Bandeau de réservation urgente (< 24h) identique au Checkout -->
+            <!-- Bandeau de réservation urgente (< min_delay) identique au Checkout -->
              <div id="etb-quick-urgent-notice" class="etb-notice-urgent" style="display: none;">
-                <strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( ETB_I18n::t( 'Pickup in less than 24h?' ) ); ?></strong>
+                <strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( function_exists( 'etb_get_urgent_pickup_heading' ) ? etb_get_urgent_pickup_heading() : ETB_I18n::t( 'Pickup in less than 24h?' ) ); ?></strong>
                 <?php echo esc_html( ETB_I18n::t( 'We confirm availability first and reply within 1h (8 AM – 9 PM). Pay only once confirmed.' ) ); ?>
             </div>
                     <!-- Bandeau Upon Request (Premium) -->

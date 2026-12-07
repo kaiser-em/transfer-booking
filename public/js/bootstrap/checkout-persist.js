@@ -27,7 +27,17 @@
                 return c && c.iso2 ? c.iso2 : '';
             };
             var data = {
-                first_name:   g('#etb-passenger-first-name'),
+                mode:            g('#etb-chk-mode'),
+                pickup:          g('#etb-chk-pickup'),
+                dropoff:         g('#etb-chk-dropoff'),
+                duration:        g('#etb-chk-duration'),
+                date:            g('#etb-chk-date'),
+                time:            g('#etb-chk-time'),
+                vehicle_id:      g('#etb-chk-vehicle-id'),
+                price:           g('#etb-chk-price'),
+                is_urgent:       g('#etb-chk-is-urgent') === '1',
+                is_upon_request: g('#etb-chk-is-upon-request') === '1',
+                first_name:      g('#etb-passenger-first-name'),
                 last_name:    g('#etb-passenger-last-name'),
                 email:        g('#etb-passenger-email'),
                 phone:        g('#etb-passenger-phone'),

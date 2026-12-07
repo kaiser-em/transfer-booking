@@ -270,7 +270,7 @@
                         if (ctx.selectedCar) {
                             if (ctx.selectedCar.isQuote) {
                                 currentLabelEl.textContent = etbT('Request this Quote');
-                            } else if (checkIsUrgent()) {
+                            } else if (ctx.selectedCar.isUponRequest || checkIsUrgent()) {
                                 currentLabelEl.textContent = etbT('Request Availability');
                             } else {
                                 currentLabelEl.textContent = etbT('Book this Trip');

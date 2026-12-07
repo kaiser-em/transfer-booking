@@ -15,85 +15,131 @@ $company_addr_2     = $company['address_line2'];
 $sec_token = class_exists( 'ETB_Security' ) ? ETB_Security::generate_timestamp_token() : array( 'time' => time(), 'token' => '' );
 
 // 2. Lecture sécurisée du Quote Token (?ref=q_XXXX)
-$ref_token  = ! empty( $_GET['ref'] ) ? sanitize_key( $_GET['ref'] ) : '';
+$ref_token  = ! empty( $_GET['ref'] ) ? sanitize_key( wp_unslash( $_GET['ref'] ) ) : '';
 $quote_data = ! empty( $ref_token ) ? get_transient( 'etb_quote_' . $ref_token ) : false;
 
 $has_quote = ( is_array( $quote_data ) && ! empty( $quote_data['vehicle_id'] ) );
 
-$is_upon_request = $has_quote ? ( $quote_data['is_upon_request'] ?? false ) : false;
+// Détection anticipée du mode édition (retour depuis la page de paiement) afin
+// de pouvoir reconstruire le contexte si le Quote Token ?ref= a expiré ou manque.
+$etb_edit_ref        = ! empty( $_GET['edit_ref'] ) ? sanitize_key( wp_unslash( $_GET['edit_ref'] ) ) : '';
+$etb_edit_nonce      = ! empty( $_GET['edit_nonce'] ) ? sanitize_key( wp_unslash( $_GET['edit_nonce'] ) ) : '';
+$etb_edit_booking_id = 0;
+$etb_is_editing      = false;
 
+if ( ! empty( $etb_edit_ref ) && ! empty( $etb_edit_nonce ) ) {
+	$pay_data = get_transient( 'etb_pay_' . $etb_edit_ref );
 
-// Détection prioritaire du panier Multi-Trajets
+	if ( is_array( $pay_data )
+		 && ! empty( $pay_data['edit_nonce'] )
+		 && hash_equals( $pay_data['edit_nonce'], $etb_edit_nonce ) ) {
+
+		$candidate_id = absint( $pay_data['booking_id'] );
+		$stored_email = $pay_data['client_email'] ?? '';
+		$stored_phone = $pay_data['client_phone'] ?? '';
+
+		if ( $candidate_id > 0
+			 && 'tour_booking' === get_post_type( $candidate_id )
+			 && 'pending' === get_post_status( $candidate_id ) ) {
+			$etb_edit_booking_id = $candidate_id;
+			$etb_is_editing      = true;
+		}
+	}
+}
+
+// Détection prioritaire du panier Multi-Trajets (Quote Token ou repli édition)
 $is_multi_trip = ( $has_quote && ! empty( $quote_data['is_multi_trip'] ) && ! empty( $quote_data['trips'] ) );
 $trips_list    = $is_multi_trip ? (array) $quote_data['trips'] : array();
+if ( ! $is_multi_trip && $etb_is_editing && '1' === (string) get_post_meta( $etb_edit_booking_id, '_etb_is_multi_trip', true ) ) {
+	$saved_trips = get_post_meta( $etb_edit_booking_id, '_etb_order_trips', true );
+	if ( is_array( $saved_trips ) && ! empty( $saved_trips ) ) {
+		$is_multi_trip = true;
+		$trips_list    = $saved_trips;
+	}
+}
 
-// Données socles de secours (Premier trajet)
-$trip_mode     = $has_quote ? ( $quote_data['mode'] ?? 'transfer' ) : 'transfer';
-$pickup_addr   = $has_quote ? ( $quote_data['pickup'] ?? '' ) : '';
-$dropoff_addr  = $has_quote ? ( $quote_data['dropoff'] ?? '' ) : '';
-$duration_val  = $has_quote ? ( $quote_data['duration'] ?? 4 ) : 4;
-$date_val      = $has_quote ? ( $quote_data['date'] ?? '' ) : '';
-$time_val      = $has_quote ? ( $quote_data['time'] ?? '' ) : '';
-$vehicle_id    = $has_quote ? ( $quote_data['vehicle_id'] ?? 0 ) : 0;
-$vehicle_name  = $has_quote ? ( $quote_data['vehicle_name'] ?? '' ) : 'Mercedes-Benz Fleet';
-$vehicle_img   = $has_quote ? ( $quote_data['vehicle_img'] ?? '' ) : '';
-$pax_count     = $has_quote ? ( $quote_data['pax'] ?? 3 ) : 3;
-$bag_count     = $has_quote ? ( $quote_data['bag'] ?? 2 ) : 2;
-$price_val     = $has_quote ? ( $quote_data['price'] ?? 0 ) : 0;
+// Paramètres URL en repli si le Quote Token est absent, invalide ou incomplet
+$get_str = function ( $key, $default = '' ) {
+	return isset( $_GET[ $key ] ) ? sanitize_text_field( wp_unslash( $_GET[ $key ] ) ) : $default;
+};
+
+// Données socles : Quote Token > Repli booking édité > Paramètres URL > Défauts
+$edit_vehicles = $etb_is_editing ? (array) get_post_meta( $etb_edit_booking_id, '_etb_vehicles', true ) : array();
+$edit_vid      = $etb_is_editing && ! empty( $edit_vehicles ) ? absint( array_key_first( $edit_vehicles ) ) : 0;
+
+$trip_mode    = $has_quote && ! empty( $quote_data['mode'] ) ? $quote_data['mode'] : ( $etb_is_editing ? ( get_post_meta( $etb_edit_booking_id, '_etb_service_type', true ) ?: $get_str( 'mode', 'transfer' ) ) : $get_str( 'mode', 'transfer' ) );
+$pickup_addr  = $has_quote && ! empty( $quote_data['pickup'] ) ? $quote_data['pickup'] : ( $etb_is_editing ? (string) get_post_meta( $etb_edit_booking_id, '_etb_pickup_address', true ) : $get_str( 'pickup' ) );
+$dropoff_addr = $has_quote && isset( $quote_data['dropoff'] ) && '' !== $quote_data['dropoff'] ? $quote_data['dropoff'] : ( $etb_is_editing ? (string) get_post_meta( $etb_edit_booking_id, '_etb_dropoff_info', true ) : $get_str( 'dropoff' ) );
+$duration_val = $has_quote && ! empty( $quote_data['duration'] ) ? $quote_data['duration'] : ( $etb_is_editing ? ( get_post_meta( $etb_edit_booking_id, '_etb_duration_hours', true ) ?: $get_str( 'duration', 4 ) ) : $get_str( 'duration', 4 ) );
+$date_val     = $has_quote && ! empty( $quote_data['date'] ) ? $quote_data['date'] : ( $etb_is_editing ? (string) get_post_meta( $etb_edit_booking_id, '_etb_booking_date', true ) : $get_str( 'date' ) );
+$time_val     = $has_quote && ! empty( $quote_data['time'] ) ? $quote_data['time'] : ( $etb_is_editing ? (string) get_post_meta( $etb_edit_booking_id, '_etb_booking_time', true ) : $get_str( 'time' ) );
+$vehicle_id   = $has_quote && ! empty( $quote_data['vehicle_id'] ) ? absint( $quote_data['vehicle_id'] ) : ( $edit_vid ?: absint( $_GET['vehicle_id'] ?? 0 ) );
+$vehicle_name = $has_quote && ! empty( $quote_data['vehicle_name'] ) ? $quote_data['vehicle_name'] : '';
+$vehicle_img  = $has_quote && ! empty( $quote_data['vehicle_img'] ) ? $quote_data['vehicle_img'] : '';
+if ( '' === $vehicle_name && $vehicle_id > 0 && 'tour_vehicle' === get_post_type( $vehicle_id ) ) {
+	$v_label      = class_exists( 'ETB_Vehicle_Labels' ) ? ETB_Vehicle_Labels::get_by_id( $vehicle_id ) : array( 'name' => get_the_title( $vehicle_id ) );
+	$vehicle_name = $v_label['name'] ?? get_the_title( $vehicle_id );
+	if ( '' === $vehicle_img ) {
+		$vehicle_img = get_the_post_thumbnail_url( $vehicle_id, 'full' ) ?: '';
+	}
+}
+if ( '' === $vehicle_name ) {
+	$vehicle_name = 'Mercedes-Benz Fleet';
+}
+$pax_count    = $has_quote ? ( $quote_data['pax'] ?? 3 ) : ( $vehicle_id > 0 ? absint( get_post_meta( $vehicle_id, '_etb_max_pax', true ) ?: 3 ) : 3 );
+$bag_count    = $has_quote ? ( $quote_data['bag'] ?? 2 ) : ( $vehicle_id > 0 ? absint( get_post_meta( $vehicle_id, '_etb_max_baggage', true ) ?: 2 ) : 2 );
+$price_val    = $has_quote && isset( $quote_data['price'] ) ? $quote_data['price'] : ( $etb_is_editing ? ( '1' === (string) get_post_meta( $etb_edit_booking_id, '_etb_is_quote', true ) ? 'Custom Quote' : get_post_meta( $etb_edit_booking_id, '_etb_base_price', true ) ) : $get_str( 'price', 0 ) );
 
 $formatted_price = ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 )
-    ? ETB_I18n::t( 'Custom Quote' )
-    : ( number_format_i18n( floatval( $price_val ), 2 ) . ' ' . $currency_symbol );
+	? ETB_I18n::t( 'Custom Quote' )
+	: ( number_format_i18n( floatval( $price_val ), 2 ) . ' ' . $currency_symbol );
 
-// Formatage de la date du premier trajet
+// Formatage de la date du premier trajet (fuseau du plugin)
 $formatted_datetime_display = '—';
 if ( ! empty( $date_val ) ) {
-    $dt_timestamp = strtotime( $date_val );
-    $formatted_datetime_display = $dt_timestamp ? ETB_I18n::date( 'd M. Y', $dt_timestamp ) : $date_val;
-    if ( ! empty( $time_val ) ) {
-        $formatted_datetime_display .= ETB_I18n::t( ' at ' ) . $time_val;
-    }
+	$dt_timestamp = function_exists( 'etb_parse_pickup_timestamp' ) ? etb_parse_pickup_timestamp( $date_val, $time_val ?: '09:00' ) : strtotime( $date_val );
+	$formatted_datetime_display = $dt_timestamp ? ETB_I18n::date( 'd M. Y', $dt_timestamp ) : $date_val;
+	if ( ! empty( $time_val ) ) {
+		$formatted_datetime_display .= ETB_I18n::t( ' at ' ) . $time_val;
+	}
 }
 
-// 3. DÉTECTION D'URGENCE INFLEXIBLE (< 24H) SUR TOUT LE PANIER
-$min_delay_hours   = ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24;
-$is_urgent_booking = false;
-$is_upon_request = $has_quote ? ( $quote_data['is_upon_request'] ?? false ) : false;
-$now_timestamp     = time(); // Horodatage UTC, cohérent avec strtotime()
+// 3. DÉTECTION D'URGENCE (< min_delay), UPON REQUEST & CUSTOM QUOTE SUR TOUT LE PANIER
+$min_delay_hours   = function_exists( 'etb_get_min_delay_hours' ) ? etb_get_min_delay_hours() : ( ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24 );
+$is_urgent_booking = ( '1' === $get_str( 'is_urgent' ) ) || ( $etb_is_editing && '1' === (string) get_post_meta( $etb_edit_booking_id, '_etb_is_urgent', true ) );
+$is_upon_request   = ( $has_quote && ! empty( $quote_data['is_upon_request'] ) )
+	|| ( '1' === $get_str( 'is_upon_request' ) )
+	|| ( function_exists( 'etb_is_vehicle_upon_request' ) && etb_is_vehicle_upon_request( $vehicle_id, $trip_mode ) );
+$is_custom_quote   = ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 );
+$now_timestamp     = time();
 
 if ( $is_multi_trip && ! empty( $trips_list ) ) {
-    // Analyse de chaque course du panier
-    foreach ( $trips_list as $t ) {
-        $t_date = $t['date'] ?? '';
-        $t_time = ! empty( $t['time'] ) ? trim( $t['time'] ) : '09:00';
-        if ( ! empty( $t_date ) ) {
-            $t_ts = strtotime( $t_date . ' ' . $t_time );
-            if ( ! $t_ts ) {
-                $t_ts = strtotime( $t_date . ' ' . substr( $t_time, 0, 5 ) . ':00' );
-            }
-            // Urgent si le départ a lieu entre maintenant et moins de 24h
-            if ( $t_ts && ( $t_ts - $now_timestamp ) >= 0 && ( $t_ts - $now_timestamp ) < ( $min_delay_hours * HOUR_IN_SECONDS ) ) {
-                $is_urgent_booking = true;
-                break; // Urgence confirmée pour toute la commande
-            }
-        }
-    }
+	// Analyse de chaque course du panier
+	foreach ( $trips_list as $t ) {
+		$t_date = $t['date'] ?? '';
+		$t_time = ! empty( $t['time'] ) ? trim( $t['time'] ) : '09:00';
+		if ( ! empty( $t_date ) && function_exists( 'etb_is_pickup_urgent' ) && etb_is_pickup_urgent( $t_date, $t_time, $min_delay_hours, $now_timestamp ) ) {
+			$is_urgent_booking = true;
+		}
+		$t_vid  = absint( $t['vehicle_id'] ?? 0 );
+		$t_mode = $t['mode'] ?? $trip_mode;
+		if ( ! empty( $t['is_upon_request'] ) || ( function_exists( 'etb_is_vehicle_upon_request' ) && etb_is_vehicle_upon_request( $t_vid, $t_mode ) ) ) {
+			$is_upon_request = true;
+		}
+		if ( 'Custom Quote' === ( $t['price'] ?? '' ) || ! empty( $t['is_quote'] ) || floatval( $t['price'] ?? 0 ) <= 0 ) {
+			$is_custom_quote = true;
+		}
+	}
 } elseif ( ! empty( $date_val ) ) {
-    // Mono-trajet classique
-    $time_raw = ! empty( $time_val ) ? trim( $time_val ) : '09:00';
-    $pickup_timestamp = strtotime( $date_val . ' ' . $time_raw );
-    if ( ! $pickup_timestamp ) {
-        $pickup_timestamp = strtotime( $date_val . ' ' . substr( $time_raw, 0, 5 ) . ':00' );
-    }
-
-    if ( $pickup_timestamp && ( $pickup_timestamp - $now_timestamp ) >= 0 && ( $pickup_timestamp - $now_timestamp ) < ( $min_delay_hours * HOUR_IN_SECONDS ) ) {
-        $is_urgent_booking = true;
-    }
+	$time_raw = ! empty( $time_val ) ? trim( $time_val ) : '09:00';
+	if ( function_exists( 'etb_is_pickup_urgent' ) && etb_is_pickup_urgent( $date_val, $time_raw, $min_delay_hours, $now_timestamp ) ) {
+		$is_urgent_booking = true;
+	}
 }
 
-// 💡 NOUVEAU : Calcul de la visibilité des pourboires (une fois toutes les variables connues)
-$is_custom_quote   = ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 );
-$hide_tip_section  = ( $is_urgent_booking || $is_upon_request || $is_custom_quote );
+// Flux de validation manuelle : désactive paiement immédiat, pourboires et bouton "Book & Pay"
+$is_manual_approval_flow = ( $is_urgent_booking || $is_upon_request || $is_custom_quote );
+$hide_tip_section        = $is_manual_approval_flow;
 
 // 4. TEMPS D'ATTENTE GRATUIT DYNAMIQUE (Valeur par défaut garantie)
 $dynamic_wait_time_text = ETB_I18n::t( '15 min free wait time included' );
@@ -175,35 +221,7 @@ if ( ! empty( $cancel_vehicle_ids ) ) {
     $free_cancel_hours = min( $cancel_vals );
 }
 
-// Détection d'édition d'une réservation existante (retour depuis le paiement).
-// Identification sécurisée : edit_ref (pay_token) + edit_nonce + email + téléphone.
-// Aucune réservation n'est recréée : le formulaire est pré-rempli et la soumission
-// mettra à jour ce même booking (pas de doublon, pas de resoumission).
-$etb_edit_ref     = ! empty( $_GET['edit_ref'] ) ? sanitize_key( $_GET['edit_ref'] ) : '';
-$etb_edit_nonce   = ! empty( $_GET['edit_nonce'] ) ? sanitize_key( $_GET['edit_nonce'] ) : '';
-$etb_edit_booking_id = 0;
-$etb_is_editing   = false;
-
-if ( ! empty( $etb_edit_ref ) && ! empty( $etb_edit_nonce ) ) {
-    $pay_data = get_transient( 'etb_pay_' . $etb_edit_ref );
-
-    if ( is_array( $pay_data ) 
-         && ! empty( $pay_data['edit_nonce'] ) 
-         && hash_equals( $pay_data['edit_nonce'], $etb_edit_nonce ) ) {
-
-        $candidate_id = absint( $pay_data['booking_id'] );
-        $stored_email = $pay_data['client_email'] ?? '';
-        $stored_phone = $pay_data['client_phone'] ?? '';
-
-        if ( $candidate_id > 0 
-             && 'tour_booking' === get_post_type( $candidate_id ) 
-             && 'pending' === get_post_status( $candidate_id ) ) {
-            $etb_edit_booking_id = $candidate_id;
-            $etb_is_editing      = true;
-        }
-    }
-}
-
+// ($etb_is_editing et $etb_edit_booking_id déjà résolus plus haut pour le repli)
 $etb_fill = array();
 if ( $etb_is_editing ) {
     $customer_full = get_post_meta( $etb_edit_booking_id, '_etb_customer_name', true );
@@ -675,6 +693,7 @@ if ( $etb_is_editing ) {
                                             data-route="<?php echo esc_attr( $route_label ); ?>"
                                             data-date="<?php echo esc_attr( $leg_date_formatted ); ?>"
                                             data-raw-date="<?php echo esc_attr( $leg['date'] ?? '' ); ?>"
+                                            data-raw-time="<?php echo esc_attr( $leg['time'] ?? '' ); ?>"
                                             data-max-pax="<?php echo esc_attr( $leg['pax'] ); ?>"
                                             data-max-bag="<?php echo esc_attr( $leg['bag'] ); ?>"
                                             data-mode="<?php echo esc_attr( $leg['mode'] ?? 'transfer' ); ?>"
@@ -1305,9 +1324,14 @@ if ( $etb_is_editing ) {
                     <!-- Message d'erreur / Feedback avant envoi -->
                     <div class="etb-chk-feedback" id="etb-chk-feedback" style="display: none;"></div>
 
-                    <!-- Bandeau de réservation urgente (< 24h) pilotable en PHP & JS -->
+                    <!-- Bandeau de réservation urgente (< min_delay) pilotable en PHP & JS -->
+                    <?php
+                    $urgent_heading_txt = function_exists( 'etb_get_urgent_pickup_heading' )
+                        ? etb_get_urgent_pickup_heading( $min_delay_hours )
+                        : ETB_I18n::t( 'Pickup in less than 24h?' );
+                    ?>
                     <div id="etb-chk-urgent-notice-box" style="<?php echo $is_urgent_booking ? 'display: block;' : 'display: none;'; ?> background: var(--etb-danger-bg); border: 1px solid var(--etb-danger-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; font-weight: 500; color: var(--etb-text-primary); line-height: 1.45; text-align:center;">
-                        <strong style="color: var(--etb-danger); display: block; margin-bottom: 2px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -2px; margin-right: 5px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( ETB_I18n::t( 'Pickup in less than 24h?' ) ); ?></strong>
+                        <strong style="color: var(--etb-danger); display: block; margin-bottom: 2px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -2px; margin-right: 5px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><?php echo esc_html( $urgent_heading_txt ); ?></strong>
                         <?php echo esc_html( ETB_I18n::t( 'We confirm availability first and reply within 1h (8 AM – 9 PM). Pay only once confirmed.' ) ); ?>
                     </div>
                     <!-- Bandeau Upon Request (Disponibilité à confirmer) -->
@@ -1317,8 +1341,8 @@ if ( $etb_is_editing ) {
                         <?php echo esc_html( ETB_I18n::t( 'Reply within 1h (8 AM – 9 PM)' ) ); ?>
                     </div>
                     
-                    <!-- Option "Pay Later" (masquée si devis ou réservation urgente) - LEGACY, kept for JS compatibility -->
-                    <div id="etb-chk-pay-later-wrap" style="text-align: center; margin-bottom: 12px; <?php echo ( $is_urgent_booking || 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 ) ? 'display: none;' : ''; ?>">
+                    <!-- Option "Pay Later" (masquée si devis, upon request ou réservation urgente) - LEGACY, kept for JS compatibility -->
+                    <div id="etb-chk-pay-later-wrap" style="text-align: center; margin-bottom: 12px; <?php echo $is_manual_approval_flow ? 'display: none;' : ''; ?>">
                         <a href="#" id="etb-chk-pay-later-link" style="display: none; font-size: 13px; font-weight: 700; color: var(--etb-text-secondary, #94a3b8); text-decoration: underline; transition: color 0.2s ease;">
                             <?php echo esc_html( ETB_I18n::t( 'Or book now and Pay Later ➔' ) ); ?>
                         </a>
@@ -1331,7 +1355,7 @@ if ( $etb_is_editing ) {
                             ? preg_replace( '/[^0-9]/', '', $gen_settings['company_whatsapp'] )
                             : '';
                         ?>
-                        <?php if ( ! $is_upon_request && ! $is_urgent_booking && ! ( 'Custom Quote' === $price_val || floatval( $price_val ) <= 0 ) ) : ?>
+                        <?php if ( ! $is_manual_approval_flow ) : ?>
                             <!-- Réservation standard : TROIS boutons visibles -->
                             <!-- 1. Book & Pay (Direct payment flow) -->
                             <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
@@ -1353,13 +1377,11 @@ if ( $etb_is_editing ) {
                             </a>
                             <?php endif; ?>
                         <?php else : ?>
-                            <!-- Upon Request / Urgent / Custom Quote : bouton principal + WhatsApp -->
-                            <button type="button" class="etb-chk-submit-btn" id="etb-chk-submit-btn">
-                                <span id="etb-chk-submit-text">
-                                    <?php 
-                                    if ($is_upon_request) {
-                                        echo esc_html( ETB_I18n::t( 'Submit Request' ) );
-                                    } elseif ($is_urgent_booking) {
+                            <!-- Urgent / Upon Request / Custom Quote : AUCUN bouton Book & Pay ; uniquement Demande + WhatsApp -->
+                            <button type="button" class="etb-chk-submit-btn etb-chk-request-btn" id="etb-chk-request-btn">
+                                <span id="etb-chk-request-text">
+                                    <?php
+                                    if ( $is_urgent_booking ) {
                                         echo esc_html( ETB_I18n::t( 'Request Urgent Booking' ) );
                                     } else {
                                         echo esc_html( ETB_I18n::t( 'Submit Request' ) );

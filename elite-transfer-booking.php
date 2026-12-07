@@ -277,7 +277,7 @@ class Elite_Transfer_Booking {
             'stripe_enabled'    => $stripe_enabled ? '1' : '0',
             'stripe_pk'         => $stripe_pk,
             'enable_multibooking' => ! empty( $gen_settings['enable_multibooking'] ) && '1' === $gen_settings['enable_multibooking'] ? '1' : '0',
-            'min_delay_hours'   => ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24,
+            'min_delay_hours'   => function_exists( 'etb_get_min_delay_hours' ) ? etb_get_min_delay_hours() : ( ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24 ),
         ) );
 
         // Dictionnaire de traduction frontend (FR si la langue du site est FR, sinon EN)

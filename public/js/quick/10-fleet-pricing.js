@@ -287,7 +287,7 @@
                 const datasetPrice = calculatedPrice > 0 ? calculatedPrice.toFixed(2) : 'Custom Quote';
                 const displayPrice = calculatedPrice > 0 ? fmtMoney(calculatedPrice) : '';
 
-                if (isQuoteOnly) {
+                if (isQuoteOnly || isForcedUponRequest) {
                     // --- MODE UPON REQUEST (Prix visible + Demande de validation) ---
                     if (hourlyReady) card.dataset.calculatedPrice = datasetPrice;
                     else delete card.dataset.calculatedPrice; // pas de sélection tant que les champs ne sont pas remplis
@@ -506,7 +506,8 @@
                         if (!targetCard) return;
                         const kymarkPrice = Math.round((Number(item.price) || 0) * 100) / 100;
                         const selBtn    = targetCard.querySelector('.etb-quick-select-btn');
-                        const isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1';
+                        const isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1'
+                            || targetCard.getAttribute('data-upon-request') === '1';
 
                         if (isTransferQuoteOnly) {
                             // Véhicule marqué « Upon Request » : le prix Kymark reste indicatif
@@ -597,12 +598,39 @@
                             const detailBox = targetCard.querySelector('.etb-quick-price-detail');
                             const selBtn    = targetCard.querySelector('.etb-quick-select-btn');
                             const allInclEl = targetCard.querySelector('.etb-quick-all-inclusive');
+                            const isTransferQuoteOnly = targetCard.getAttribute('data-transfer-quote-only') === '1'
+                                || targetCard.getAttribute('data-upon-request') === '1';
 
-                            if (limoPrice > 0) {
-                                targetCard.dataset.calculatedPrice = limoPrice;
+                            if (isTransferQuoteOnly) {
+                                targetCard.dataset.calculatedPrice = limoPrice > 0 ? limoPrice : 'Custom Quote';
                                 targetCard.dataset.isQuote = '0';
+                                targetCard.dataset.isUponRequest = '1';
 
                                 if (priceBox) {
+                                    priceBox.classList.add('is-upon-request');
+                                    let priceHtml = limoPrice > 0
+                                        ? `<span class="etb-quick-price-value"><span class="etb-quick-amount">${limoPrice}</span><span class="etb-quick-currency">${currency}</span></span>`
+                                        : '';
+                                    priceHtml += ` <span class="etb-quick-quote-badge" style="vertical-align: middle; margin-left: 6px;">${etbT('Upon Request')}</span>`;
+                                    priceBox.innerHTML = priceHtml;
+                                }
+                                if (detailBox) {
+                                    detailBox.innerHTML = etbT('Indicative info. Select to confirm availability and pricing.');
+                                    detailBox.style.display = 'block';
+                                }
+                                if (allInclEl) allInclEl.style.display = 'none';
+                                if (selBtn) selBtn.textContent = etbT('Request Quote');
+
+                                targetCard.style.display = 'flex';
+                                targetCard.classList.remove('etb-hidden');
+                                availableCarsCount++;
+                            } else if (limoPrice > 0) {
+                                targetCard.dataset.calculatedPrice = limoPrice;
+                                targetCard.dataset.isQuote = '0';
+                                targetCard.dataset.isUponRequest = '0';
+
+                                if (priceBox) {
+                                    priceBox.classList.remove('is-upon-request');
                                     priceBox.innerHTML = `<span class="etb-quick-price-value"><span class="etb-quick-amount">${limoPrice}</span><span class="etb-quick-currency">${currency}</span></span> <span class="etb-quick-all-inclusive">${etbT('All inclusive')}</span>`;
                                 }
                                 if (detailBox) {

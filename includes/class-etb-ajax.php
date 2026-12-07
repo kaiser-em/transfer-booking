@@ -929,26 +929,49 @@ class ETB_Ajax {
         $notes              = sanitize_textarea_field( $_POST['etb_notes'] ?? '' );
         $cost_center        = sanitize_text_field( $_POST['etb_cost_center'] ?? '' );
 
-        // Calcul d'urgence serveur infaillible (< min_delay_hours)
-        $gen_settings    = get_option( 'etb_general_settings', array() );
-        $min_delay_hours = ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24;
-        
-        $clean_time = trim( (string) $time );
-        $pickup_ts  = strtotime( $date . ' ' . $clean_time );
-        if ( ! $pickup_ts ) {
-            $pickup_ts = strtotime( $date . ' ' . substr( $clean_time, 0, 5 ) . ':00' );
+        // Lecture anticipée du Quote Token pour vérification serveur d'urgence et Upon Request
+        $quote_data = ! empty( $quote_ref ) ? get_transient( 'etb_quote_' . $quote_ref ) : false;
+
+        // Calcul d'urgence serveur infaillible (< min_delay_hours, fuseau du plugin)
+        $min_delay_hours = function_exists( 'etb_get_min_delay_hours' )
+            ? etb_get_min_delay_hours()
+            : ( ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24 );
+
+        $clean_time        = trim( (string) $time );
+        $now_ts            = time();
+        $is_urgent_by_time = function_exists( 'etb_is_pickup_urgent' )
+            ? etb_is_pickup_urgent( $date, $clean_time, $min_delay_hours, $now_ts )
+            : false;
+
+        if ( ! $is_urgent_by_time && is_array( $quote_data ) && ! empty( $quote_data['trips'] ) ) {
+            foreach ( (array) $quote_data['trips'] as $q_trip ) {
+                $q_d = $q_trip['date'] ?? '';
+                $q_t = ! empty( $q_trip['time'] ) ? $q_trip['time'] : '09:00';
+                if ( ! empty( $q_d ) && function_exists( 'etb_is_pickup_urgent' ) && etb_is_pickup_urgent( $q_d, $q_t, $min_delay_hours, $now_ts ) ) {
+                    $is_urgent_by_time = true;
+                    break;
+                }
+            }
         }
 
-        // Comparaison temporelle absolue (UTC vs UTC)
-        $now_ts            = time();
-        $is_urgent_by_time = ( $pickup_ts && ( $pickup_ts - $now_ts ) >= 0 && ( $pickup_ts - $now_ts ) < ( $min_delay_hours * HOUR_IN_SECONDS ) );
-        
         // Prise en compte du flag envoyé par le formulaire validé par le navigateur
         $is_urgent_by_post = ( isset( $_POST['etb_is_urgent'] ) && '1' === (string) $_POST['etb_is_urgent'] );
 
         $is_urgent = ( $is_urgent_by_time || $is_urgent_by_post );
 
-        $is_upon_request = ( isset( $_POST['etb_is_upon_request'] ) && '1' === (string) $_POST['etb_is_upon_request'] );
+        $is_upon_request = ( isset( $_POST['etb_is_upon_request'] ) && '1' === (string) $_POST['etb_is_upon_request'] )
+            || ( is_array( $quote_data ) && ! empty( $quote_data['is_upon_request'] ) )
+            || ( function_exists( 'etb_is_vehicle_upon_request' ) && etb_is_vehicle_upon_request( $vehicle_id, $mode ) );
+        if ( ! $is_upon_request && is_array( $quote_data ) && ! empty( $quote_data['trips'] ) ) {
+            foreach ( (array) $quote_data['trips'] as $q_trip ) {
+                $q_vid  = absint( $q_trip['vehicle_id'] ?? 0 );
+                $q_mode = $q_trip['mode'] ?? $mode;
+                if ( ! empty( $q_trip['is_upon_request'] ) || ( function_exists( 'etb_is_vehicle_upon_request' ) && etb_is_vehicle_upon_request( $q_vid, $q_mode ) ) ) {
+                    $is_upon_request = true;
+                    break;
+                }
+            }
+        }
         // On regroupe les deux conditions nécessitant une validation manuelle
         $requires_manual_approval = ( $is_urgent || $is_upon_request );
 
@@ -1002,15 +1025,10 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Date and time are required.' ) );
         }
 
-                // Contrôle anti-heure passée (Marge 3 minutes)
-        // Note (Modif #8) : time() retourne un vrai Unix timestamp UTC,
-        // cohérent avec strtotime() sur un site WP (PHP forcé en UTC).
-        // current_time('timestamp') est dépréciée depuis WP 5.3 et retourne
-        // un faux timestamp (time() + offset local) — dangereux en comparaison.
-        $pickup_ts = strtotime( $date . ' ' . trim( $time ) );
-        if ( ! $pickup_ts ) {
-            $pickup_ts = strtotime( $date . ' ' . substr( trim( $time ), 0, 5 ) . ':00' );
-        }
+        // Contrôle anti-heure passée (Marge 3 minutes, fuseau horaire du plugin)
+        $pickup_ts = function_exists( 'etb_parse_pickup_timestamp' )
+            ? etb_parse_pickup_timestamp( $date, $time )
+            : strtotime( $date . ' ' . trim( $time ) );
         if ( $pickup_ts && $pickup_ts < ( time() - 180 ) ) {
             wp_send_json_error( array( 'message' => 'The pickup date and time cannot be in the past.' ) );
         }
@@ -1021,9 +1039,6 @@ class ETB_Ajax {
         // 4. Détection blindée du mode devis (Custom Quote) et verrouillage serveur anti-fraude
         $is_quote_ride = false;
         $final_price   = 0.0;
-
-        // Lecture du devis scellé en mémoire serveur (Transient de 30 min généré par etb_create_quote)
-        $quote_data = ! empty( $quote_ref ) ? get_transient( 'etb_quote_' . $quote_ref ) : false;
 
         if ( 'hourly' === $mode ) {
             // Pour une mise à disposition horaire, le prix fait foi par le calcul serveur strict
@@ -2093,14 +2108,19 @@ class ETB_Ajax {
             // Flux "Submit Request" : quote request envoyée à Kymark, pas de redirection paiement
             $response_data['message'] = 'Quote request sent to dispatch.';
             // Pas de payment_url -> le JS n'effectuera pas de redirection
+        } elseif ( $requires_manual_approval || $is_quote_ride ) {
+            // Flux Urgent / Upon Request / Custom Quote : validation manuelle requise,
+            // jamais de redirection paiement immédiate côté client.
+            $response_data['requires_manual_approval'] = true;
+            $response_data['message'] = $is_quote_ride ? 'Quote request registered.' : 'Availability request sent to dispatch.';
         } elseif ( $is_book_and_pay ) {
             // Flux "Book & Pay" : redirection vers page de paiement
             $response_data['payment_url'] = $payment_link_url;
             $response_data['message'] = 'Reservation created, redirecting to payment...';
         } else {
-            // Flux classique (Pay Later, urgent, upon request, etc.)
+            // Flux classique Pay Later
             $response_data['payment_url'] = $payment_link_url;
-            $response_data['message'] = $is_quote_ride ? 'Quote request registered.' : 'Reservation created, redirecting to payment...';
+            $response_data['message'] = 'Reservation created, redirecting to payment...';
         }
 
         wp_send_json_success( $response_data );
@@ -2298,9 +2318,10 @@ class ETB_Ajax {
             // Plafond : chaque trajet peut déclencher un appel API de tarification (amplification sinon)
             $raw_trips = array_slice( array_values( $raw_trips ), 0, max( 1, (int) apply_filters( 'etb_max_cart_trips', 10 ) ) );
         }
-        $sanitized_trips = array();
-        $has_quote_in_cart = false;
-        $total_cart_price  = 0.0;
+        $sanitized_trips         = array();
+        $has_quote_in_cart       = false;
+        $has_upon_request_in_cart = false;
+        $total_cart_price        = 0.0;
 
         if ( is_array( $raw_trips ) && count( $raw_trips ) > 0 ) {
             foreach ( $raw_trips as $index => $t ) {
@@ -2316,7 +2337,8 @@ class ETB_Ajax {
                 $t_time       = sanitize_text_field( $t['time'] ?? '' );
                 $t_vehicle_id = absint( $t['vehicle_id'] ?? 0 );
                 $t_raw_price  = sanitize_text_field( $t['price'] ?? '0' );
-                $t_is_upon_request = ! empty( $t['isUponRequest'] );
+                $t_is_upon_request = ! empty( $t['isUponRequest'] )
+                    || ( function_exists( 'etb_is_vehicle_upon_request' ) && etb_is_vehicle_upon_request( $t_vehicle_id, $t_mode ) );
 
                 if ( empty( $t_pickup ) || empty( $t_date ) || empty( $t_time ) ) {
                     continue;
@@ -2359,6 +2381,10 @@ class ETB_Ajax {
                 $v_pax   = absint( get_post_meta( $t_vehicle_id, '_etb_max_pax', true ) ?: 1 );
                 $v_bag   = absint( get_post_meta( $t_vehicle_id, '_etb_max_baggage', true ) ?: 0 );
 
+                if ( $t_is_upon_request ) {
+                    $has_upon_request_in_cart = true;
+                }
+
                 $sanitized_trips[] = array(
                     'index'        => $index + 1,
                     'mode'         => $t_mode,
@@ -2380,7 +2406,7 @@ class ETB_Ajax {
                     'bag'          => $v_bag,
                     'price'        => $t_is_quote ? 'Custom Quote' : $t_locked_price,
                     'is_quote'     => $t_is_quote,
-                     'is_upon_request' => ! empty( $t['isUponRequest'] ), // <--- VÉRIFIE BIEN CETTE LIGNE
+                    'is_upon_request' => $t_is_upon_request,
                 );
             }
         }
@@ -2462,11 +2488,12 @@ class ETB_Ajax {
                 'bag'          => $max_bag,
                 'price'        => $is_quote_ride ? 'Custom Quote' : $locked_price,
                 'is_quote'     => $is_quote_ride,
-                'is_upon_request' => ! empty( $_POST['isUponRequest'] ) || ! empty( $_POST['etb_is_upon_request'] ),
+                'is_upon_request' => ! empty( $_POST['isUponRequest'] ) || ! empty( $_POST['etb_is_upon_request'] ) || ( function_exists( 'etb_is_vehicle_upon_request' ) && etb_is_vehicle_upon_request( $vehicle_id, $mode ) ),
             );
 
-            $has_quote_in_cart = $is_quote_ride;
-            $total_cart_price  = $locked_price;
+            $has_quote_in_cart        = $is_quote_ride;
+            $has_upon_request_in_cart = ! empty( $sanitized_trips[0]['is_upon_request'] );
+            $total_cart_price         = $locked_price;
         }
 
         // 3. Premier trajet comme référence socle (rétrocompatibilité garantie)
@@ -2510,7 +2537,7 @@ class ETB_Ajax {
             'price'         => $final_price,
             // Note (Modif #8) : time() = vrai Unix timestamp UTC (audit interne uniquement).
             'created_at'    => time(),
-            'is_upon_request' => isset( $primary_trip['is_upon_request'] ) ? $primary_trip['is_upon_request'] : false,
+            'is_upon_request' => $has_upon_request_in_cart,
         );
 
         set_transient( 'etb_quote_' . $token, $quote_data, 30 * MINUTE_IN_SECONDS );
@@ -2789,18 +2816,9 @@ class ETB_Ajax {
         // ─────────────────────────────────────────────────────────────────
         $booking_date_recalc = get_post_meta( $booking_id, '_etb_booking_date', true );
         $booking_time_recalc = get_post_meta( $booking_id, '_etb_booking_time', true ) ?: '09:00';
-        $pickup_ts_recalc    = strtotime( $booking_date_recalc . ' ' . $booking_time_recalc );
-        if ( ! $pickup_ts_recalc ) {
-            $pickup_ts_recalc = strtotime( $booking_date_recalc . ' ' . substr( $booking_time_recalc, 0, 5 ) . ':00' );
-        }
-
-        $min_delay_recalc = ! empty( $gen_settings['min_delay'] ) ? absint( $gen_settings['min_delay'] ) : 24;
-        $now_ts_recalc    = time();
-        $is_urgent_now    = (
-            $pickup_ts_recalc
-            && ( $pickup_ts_recalc - $now_ts_recalc ) >= 0
-            && ( $pickup_ts_recalc - $now_ts_recalc ) < ( $min_delay_recalc * HOUR_IN_SECONDS )
-        );
+        $is_urgent_now       = function_exists( 'etb_is_pickup_urgent' )
+            ? etb_is_pickup_urgent( $booking_date_recalc, $booking_time_recalc )
+            : false;
 
         $old_urgent_flag = (string) get_post_meta( $booking_id, '_etb_is_urgent', true );
         $new_urgent_flag = $is_urgent_now ? '1' : '0';

@@ -216,6 +216,24 @@
                 })
                 .then(function (res) {
                     if (res.success && res.data.redirect_url) {
+                        // Sauvegarde du trajet de secours dans etb_checkout_data (si Quote Token expiré)
+                        try {
+                            const existingCd = JSON.parse(sessionStorage.getItem('etb_checkout_data') || '{}') || {};
+                            const mergedCd = Object.assign({}, existingCd, {
+                                mode:            firstTrip.mode,
+                                pickup:          firstTrip.pickup,
+                                dropoff:         firstTrip.dropoff,
+                                duration:        firstTrip.duration,
+                                date:            firstTrip.date,
+                                time:            firstTrip.time,
+                                vehicle_id:      firstTrip.vehicle_id,
+                                price:           firstTrip.price,
+                                is_upon_request: !!firstTrip.isUponRequest,
+                                is_urgent:       typeof ctx.checkIsUrgent === 'function' ? !!ctx.checkIsUrgent() : false
+                            });
+                            sessionStorage.setItem('etb_checkout_data', JSON.stringify(mergedCd));
+                        } catch (e) {}
+
                         // 🧹 Multi-Trip DÉSACTIVÉ : on vide le panier avant la redirection
                         // pour que le BFCache (retour arrière) ne restaure rien du tout.
                         ctx.cartTrips = [];
