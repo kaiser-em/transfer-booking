@@ -324,9 +324,14 @@
                // 3. Affichage et scroll fluide vers le bas
                 if (bookingBar) {
                     bookingBar.classList.add('is-visible');
-                    setTimeout(() => {
-                        bookingBar.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 180);
+                    // Sur le Price Checker la barre vit dans le panneau ouvert, juste à la
+                    // place des cartes : inutile de faire défiler la page, le panneau est
+                    // déjà à l'écran et le saut vertical serait désagréable.
+                    if (!ctx.isPriceChecker) {
+                        setTimeout(() => {
+                            bookingBar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 180);
+                    }
                 }
 
                 // Active les liens WhatsApp et Email pour cette voiture

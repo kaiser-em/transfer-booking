@@ -76,19 +76,29 @@
    -------------------------------------------------------------------------- */
 
 .etb-price-checker .etb-pc-hint {
-    display: grid !important;
-    grid-template-rows: 0fr !important;
+    display: block !important;
     width: 100% !important;
     margin: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
     opacity: 0;
     transition:
-        grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.2s ease,
         margin-top 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+/* Chrome 129+ : permet d'animer height:0 → height:auto sans hauteur figée.
+   Ailleurs, le panneau s'ouvre sans transition mais garde la bonne hauteur. */
+@supports (interpolate-size: allow-keywords) {
+    .etb-price-checker .etb-pc-hint {
+        interpolate-size: allow-keywords;
+    }
+}
+
 .etb-price-checker .etb-pc-hint.is-open {
-    grid-template-rows: 1fr !important;
+    height: auto !important;
+    overflow: visible !important;
     margin-top: -2px !important;
     opacity: 1;
 }
@@ -448,4 +458,272 @@
 
 .etb-price-checker .etb-quick-car-item.selected {
     box-shadow: 0 0 0 1px var(--etb-accent-gold, #fbac18) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. RÉCAPITULATIF DU VÉHICULE CHOISI
+   À la sélection, la grille des véhicules s'efface et le panneau devient le
+   récapitulatif de la réservation : notices (urgence / disponibilité limitée),
+   photo du véhicule, itinéraire, prix et actions. Le tout dans le même verre,
+   sans carte flottante à l'intérieur.
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-pc-selection {
+    display: none !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-car-selected #etb-quick-fleet-section {
+    display: none !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-car-selected .etb-pc-selection {
+    display: block !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-car-selected .etb-pc-hint-inner {
+    padding: 16px 24px 22px !important;
+}
+
+/* ── Retour à la grille ── */
+.etb-price-checker .etb-pc-selection-head {
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin: 0 0 8px 0 !important;
+}
+
+.etb-price-checker .etb-pc-change-vehicle {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 12px !important;
+    border: none !important;
+    border-radius: 999px !important;
+    background: rgba(13, 13, 13, 0.05) !important;
+    color: var(--etb-text-secondary, #5d5d5d) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em !important;
+    cursor: pointer !important;
+    transition: background 0.2s ease, color 0.2s ease !important;
+}
+
+.etb-price-checker .etb-pc-change-vehicle:hover {
+    background: rgba(13, 13, 13, 0.09) !important;
+    color: var(--etb-text-primary, #343333) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-change-vehicle,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-change-vehicle {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-change-vehicle:hover,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-change-vehicle:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+/* ── Notices (urgence / disponibilité limitée) ── */
+.etb-price-checker .etb-pc-selection .etb-notice-wrapper {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin: 0 0 16px 0 !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-notice-urgent,
+.etb-price-checker .etb-pc-selection .etb-notice-request {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 15px !important;
+    border-radius: 14px !important;
+    text-align: left !important;
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+    box-sizing: border-box !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-notice-urgent strong,
+.etb-price-checker .etb-pc-selection .etb-notice-request strong {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin-bottom: 3px !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+}
+
+/* ── Barre de confirmation intégrée : plus de carte dans la carte ── */
+.etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible {
+    position: static !important;
+    z-index: auto !important;
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 22px !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+    flex: 1 1 620px !important;
+    align-items: center !important;
+    gap: 18px !important;
+    min-width: 0 !important;
+}
+
+/* Photo du véhicule choisi */
+.etb-price-checker .etb-pc-selection .etb-bar-col-img {
+    width: 140px !important;
+    height: 88px !important;
+    border-radius: 14px !important;
+    padding: 6px 10px !important;
+    background: rgba(13, 13, 13, 0.035) !important;
+    border: 1px solid rgba(13, 13, 13, 0.06) !important;
+    box-sizing: border-box !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col-img img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col-img,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col-img {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col1 {
+    margin-right: 4px !important;
+    gap: 5px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-v-title {
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-v-title::after {
+    width: 22px !important;
+    height: 2px !important;
+    margin-top: 6px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info {
+    flex: 1 1 auto !important;
+    gap: 4px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info .etb-route-line {
+    font-size: 12px !important;
+    gap: 7px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col2 {
+    padding-left: 20px !important;
+}
+
+/* ── Actions (Email / WhatsApp / Réserver) ── */
+.etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+    gap: 8px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn,
+.etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn {
+    padding: 9px 14px !important;
+    font-size: 12px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-book-trip-btn {
+    padding: 11px 22px !important;
+    font-size: 13px !important;
+}
+
+/* ── Repli : empilement propre sur une seule colonne ── */
+@media (max-width: 992px) {
+    .etb-price-checker .etb-pc-hint.is-car-selected .etb-pc-hint-inner {
+        padding: 14px 12px 18px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 16px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+        flex: 1 1 auto !important;
+        flex-wrap: wrap !important;
+        gap: 14px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col2 {
+        border-left: none !important;
+        padding-left: 0 !important;
+        border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+        padding-top: 10px !important;
+        width: 100% !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+        width: 100% !important;
+        flex-wrap: wrap !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+        width: 100% !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-email-btn,
+    .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn {
+        flex: 1 1 0 !important;
+        justify-content: center !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-book-trip-btn {
+        width: 100% !important;
+    }
+}
+
+/* Les notices occupent toute la largeur du récapitulatif (dans le widget Transfer
+   elles restent centrées à 620px, ici elles doivent s'aligner sur le contenu). */
+.etb-price-checker .etb-pc-selection .etb-notice-urgent,
+.etb-price-checker .etb-pc-selection .etb-notice-request {
+    max-width: none !important;
+}
+
+/* Sur un panneau large, le trajet ne réclame que la place de son texte : les
+   actions restent ainsi sur la même ligne que le prix (résumé compact). */
+.etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+    flex: 1 1 auto !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info {
+    flex: 0 1 auto !important;
+}
+
+/* La rangée d'actions hérite d'un width:100% (widget Transfer) qui la forçait sur
+   sa propre ligne : ici elle prend la place de son contenu, à droite du prix. */
+.etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+    width: auto !important;
+    flex-basis: auto !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+    flex: 0 0 auto !important;
 }

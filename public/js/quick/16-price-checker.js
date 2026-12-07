@@ -45,6 +45,37 @@
             hintInner.appendChild(fleetSection);
         }
 
+        /* Le récapitulatif de réservation (notices + barre de confirmation) remonte lui aussi
+           dans le panneau : les cartes sont remplacées sur place par le véhicule choisi.
+           Les nœuds sont conservés (IDs, écouteurs et libellés injectés par 12-car-selection
+           restent valides). */
+        const noticeWrapper = quickRoot.querySelector('.etb-notice-wrapper');
+        let selectionEl     = hintInner ? hintInner.querySelector('.etb-pc-selection') : null;
+
+        if (hintInner && (noticeWrapper || bookingBar) && !selectionEl) {
+            selectionEl = document.createElement('div');
+            selectionEl.className = 'etb-pc-selection';
+
+            // Les cartes disparaissent une fois le véhicule choisi : ce retour permet de
+            // revenir à leur grille sans avoir à modifier un champ.
+            const head = document.createElement('div');
+            head.className = 'etb-pc-selection-head';
+            const back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'etb-pc-change-vehicle';
+            back.innerHTML = '<span aria-hidden="true">&larr;</span> ' + etbT('Change vehicle');
+            back.addEventListener('click', function () {
+                const current = quickRoot.querySelector('.etb-quick-car-item.selected');
+                if (current) current.click(); // réutilise la désélection de 12-car-selection.js
+            });
+            head.appendChild(back);
+            selectionEl.appendChild(head);
+
+            if (noticeWrapper) selectionEl.appendChild(noticeWrapper);
+            if (bookingBar) selectionEl.appendChild(bookingBar);
+            hintInner.appendChild(selectionEl);
+        }
+
         // Empreinte des champs qui influencent le prix. Sert à savoir si le client a réellement
         // modifié quelque chose depuis le dernier « Show Prices » (ouvrir puis fermer le sélecteur
         // d'heure sans rien changer ne doit pas re-masquer la flotte).
@@ -74,6 +105,7 @@
             // La zone étendue bascule en mode « véhicules » : les instructions disparaissent,
             // et le panneau s'ouvre même si aucun champ n'a encore reçu le focus.
             if (hintPanel) hintPanel.classList.add('is-fleet-open');
+            if (hintPanel) hintPanel.classList.remove('is-car-selected');
             if (typeof ctx.pcRevealPanel === 'function') ctx.pcRevealPanel();
 
             if (el.classList.contains('etb-pc-revealed')) return; // déjà visible : simple actualisation
@@ -97,6 +129,7 @@
             fleetSection.style.display = 'none';
             fleetSection.classList.remove('etb-pc-revealed');
             if (hintPanel) hintPanel.classList.remove('is-fleet-open');
+            if (hintPanel) hintPanel.classList.remove('is-car-selected');
             shownSnapshot = null;
 
             ctx.selectedCar = null;
@@ -139,6 +172,50 @@
         if (getPriceBtn) {
             getPriceBtn.addEventListener('click', function () { pendingSnapshot = snapshot(); }, true);
         }
+
+        /* ==================================================================
+         * RÉCAPITULATIF DU VÉHICULE CHOISI
+         * Dès qu'une carte est sélectionnée, la grille disparaît et le panneau
+         * affiche les notices + le détail de la réservation. Les cartes
+         * reviennent dès que le client désélectionne ou modifie un champ.
+         * ================================================================== */
+
+        // Photo du véhicule dans la barre de confirmation : 12-car-selection.js reconstruit
+        // son contenu HTML, on ajoute donc la vignette juste après (lecture différée).
+        const insertSelectedPhoto = function () {
+            const dynamic = quickRoot.querySelector('#etb-quick-dynamic-bar-content');
+            if (!dynamic || dynamic.querySelector('.etb-bar-col-img')) return;
+
+            const info = ctx.selectedCar;
+            if (!info || !info.img) return;
+
+            const box = document.createElement('div');
+            box.className = 'etb-bar-col-img';
+            const img = document.createElement('img');
+            img.src = info.img;
+            img.alt = info.name || '';
+            box.appendChild(img);
+            dynamic.insertBefore(box, dynamic.firstChild);
+        };
+
+        const syncSelection = function () {
+            if (!hintPanel) return;
+
+            // carCards est une NodeList (pas de .some) : on interroge directement le DOM.
+            const hasSelection = !!quickRoot.querySelector('.etb-quick-car-item.selected');
+            hintPanel.classList.toggle('is-car-selected', hasSelection);
+
+            if (!hasSelection) return;
+
+            window.setTimeout(insertSelectedPhoto, 0);
+        };
+        ctx.pcSyncSelection = syncSelection;
+
+        carCards.forEach(function (card) {
+            // 12-car-selection.js pose son propre écouteur sur la carte : le nôtre (sur la
+            // carte aussi, enregistré après) s'exécute une fois l'état « selected » posé.
+            card.addEventListener('click', function () { window.setTimeout(syncSelection, 0); });
+        });
 
         // Écoute de toutes les modifications possibles du formulaire
         [pickupInput, dropoffInput, dateInput, timeInput].forEach(function (el) {
@@ -215,7 +292,7 @@
                 };
 
                 hintPanel.addEventListener('transitionend', function (e) {
-                    if (e.target === hintPanel && e.propertyName === 'grid-template-rows') once();
+                    if (e.target === hintPanel && (e.propertyName === 'height' || e.propertyName === 'grid-template-rows')) once();
                 });
 
                 // Filet de sécurité si aucun transitionend n'est émis.
