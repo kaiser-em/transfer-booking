@@ -1259,3 +1259,49 @@
         justify-content: center !important;
     }
 }
+
+/* --------------------------------------------------------------------------
+   9. ALIGNEMENTS ET HAUTEURS PAR ÉTAPE
+   Le panneau a trois états : les instructions (1), la grille des véhicules (2)
+   et le récapitulatif (3). Seule la grille garde la hauteur pleine ; les deux
+   autres étapes, plus courtes, utilisent une hauteur réduite.
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-pc-hint {
+    --etb-pc-panel-h-instructions: 430px;
+    --etb-pc-panel-h-confirm: 520px;
+}
+
+/* Le contenu du récapitulatif est centré horizontalement dans le panneau */
+.etb-price-checker .etb-pc-selection {
+    align-items: center !important;
+}
+
+/* « Changer de véhicule » reprend la place de l'ancien intitulé, à gauche */
+.etb-price-checker .etb-pc-change-vehicle {
+    margin-right: auto !important;
+}
+
+/* Étape 1 — instructions */
+.etb-price-checker .etb-pc-hint.is-open:not(.is-fleet-open):not(.is-car-selected) {
+    height: var(--etb-pc-panel-h-instructions) !important;
+}
+
+/* Étape 3 — récapitulatif et confirmation */
+.etb-price-checker .etb-pc-hint.is-open.is-car-selected {
+    height: var(--etb-pc-panel-h-confirm) !important;
+}
+
+@media (max-width: 1024px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-panel-h-instructions: 410px;
+        --etb-pc-panel-h-confirm: 500px;
+    }
+}
+
+@media (max-width: 768px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-panel-h-instructions: 340px;
+        --etb-pc-panel-h-confirm: 470px;
+    }
+}
