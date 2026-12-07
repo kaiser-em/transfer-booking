@@ -4,7 +4,223 @@
    Chargé APRÈS etb-theme.css : ne contient que les différences avec Transfer.
    Tout le style de base (barre, cartes, barre de confirmation) vient de
    etb-transfer-widget.css / etb-theme.css.
+
+   Sommaire :
+     1. Fond GLASS de la variante (coque + barre)
+     2. Panneau d'aide contextuelle (le widget s'étend vers le bas)
+     3. Apparition de la flotte (existant)
    ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. FOND GLASS — inspiration Blacklane, réinterprétée avec les tokens ETB
+   Uniquement sur la racine du price checker : Transfer / Checkout / Payment
+   ne sont pas touchés.
+   -------------------------------------------------------------------------- */
+
+#etb-quick-widget-app.etb-price-checker {
+    --etb-pc-glass-base: rgba(22, 22, 27, 0.58);
+    --etb-pc-glass-sheen: rgba(255, 255, 255, 0.09);
+    --etb-pc-glass-bar: rgba(18, 18, 22, 0.62);
+    --etb-pc-glass-edge: rgba(255, 255, 255, 0.12);
+    --etb-pc-glass-panel: rgba(16, 16, 20, 0.72);
+
+    background:
+        linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0) 46%),
+        var(--etb-pc-glass-base) !important;
+    border-color: var(--etb-pc-glass-edge) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+    backdrop-filter: blur(24px) saturate(160%) !important;
+    box-shadow: 0 30px 80px -46px rgba(0, 0, 0, 0.9) !important;
+}
+
+[data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
+#etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
+    --etb-pc-glass-base: rgba(255, 255, 255, 0.62);
+    --etb-pc-glass-sheen: rgba(255, 255, 255, 0.9);
+    --etb-pc-glass-bar: rgba(255, 255, 255, 0.72);
+    --etb-pc-glass-edge: rgba(13, 13, 13, 0.08);
+    --etb-pc-glass-panel: rgba(255, 255, 255, 0.86);
+
+    box-shadow: 0 24px 60px -36px rgba(13, 13, 13, 0.4) !important;
+}
+
+/* La barre de recherche devient une plaque de verre posée sur la coque */
+.etb-price-checker .etb-quick-glass-bar {
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.015) 52%),
+        var(--etb-pc-glass-bar) !important;
+    border-color: var(--etb-pc-glass-edge) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+    backdrop-filter: blur(18px) saturate(150%) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 18px 45px -28px rgba(0, 0, 0, 0.9) !important;
+    transition: border-radius 0.25s ease, background 0.4s ease, border-color 0.4s ease !important;
+}
+
+/* Barre ouverte : les angles bas s'effacent pour se fondre dans le panneau */
+.etb-price-checker .etb-quick-glass-bar.etb-pc-bar-open {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Le liseré animé resterait visible sous le panneau : on le coupe pendant l'ouverture */
+.etb-price-checker .etb-quick-glass-bar.etb-pc-bar-open::before {
+    opacity: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. PANNEAU D'AIDE CONTEXTUELLE
+   Il vit juste sous la barre, pleine largeur, et se déploie en hauteur
+   (grid 0fr → 1fr) : le widget « s'étend vers le bas » au clic dans un champ.
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-pc-hint {
+    display: grid !important;
+    grid-template-rows: 0fr !important;
+    width: 100% !important;
+    margin: 0 !important;
+    opacity: 0;
+    transition:
+        grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        margin-top 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-open {
+    grid-template-rows: 1fr !important;
+    margin-top: -2px !important;
+    opacity: 1;
+}
+
+/* Fermé, le panneau ne doit jamais intercepter un clic (ni celui du bouton juste dessous) */
+.etb-price-checker .etb-pc-hint .etb-pc-hint-inner {
+    pointer-events: none;
+}
+
+.etb-price-checker .etb-pc-hint.is-open .etb-pc-hint-inner {
+    pointer-events: auto;
+}
+
+.etb-price-checker .etb-pc-hint-inner {
+    overflow: hidden !important;
+    min-height: 0 !important;
+    border: 2px solid transparent;
+    border-top: 0 !important;
+    border-radius: 0 0 18px 18px !important;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.015) 55%),
+        var(--etb-pc-glass-panel) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+    backdrop-filter: blur(18px) saturate(150%) !important;
+    box-shadow: 0 24px 45px -30px rgba(0, 0, 0, 0.9) !important;
+    transition: border-color 0.25s ease !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-open .etb-pc-hint-inner {
+    border-color: var(--etb-pc-glass-edge) !important;
+}
+
+/* Un seul message affiché : celui du champ actif (data-active sur le panneau).
+   Le message est court et centré, et la zone garde une grande hauteur :
+   c'est ici que viendront s'afficher les véhicules. */
+.etb-price-checker .etb-pc-hint-item {
+    display: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 18px !important;
+    min-height: var(--etb-pc-hint-height, 380px) !important;
+    padding: 28px 24px !important;
+}
+
+.etb-price-checker .etb-pc-hint[data-active="pickup"] .etb-pc-hint-item[data-hint="pickup"],
+.etb-price-checker .etb-pc-hint[data-active="dropoff"] .etb-pc-hint-item[data-hint="dropoff"],
+.etb-price-checker .etb-pc-hint[data-active="date"] .etb-pc-hint-item[data-hint="date"],
+.etb-price-checker .etb-pc-hint[data-active="time"] .etb-pc-hint-item[data-hint="time"],
+.etb-price-checker .etb-pc-hint[data-active="duration"] .etb-pc-hint-item[data-hint="duration"] {
+    display: flex !important;
+    animation: etbPcHintIn 0.28s ease both;
+}
+
+@keyframes etbPcHintIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.etb-price-checker .etb-pc-hint-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 50% !important;
+    background: var(--etb-brand-soft, rgba(251, 172, 24, 0.14)) !important;
+    color: var(--etb-brand, #fbac18) !important;
+}
+
+.etb-price-checker .etb-pc-hint-icon svg {
+    display: block !important;
+    width: 26px !important;
+    height: 26px !important;
+}
+
+.etb-price-checker .etb-pc-hint-copy {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+    max-width: 560px !important;
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-hint-copy strong {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em !important;
+    line-height: 1.25 !important;
+    color: var(--etb-text-primary, #ffffff) !important;
+}
+
+.etb-price-checker .etb-pc-hint-copy p {
+    margin: 0 !important;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.5 !important;
+    color: var(--etb-text-secondary, #cdcdcd) !important;
+}
+
+@media (max-width: 768px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-hint-height: 280px;
+    }
+
+    .etb-price-checker .etb-pc-hint-item {
+        padding: 22px 16px !important;
+        gap: 14px !important;
+    }
+
+    .etb-price-checker .etb-pc-hint-copy strong {
+        font-size: 18px !important;
+    }
+
+    .etb-price-checker .etb-pc-hint-copy p {
+        font-size: 14px !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   3. FLOTTE DE VÉHICULES
+   -------------------------------------------------------------------------- */
 
 /* La flotte est masquée tant que « Show Prices » n'a pas été cliqué
    (display:none posé en ligne par le template, puis géré par 16-price-checker.js). */
@@ -29,6 +245,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .etb-price-checker .etb-pc-hint,
+    .etb-price-checker .etb-pc-hint-item,
+    .etb-price-checker .etb-quick-glass-bar {
+        transition: none !important;
+        animation: none !important;
+    }
+
     .etb-price-checker .etb-quick-fleet-wrapper.etb-pc-revealed {
         animation: none;
     }

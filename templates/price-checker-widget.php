@@ -205,6 +205,63 @@ $etb_tf_duration = 4;
 
     </div>
 
+    <!-- PANNEAU D'AIDE CONTEXTUELLE : le widget s'étend vers le bas quand un champ est actif -->
+    <div class="etb-pc-hint" id="etb-pc-hint" data-active="pickup" role="status" aria-live="polite">
+        <div class="etb-pc-hint-inner">
+
+            <div class="etb-pc-hint-item" data-hint="pickup">
+                <span class="etb-pc-hint-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                </span>
+                <div class="etb-pc-hint-copy">
+                    <strong><?php echo esc_html( ETB_I18n::t( 'Choose your pickup address' ) ); ?></strong>
+                    <p><?php echo esc_html( ETB_I18n::t( 'Pick one from the suggestions list.' ) ); ?></p>
+                </div>
+            </div>
+
+            <div class="etb-pc-hint-item" data-hint="dropoff">
+                <span class="etb-pc-hint-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                </span>
+                <div class="etb-pc-hint-copy">
+                    <strong><?php echo esc_html( ETB_I18n::t( 'Choose your drop-off address' ) ); ?></strong>
+                    <p><?php echo esc_html( ETB_I18n::t( 'Pick one from the suggestions list.' ) ); ?></p>
+                </div>
+            </div>
+
+            <div class="etb-pc-hint-item" data-hint="date">
+                <span class="etb-pc-hint-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </span>
+                <div class="etb-pc-hint-copy">
+                    <strong><?php echo esc_html( ETB_I18n::t( 'Choose your date' ) ); ?></strong>
+                    <p><?php echo esc_html( ETB_I18n::t( 'Pick the day of your ride.' ) ); ?></p>
+                </div>
+            </div>
+
+            <div class="etb-pc-hint-item" data-hint="time">
+                <span class="etb-pc-hint-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                </span>
+                <div class="etb-pc-hint-copy">
+                    <strong><?php echo esc_html( ETB_I18n::t( 'Choose your pickup time' ) ); ?></strong>
+                    <p><?php echo esc_html( ETB_I18n::t( 'Pick AM or PM, then hour and minute.' ) ); ?></p>
+                </div>
+            </div>
+
+            <div class="etb-pc-hint-item" data-hint="duration">
+                <span class="etb-pc-hint-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10"></path><path d="M7 21h10"></path><path d="M8 3v3.5L12 11l4-4.5V3"></path><path d="M8 21v-3.5L12 13l4 4.5V21"></path></svg>
+                </span>
+                <div class="etb-pc-hint-copy">
+                    <strong><?php echo esc_html( ETB_I18n::t( 'Choose your duration' ) ); ?></strong>
+                    <p><?php echo esc_html( ETB_I18n::t( 'Choose how long the car stays with you.' ) ); ?></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
     <!-- Message de feedback / erreur si champs vides -->
     <div class="etb-quick-error-notice" id="etb-quick-error" style="display: none;"></div>
 

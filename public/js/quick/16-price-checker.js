@@ -4,13 +4,15 @@
  * Spécifique au shortcode [etb_price_checker] (racine #etb-quick-widget-app[data-etb-variant="price-checker"]).
  * Sur [etb_transfer] ce module ne fait rien (ctx.isPriceChecker === false).
  *
- * Différence unique avec le widget Transfer : l'affichage des véhicules.
+ * Différences avec le widget Transfer :
  *   - La flotte (cartes + prix) est MASQUÉE au chargement (style="display:none" dans le template).
  *   - Elle n'apparaît qu'au clic sur « Show Prices » (module 11 → showFleetSection → ctx.onFleetShown).
  *   - Tant que la flotte est masquée, aucun calcul automatique n'est lancé (voir les gardes
  *     `ctx.isPriceChecker` dans 02, 08, 09, 10, 15).
  *   - Si le client modifie ensuite un champ (adresse, date, heure, durée, mode), la flotte est
  *     re-masquée pour ne jamais afficher un prix périmé : il doit recliquer sur « Show Prices ».
+ *   - À la première interaction avec un champ, un panneau s'ouvre sous la barre : le widget
+ *     s'étend vers le bas avec une instruction contextuelle (voir #etb-pc-hint), puis reste ouvert.
  *
  * Tout le reste (sélection d'un véhicule, barre de confirmation, « Book this Trip », checkout)
  * est strictement identique à Transfer.
@@ -136,6 +138,93 @@
         });
         if (modeBtns) {
             modeBtns.forEach(function (btn) { btn.addEventListener('click', onFormEdited); });
+        }
+
+        /* ==================================================================
+         * PANNEAU D'AIDE CONTEXTUELLE (#etb-pc-hint)
+         * Le widget s'étend vers le bas avec une instruction propre au champ
+         * qui vient d'être activé. 100 % côté variante : le template Transfer
+         * n'a ni ce panneau ni ces écouteurs.
+         * ================================================================== */
+        const glassBar = quickRoot.querySelector('.etb-quick-glass-bar');
+        const hintPanel = quickRoot.querySelector('#etb-pc-hint');
+
+        if (glassBar && hintPanel) {
+            const HINT_BY_COL = {
+                'etb-quick-pickup-col':   'pickup',
+                'etb-quick-dropoff-col':  'dropoff',
+                'etb-quick-date-col':     'date',
+                'etb-quick-time-col':     'time',
+                'etb-quick-duration-col': 'duration'
+            };
+
+            const isDesktop = () => window.matchMedia && window.matchMedia('(min-width: 992px)').matches;
+            const wantsReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // Le widget démarre replié. Il se déploie à la première interaction avec un champ,
+            // puis reste ouvert (il accueillera les véhicules) : seule l'instruction change
+            // quand on passe d'un champ à l'autre.
+            let activeKey = hintPanel.getAttribute('data-active') || 'pickup';
+            let revealed  = false;
+
+            // Desktop uniquement : le WIDGET ENTIER (barre de champs + zone d'information)
+            // est amené au centre de l'écran. scrollIntoView gère aussi les pages dont le
+            // défilement se fait dans un conteneur plutôt que sur window.
+            const centerWidget = function () {
+                if (!isDesktop()) return;
+                quickRoot.scrollIntoView({
+                    behavior: wantsReducedMotion() ? 'auto' : 'smooth',
+                    block: 'center',
+                    inline: 'nearest'
+                });
+            };
+
+            const reveal = function () {
+                if (revealed) return;
+                revealed = true;
+                hintPanel.classList.add('is-open');
+                glassBar.classList.add('etb-pc-bar-open');
+
+                if (wantsReducedMotion()) {
+                    window.requestAnimationFrame(centerWidget);
+                    return;
+                }
+
+                // On recentre à la FIN de l'ouverture : la hauteur finale du widget est alors
+                // connue, le centrage n'est donc pas décalé par l'animation.
+                let done = false;
+                const once = function () {
+                    if (done) return;
+                    done = true;
+                    centerWidget();
+                };
+
+                hintPanel.addEventListener('transitionend', function (e) {
+                    if (e.target === hintPanel && e.propertyName === 'grid-template-rows') once();
+                });
+
+                // Filet de sécurité si aucun transitionend n'est émis.
+                window.setTimeout(once, 450);
+            };
+
+            const setHint = function (key) {
+                if (!key) return;
+                reveal();
+                if (key === activeKey) return;
+                activeKey = key;
+                hintPanel.setAttribute('data-active', key);
+            };
+
+            const keyFromEvent = function (target) {
+                const col = target && target.closest ? target.closest('.etb-quick-col') : null;
+                if (!col || !col.id) return null;
+                return HINT_BY_COL[col.id] || null;
+            };
+
+            // focusin couvre la saisie clavier et le clic dans un champ ; click couvre les zones
+            // qui ouvrent un sélecteur sans prendre le focus (date, heure, durée).
+            glassBar.addEventListener('focusin', function (e) { setHint(keyFromEvent(e.target)); });
+            glassBar.addEventListener('click', function (e) { setHint(keyFromEvent(e.target)); });
         }
     });
 })(window.etbApp);
