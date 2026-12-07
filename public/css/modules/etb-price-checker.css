@@ -234,7 +234,7 @@
 /* La hauteur n'est plus figée : ce sont les cartes qui la donnent */
 .etb-price-checker .etb-pc-hint.is-fleet-open .etb-pc-hint-inner {
     overflow: visible !important;
-    padding: 14px 12px 4px !important;
+    padding: 24px 14px 24px !important;
 }
 
 .etb-price-checker .etb-pc-hint.is-fleet-open .etb-quick-fleet-wrapper {
@@ -248,7 +248,7 @@
 
 @media (max-width: 768px) {
     .etb-price-checker .etb-pc-hint.is-fleet-open .etb-pc-hint-inner {
-        padding: 10px 8px 2px !important;
+        padding: 18px 8px 18px !important;
     }
 
     .etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
@@ -402,12 +402,10 @@
     font-size: 12px !important;
 }
 
-/* Le titre de section ne mange plus la hauteur du panneau */
+/* Le panneau affiche directement les cartes : plus de titre de section.
+   (Le <h3> reste dans le DOM, il porte les libellés utilisés par 10-fleet-pricing.js.) */
 .etb-price-checker .etb-pc-hint .etb-quick-fleet-heading {
-    margin: 0 0 10px 0 !important;
-    padding: 7px 10px !important;
-    font-size: 11px !important;
-    letter-spacing: 0.06em !important;
+    display: none !important;
 }
 
 /* Trois cartes par rangée (3 en haut, 3 en bas) : les largeurs restent identiques
