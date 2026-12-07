@@ -415,18 +415,22 @@ class ETB_Kymark_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 'Baby Seat (extra)', $fee_posts[0]['label'] );
 		$this->assertEquals( 50.0, $fee_posts[0]['value'] );
+		$this->assertEquals( 50.0, $fee_posts[0]['applied_value'] );
 		$this->assertSame( 1, $fee_posts[0]['quantity'] );
 
 		$this->assertSame( 'Baby Seat', $fee_posts[1]['label'] );
 		$this->assertEquals( 0.0, $fee_posts[1]['value'] );
+		$this->assertEquals( 0.0, $fee_posts[1]['applied_value'] );
 		$this->assertSame( 1, $fee_posts[1]['quantity'] );
 
 		$this->assertSame( 'Booster (extra)', $fee_posts[2]['label'] );
 		$this->assertEquals( 50.0, $fee_posts[2]['value'] );
+		$this->assertEquals( 50.0, $fee_posts[2]['applied_value'] );
 		$this->assertSame( 1, $fee_posts[2]['quantity'] );
 
 		$this->assertSame( 'Booster', $fee_posts[3]['label'] );
 		$this->assertEquals( 0.0, $fee_posts[3]['value'] );
+		$this->assertEquals( 0.0, $fee_posts[3]['applied_value'] );
 		$this->assertSame( 2, $fee_posts[3]['quantity'] );
 	}
 }

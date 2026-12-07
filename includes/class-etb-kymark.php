@@ -787,7 +787,7 @@ class ETB_Kymark {
                         'fee_discount_id' => null,
                         'source'          => 'one_off_fee',
                         'label'           => $line['label'],
-                        'applied_value'   => 0,
+                        'applied_value'   => (float) round( $line['value'] * absint( $line['count'] ), 2 ),
                         'stack_order'     => $stack++,
                         'base_mode'       => 'flat',
                         'base_item_ids'   => array(),
