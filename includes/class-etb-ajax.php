@@ -1833,7 +1833,23 @@ class ETB_Ajax {
             // ─────────────────────────────────────────────────────────────
             $email_type_title = $is_upon_request ? "Premium Vehicle Request Received" : "Urgent Booking Request Received";
             $subject_client = $email_type_title . ' #' . $booking_ref . ' — ' . $company_name;
-            $build_urgent_client_msg = function( $recipient_name ) use ( $company_name, $booking_ref, $formatted_dt, $client_parties_html, $admin_whatsapp_btn, $itinerary_table_html ) {
+            $build_urgent_client_msg = function( $recipient_name, $role = 'passenger' ) use ( $company_name, $booking_ref, $formatted_dt, $contacts, $client_parties_html, $admin_whatsapp_btn, $itinerary_table_html ) {
+                $is_passenger_for_other = self::is_passenger_for_other( $role, $contacts );
+                $booker_name_html       = '<strong>' . esc_html( self::get_booker_display_name( $contacts ) ) . '</strong>';
+                $opening_html = self::build_client_email_opening_html(
+                    $recipient_name,
+                    $role,
+                    $contacts,
+                    'We have received your request for pickup on ' . esc_html( $formatted_dt ) . '.',
+                    '{booker} has requested a transfer booking in your name with ' . esc_html( $company_name ) . ' for pickup on ' . esc_html( $formatted_dt ) . '.',
+                    $client_parties_html
+                );
+                $availability_text = $is_passenger_for_other
+                    ? 'Our dispatch team is verifying availability. The payment link will be sent to ' . $booker_name_html . ' within <strong>1 hour during business hours.</strong>'
+                    : 'Our dispatch team is verifying availability. You will receive your payment link within <strong>1 hour during business hours.</strong>';
+                $no_charge_html = $is_passenger_for_other
+                    ? ''
+                    : '<p style="font-size: 12px; color: #64748b; margin: 0;">No charge will be made until chauffeur availability is formally secured.</p>';
                 return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -1841,16 +1857,14 @@ class ETB_Ajax {
                     . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Urgent Reservation #' . $booking_ref . '</p>'
                     . '</div>'
                     . '<div style="padding: 30px;">'
-                    . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
-                    . '<p style="font-size: 14px; margin-bottom: 20px;">We have received your request for pickup on ' . esc_html( $formatted_dt ) . '.</p>'
-                    . $client_parties_html
+                    . $opening_html
                     . '<div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 6px; margin: 16px 0 22px 0;">'
                     . '<strong style="color: #92400e; font-size: 13px; display: block; margin-bottom: 3px;">⏱️ Availability Check</strong>'
-                    . '<p style="margin: 0; font-size: 13px; color: #78350f;">Our dispatch team is verifying availability. You will receive your payment link within <strong>1 hour during business hours.</strong></p>'
+                    . '<p style="margin: 0; font-size: 13px; color: #78350f;">' . $availability_text . '</p>'
                     . '</div>'
                     . $itinerary_table_html
                     . $admin_whatsapp_btn
-                    . '<p style="font-size: 12px; color: #64748b; margin: 0;">No charge will be made until chauffeur availability is formally secured.</p>'
+                    . $no_charge_html
                     . '</div>'
                     . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
                     . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
@@ -1888,7 +1902,19 @@ class ETB_Ajax {
             // EMAIL 2: SUBMIT REQUEST (FULL DETAILS + PRICE)
             // ─────────────────────────────────────────────────────────────
             $subject_client = 'Submit Request Received #' . $booking_ref . ' — ' . $company_name;
-            $build_submit_req_client_msg = function( $recipient_name ) use ( $company_name, $booking_ref, $contacts, $admin_whatsapp_btn, $itinerary_table_html ) {
+            $build_submit_req_client_msg = function( $recipient_name, $role = 'passenger' ) use ( $company_name, $booking_ref, $contacts, $admin_whatsapp_btn, $itinerary_table_html ) {
+                $is_passenger_for_other = self::is_passenger_for_other( $role, $contacts );
+                $opening_html = self::build_client_email_opening_html(
+                    $recipient_name,
+                    $role,
+                    $contacts,
+                    'Thank you for your booking request. We have received your transfer details and the total amount below.',
+                    '{booker} has requested a transfer booking in your name with ' . esc_html( $company_name ) . '. We have received the transfer details and the total amount below.',
+                    self::build_parties_html( $contacts, false )
+                );
+                $review_notice_text = $is_passenger_for_other
+                    ? 'Our dispatch team will review this booking request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>'
+                    : 'Our dispatch team will review your request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>';
                 return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -1896,13 +1922,11 @@ class ETB_Ajax {
                     . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Submit Request #' . $booking_ref . '</p>'
                     . '</div>'
                     . '<div style="padding: 30px;">'
-                    . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
-                    . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your booking request. We have received your transfer details and the total amount below.</p>'
-                    . self::build_parties_html( $contacts, false )
+                    . $opening_html
                     . $itinerary_table_html
                     . $admin_whatsapp_btn
                     . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
-                    . '<p style="margin: 0; font-size: 13px; color: #334155;">Our dispatch team will review your request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong></p>'
+                    . '<p style="margin: 0; font-size: 13px; color: #334155;">' . $review_notice_text . '</p>'
                     . '</div>'
                     . '</div>'
                     . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
@@ -1939,7 +1963,20 @@ class ETB_Ajax {
             // EMAIL 2: CUSTOM QUOTE REQUEST (TAILORED ROUTE)
             // ─────────────────────────────────────────────────────────────
             $subject_client = 'Custom Quote Request Received #' . $booking_ref . ' — ' . $company_name;
-            $build_quote_client_msg = function( $recipient_name ) use ( $company_name, $booking_ref, $contacts, $admin_whatsapp_btn, $itinerary_table_html ) {
+            $build_quote_client_msg = function( $recipient_name, $role = 'passenger' ) use ( $company_name, $booking_ref, $contacts, $admin_whatsapp_btn, $itinerary_table_html ) {
+                $is_passenger_for_other = self::is_passenger_for_other( $role, $contacts );
+                $booker_name_html       = '<strong>' . esc_html( self::get_booker_display_name( $contacts ) ) . '</strong>';
+                $opening_html = self::build_client_email_opening_html(
+                    $recipient_name,
+                    $role,
+                    $contacts,
+                    'Thank you for your inquiry. Our dispatch regulation is currently calculating your tailored quotation for your planned itinerary.',
+                    '{booker} has requested a transfer quote in your name with ' . esc_html( $company_name ) . '. Our dispatch regulation is currently calculating the tailored quotation for the planned itinerary.',
+                    self::build_parties_html( $contacts, false )
+                );
+                $quote_notice_text = $is_passenger_for_other
+                    ? 'Our team will transmit the final quotation and settlement link to ' . $booker_name_html . ' within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>'
+                    : 'Our team will transmit your final quotation with a direct settlement link within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>.';
                 return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -1947,13 +1984,11 @@ class ETB_Ajax {
                     . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Custom Quote Request #' . $booking_ref . '</p>'
                     . '</div>'
                     . '<div style="padding: 30px;">'
-                    . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
-                    . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your inquiry. Our dispatch regulation is currently calculating your tailored quotation for your planned itinerary.</p>'
-                    . self::build_parties_html( $contacts, false )
+                    . $opening_html
                     . $itinerary_table_html
                     . $admin_whatsapp_btn
                     . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
-                    . '<p style="margin: 0; font-size: 13px; color: #334155;">Our team will transmit your final quotation with a direct settlement link within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>.</p>'
+                    . '<p style="margin: 0; font-size: 13px; color: #334155;">' . $quote_notice_text . '</p>'
                     . '</div>'
                     . '</div>'
                     . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
@@ -2041,7 +2076,25 @@ class ETB_Ajax {
 
             if ( $is_pay_later ) {
                 $subject_client = 'Complete Your Reservation #' . $booking_ref . ' — ' . $company_name;
-                $build_pay_later_client_msg = function( $recipient_name ) use ( $company_name, $booking_ref, $client_parties_html, $itinerary_table_html, $payment_link_url ) {
+                $build_pay_later_client_msg = function( $recipient_name, $role = 'passenger' ) use ( $company_name, $booking_ref, $contacts, $client_parties_html, $itinerary_table_html, $payment_link_url ) {
+                    $is_passenger_for_other = self::is_passenger_for_other( $role, $contacts );
+                    $booker_name_html       = '<strong>' . esc_html( self::get_booker_display_name( $contacts ) ) . '</strong>';
+                    $opening_html = self::build_client_email_opening_html(
+                        $recipient_name,
+                        $role,
+                        $contacts,
+                        'Thank you for booking with us. Your transfer reservation has been registered and is currently awaiting online settlement.',
+                        '{booker} has registered a transfer reservation in your name with ' . esc_html( $company_name ) . ', which is currently awaiting online settlement.',
+                        $client_parties_html ? '<div style="margin-bottom: 16px;">' . $client_parties_html . '</div>' : ''
+                    );
+                    $payment_footer_html = $is_passenger_for_other
+                        ? '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-top: 20px;">'
+                            . '<p style="margin: 0; font-size: 13px; color: #334155;">Payment is handled by ' . $booker_name_html . ' and must be completed prior to pickup to confirm the booking.</p>'
+                            . '</div>'
+                        : '<div style="text-align: center; margin: 26px 0 16px 0;">'
+                            . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 50px; font-weight: 800; font-size: 14px; display: inline-block;">Proceed to Payment to Confirm ➔</a>'
+                            . '</div>'
+                            . '<p style="font-size: 12px; color: #64748b; text-align: center; margin-bottom: 0;">You can complete your payment online anytime prior to pickup.</p>';
                     return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                         . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                         . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -2049,14 +2102,9 @@ class ETB_Ajax {
                         . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Superior Drive — Order #' . $booking_ref . ' (Payment Pending)</p>'
                         . '</div>'
                         . '<div style="padding: 30px;">'
-                        . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
-                        . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for booking with us. Your transfer reservation has been registered and is currently awaiting online settlement.</p>'
-                        . ( $client_parties_html ? '<div style="margin-bottom: 16px;">' . $client_parties_html . '</div>' : '' )
+                        . $opening_html
                         . $itinerary_table_html
-                        . '<div style="text-align: center; margin: 26px 0 16px 0;">'
-                        . '<a href="' . esc_url( $payment_link_url ) . '" style="background: #fbac18; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 50px; font-weight: 800; font-size: 14px; display: inline-block;">Proceed to Payment to Confirm ➔</a>'
-                        . '</div>'
-                        . '<p style="font-size: 12px; color: #64748b; text-align: center; margin-bottom: 0;">You can complete your payment online anytime prior to pickup.</p>'
+                        . $payment_footer_html
                         . '</div>'
                         . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
                         . '<p style="margin: 0;">' . esc_html( $company_name ) . '</p>'
@@ -3463,7 +3511,15 @@ class ETB_Ajax {
 
         if ( ! empty( $contacts['primary_email'] ) && is_email( $contacts['primary_email'] ) ) {
             $subject = 'Official Payment Receipt #' . $final_ref . ' — ' . $company_name;
-            $build_receipt_msg = function( $recipient_name ) use ( $company_name, $final_ref, $amount, $currency_sym, $card_brand, $card_last4, $card_exp, $intent_id, $client_parties_html, $admin_whatsapp_btn_rcpt, $paid_items_html, $summary_rows_html ) {
+            $build_receipt_msg = function( $recipient_name, $role = 'passenger' ) use ( $company_name, $final_ref, $amount, $currency_sym, $card_brand, $card_last4, $card_exp, $intent_id, $contacts, $client_parties_html, $admin_whatsapp_btn_rcpt, $paid_items_html, $summary_rows_html ) {
+                $opening_html = self::build_client_email_opening_html(
+                    $recipient_name,
+                    $role,
+                    $contacts,
+                    'Your payment has been successfully authorized and confirmed. Your mission is locked in dispatch.',
+                    '{booker} has completed payment for a transfer booking in your name with ' . esc_html( $company_name ) . '. Your mission is locked in dispatch.',
+                    $client_parties_html ? '<div style="margin-bottom: 18px;">' . $client_parties_html . '</div>' : ''
+                );
                 return '<div style="background-color: #f1f5f9; padding: 30px 15px; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
                     . '<div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">'
                     . '<div style="background: #0f172a; padding: 25px 30px;">'
@@ -3471,9 +3527,7 @@ class ETB_Ajax {
                     . '<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em;">Official Paid Receipt #' . esc_html( $final_ref ) . '</p>'
                     . '</div>'
                     . '<div style="padding: 30px;">'
-                    . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
-                    . '<p style="font-size: 14px; margin-bottom: 20px;">Your payment has been successfully authorized and confirmed. Your mission is locked in dispatch.</p>'
-                    . ( $client_parties_html ? '<div style="margin-bottom: 18px;">' . $client_parties_html . '</div>' : '' )
+                    . $opening_html
                     . '<div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 20px; margin-bottom: 24px;">'
                     . '<div style="margin-bottom: 14px;">'
                     . '<p style="margin: 0 0 4px 0; font-size: 13px; color: #166534;">Total Amount Paid:</p>'
@@ -3737,7 +3791,7 @@ class ETB_Ajax {
                 . '</div>';
             };
 
-        self::send_client_emails_for_booking( $contacts, $subject_client, $build_reminder_msg, $headers_client );
+        self::send_client_emails_for_booking( $contacts, $subject_client, $build_reminder_msg, $headers_client, false );
 
         // Marqueur anti-doublon (pour ne jamais relancer deux fois)
         update_post_meta( $booking_id, '_etb_abandoned_reminder_sent', '1' );
@@ -3848,22 +3902,80 @@ class ETB_Ajax {
     }
 
     /**
-     * Envoie l'e-mail client d'abord au payeur/réservant (booker), puis au
-     * passager réel s'il a une adresse e-mail distincte.
+     * Indique si le destinataire courant est le passager réel d'une réservation
+     * effectuée par un tiers (« Book for someone else »).
      *
-     * @param array    $contacts         Tableau retourné par get_booking_contacts()
-     * @param string   $subject          Objet du message
-     * @param callable $build_message_fn fn( string $recipient_name, string $role ): string
-     * @param array    $headers          En-têtes wp_mail()
+     * @param string $role     Rôle transmis par send_client_emails_for_booking().
+     * @param array  $contacts Tableau retourné par get_booking_contacts().
+     * @return bool
      */
-    public static function send_client_emails_for_booking( array $contacts, $subject, $build_message_fn, $headers ) {
+    public static function is_passenger_for_other( $role, array $contacts ) {
+        return ( 'passenger' === $role && ! empty( $contacts['has_booker'] ) );
+    }
+
+    /**
+     * Retourne le nom affichable du booker / payeur avec repli sur son e-mail.
+     *
+     * @param array $contacts Tableau retourné par get_booking_contacts().
+     * @return string
+     */
+    public static function get_booker_display_name( array $contacts ) {
+        $booker_display_name = trim( (string) ( $contacts['booker_name'] ?? '' ) );
+        if ( '' !== $booker_display_name ) {
+            return $booker_display_name;
+        }
+        return trim( (string) ( $contacts['booker_email'] ?? '' ) ) ?: 'Someone';
+    }
+
+    /**
+     * Construit l'en-tête de salutations, le paragraphe d'introduction, le bloc des parties
+     * et l'avertissement éventuel lorsque le destinataire est le passager d'une réservation
+     * effectuée par un tiers (« Book for someone else »).
+     *
+     * @param string $recipient_name  Nom affiché du destinataire.
+     * @param string $role            Rôle transmis par send_client_emails_for_booking() ('booker' ou 'passenger').
+     * @param array  $contacts        Tableau retourné par get_booking_contacts().
+     * @param string $default_intro   Texte d'introduction pour le booker ou un passager qui réserve pour lui-même.
+     * @param string $passenger_intro Texte d'introduction pour le passager d'un booker (contient {booker}).
+     * @param string $parties_html    Bloc HTML des parties (Booker / Billing / Passenger).
+     * @return string
+     */
+    public static function build_client_email_opening_html( $recipient_name, $role, array $contacts, $default_intro, $passenger_intro, $parties_html = '' ) {
+        $is_passenger_for_other = self::is_passenger_for_other( $role, $contacts );
+        $booker_display_name    = self::get_booker_display_name( $contacts );
+
+        $intro_html = $is_passenger_for_other
+            ? str_replace( '{booker}', '<strong>' . esc_html( $booker_display_name ) . '</strong>', $passenger_intro )
+            : $default_intro;
+
+        $notice_html = $is_passenger_for_other
+            ? '<p style="font-size: 14px; margin: 16px 0 20px 0;">If you were not expecting this booking, please reply to this email.</p>'
+            : '';
+
+        return '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
+            . '<p style="font-size: 14px; margin-bottom: 20px;">' . $intro_html . '</p>'
+            . $parties_html
+            . $notice_html;
+    }
+
+    /**
+     * Envoie l'e-mail client d'abord au payeur/réservant (booker), puis au
+     * passager réel s'il a une adresse e-mail distincte (sauf si $include_passenger = false).
+     *
+     * @param array    $contacts          Tableau retourné par get_booking_contacts()
+     * @param string   $subject           Objet du message
+     * @param callable $build_message_fn  fn( string $recipient_name, string $role ): string
+     * @param array    $headers           En-têtes wp_mail()
+     * @param bool     $include_passenger Envoyer aussi au passager distinct (défaut : true)
+     */
+    public static function send_client_emails_for_booking( array $contacts, $subject, $build_message_fn, $headers, $include_passenger = true ) {
         $primary_email = $contacts['primary_email'] ?? '';
         if ( is_email( $primary_email ) ) {
             $body = call_user_func( $build_message_fn, $contacts['primary_name'] ?? 'Client', ! empty( $contacts['has_booker'] ) ? 'booker' : 'passenger' );
             wp_mail( $primary_email, $subject, $body, $headers );
         }
 
-        if ( ! empty( $contacts['has_booker'] ) ) {
+        if ( $include_passenger && ! empty( $contacts['has_booker'] ) ) {
             $passenger_email = $contacts['passenger_email'] ?? '';
             if ( is_email( $passenger_email ) && 0 !== strcasecmp( $passenger_email, $primary_email ) ) {
                 $body = call_user_func( $build_message_fn, $contacts['passenger_name'] ?? 'Client', 'passenger' );

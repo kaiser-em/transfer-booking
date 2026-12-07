@@ -326,16 +326,42 @@ class ETB_Kymark_Test extends WP_UnitTestCase {
 		ETB_Ajax::send_client_emails_for_booking(
 			$contacts,
 			'Subject Test',
-			function ( $recipient_name ) {
-				return 'Dear ' . $recipient_name;
+			function ( $recipient_name, $role ) use ( $contacts ) {
+				return ETB_Ajax::build_client_email_opening_html(
+					$recipient_name,
+					$role,
+					$contacts,
+					'Thank you for your booking request. We have received your transfer details and the total amount below.',
+					'{booker} has requested a transfer booking in your name with EDEN CAB. We have received the transfer details and the total amount below.',
+					ETB_Ajax::build_parties_html( $contacts, false )
+				);
 			},
 			array( 'Content-Type: text/html; charset=UTF-8' )
 		);
 
 		$this->assertCount( 2, $sent );
 		$this->assertSame( 'john@example.com', $sent[0]['to'] );
-		$this->assertSame( 'Dear John Booker', $sent[0]['message'] );
+		$this->assertStringContainsString( 'Dear <strong>John Booker</strong>,', $sent[0]['message'] );
+		$this->assertStringContainsString( 'Thank you for your booking request.', $sent[0]['message'] );
+		$this->assertStringNotContainsString( 'If you were not expecting this booking', $sent[0]['message'] );
+
 		$this->assertSame( 'jane@example.com', $sent[1]['to'] );
-		$this->assertSame( 'Dear Jane Doe', $sent[1]['message'] );
+		$this->assertStringContainsString( 'Dear <strong>Jane Doe</strong>,', $sent[1]['message'] );
+		$this->assertStringContainsString( '<strong>John Booker</strong> has requested a transfer booking in your name with EDEN CAB.', $sent[1]['message'] );
+		$this->assertStringContainsString( 'If you were not expecting this booking, please reply to this email.', $sent[1]['message'] );
+		$this->assertLessThan( strpos( $sent[1]['message'], 'If you were not expecting this booking' ), strpos( $sent[1]['message'], 'Passenger:' ) );
+
+		$sent = array();
+		ETB_Ajax::send_client_emails_for_booking(
+			$contacts,
+			'Reminder Test',
+			function ( $recipient_name ) {
+				return 'Reminder for ' . $recipient_name;
+			},
+			array( 'Content-Type: text/html; charset=UTF-8' ),
+			false
+		);
+		$this->assertCount( 1, $sent );
+		$this->assertSame( 'john@example.com', $sent[0]['to'] );
 	}
 }
