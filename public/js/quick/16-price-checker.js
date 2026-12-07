@@ -60,9 +60,6 @@
             // revenir à leur grille sans avoir à modifier un champ.
             const head = document.createElement('div');
             head.className = 'etb-pc-selection-head';
-            const eyebrow = document.createElement('span');
-            eyebrow.className = 'etb-pc-selection-eyebrow';
-            eyebrow.textContent = etbT('Your selection');
             const back = document.createElement('button');
             back.type = 'button';
             back.className = 'etb-pc-change-vehicle';
@@ -71,7 +68,6 @@
                 const current = quickRoot.querySelector('.etb-quick-car-item.selected');
                 if (current) current.click(); // réutilise la désélection de 12-car-selection.js
             });
-            head.appendChild(eyebrow);
             head.appendChild(back);
             selectionEl.appendChild(head);
 

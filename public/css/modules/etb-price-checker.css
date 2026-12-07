@@ -1123,3 +1123,139 @@
     min-height: 100% !important;
     box-sizing: border-box !important;
 }
+
+/* --------------------------------------------------------------------------
+   8. ÉTAPE FINALE — CONTENU CENTRÉ
+   Le récapitulatif est composé au centre du panneau : en-tête réduit au seul
+   bouton « Change vehicle », notices et carte de confirmation centrées, prix et
+   itinéraire alignés au centre. Les actions (Email / WhatsApp / CTA) forment un
+   groupe aligné à droite.
+   -------------------------------------------------------------------------- */
+
+/* ── En-tête : le bouton de retour prend la place de l'ancien intitulé ── */
+.etb-price-checker .etb-pc-selection .etb-pc-selection-head {
+    justify-content: center !important;
+    margin: 0 !important;
+}
+
+.etb-price-checker .etb-pc-selection-eyebrow {
+    display: none !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-pc-change-vehicle {
+    padding: 8px 18px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+}
+
+/* ── Notices : texte et intitulés centrés ── */
+.etb-price-checker .etb-pc-selection .etb-notice-urgent,
+.etb-price-checker .etb-pc-selection .etb-notice-request {
+    align-items: center !important;
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-notice-urgent strong,
+.etb-price-checker .etb-pc-selection .etb-notice-request strong {
+    justify-content: center !important;
+    text-align: center !important;
+}
+
+/* ── Carte de confirmation : composition centrée ── */
+.etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible {
+    align-items: center !important;
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+    justify-content: center !important;
+    gap: 26px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col1 {
+    align-items: center !important;
+    text-align: center !important;
+    min-width: 0 !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-v-title {
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info {
+    align-items: center !important;
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info .etb-route-line {
+    justify-content: center !important;
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col2 {
+    align-items: center !important;
+    text-align: center !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-sub {
+    text-align: center !important;
+}
+
+/* ── Actions regroupées à droite ── */
+.etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+    justify-content: flex-end !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+    flex: 0 0 auto !important;
+    justify-content: flex-end !important;
+}
+
+/* ── Survol : couleurs de marque (WhatsApp vert, Email rouge Gmail) ── */
+.etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:hover,
+.etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:focus-visible {
+    border-color: #25d366 !important;
+    color: #128c4b !important;
+    background: rgba(37, 211, 102, 0.12) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover,
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible {
+    border-color: #ea4335 !important;
+    color: #c5221f !important;
+    background: rgba(234, 67, 53, 0.1) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:hover,
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:focus-visible,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn:hover,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn:focus-visible {
+    border-color: #25d366 !important;
+    color: #4ade80 !important;
+    background: rgba(37, 211, 102, 0.16) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover,
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn:hover,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn:focus-visible {
+    border-color: #ea4335 !important;
+    color: #f87171 !important;
+    background: rgba(234, 67, 53, 0.16) !important;
+}
+
+/* ── Mobile : la pile reste centrée, les actions occupent la largeur ── */
+@media (max-width: 768px) {
+    .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+        justify-content: center !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+        justify-content: center !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+        justify-content: center !important;
+    }
+}
