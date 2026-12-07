@@ -97,7 +97,9 @@
 }
 
 .etb-price-checker .etb-pc-hint.is-open {
-    height: auto !important;
+    /* Hauteur STATIQUE : le panneau ne bouge plus quand son contenu change
+       (instructions → cartes → récapitulatif). */
+    height: var(--etb-pc-panel-h, 580px) !important;
     overflow: visible !important;
     margin-top: -2px !important;
     opacity: 1;
@@ -124,6 +126,7 @@
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
     box-shadow: none !important;
+    position: relative !important;
     transition: border-color 0.25s ease !important;
 }
 
@@ -469,19 +472,45 @@
    -------------------------------------------------------------------------- */
 
 .etb-price-checker .etb-pc-selection {
-    display: none !important;
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 18px !important;
+    padding: 24px 26px !important;
+    box-sizing: border-box !important;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition:
+        opacity 0.26s ease,
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.3s !important;
 }
 
+/* Les cartes s'effacent pour laisser place au récapitulatif */
 .etb-price-checker .etb-pc-hint.is-car-selected #etb-quick-fleet-section {
-    display: none !important;
+    opacity: 0 !important;
+    transform: translateY(-10px) !important;
+    pointer-events: none !important;
+    transition: opacity 0.24s ease, transform 0.3s ease !important;
 }
 
 .etb-price-checker .etb-pc-hint.is-car-selected .etb-pc-selection {
-    display: block !important;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+    transition:
+        opacity 0.34s ease 0.05s,
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.05s,
+        visibility 0s linear 0s !important;
 }
 
 .etb-price-checker .etb-pc-hint.is-car-selected .etb-pc-hint-inner {
-    padding: 16px 24px 22px !important;
+    padding: 0 !important;
 }
 
 /* ── Retour à la grille ── */
@@ -726,4 +755,371 @@
 
 .etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
     flex: 0 0 auto !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. ÉTAPE FINALE — MISE EN PAGE HAUT DE GAMME
+   Le panneau garde une hauteur fixe : le récapitulatif est composé comme une
+   carte de confirmation, centrée verticalement, avec photo, identité du
+   véhicule, itinéraire, prix puis une barre d'actions séparée par un filet.
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-pc-hint {
+    --etb-pc-panel-h: 580px;
+}
+
+/* Colonne de contenu centrée : rien ne colle aux bords du verre */
+.etb-price-checker .etb-pc-selection {
+    gap: 16px !important;
+    padding: 22px 30px 26px !important;
+}
+
+.etb-price-checker .etb-pc-selection > * {
+    width: 100% !important;
+    max-width: 940px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+/* ── En-tête : intitulé + retour à la grille ── */
+.etb-price-checker .etb-pc-selection .etb-pc-selection-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin: 0 !important;
+}
+
+.etb-price-checker .etb-pc-selection-eyebrow {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    color: var(--etb-text-secondary, #5d5d5d) !important;
+    opacity: 0.85 !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-pc-change-vehicle {
+    padding: 7px 14px !important;
+    font-size: 11.5px !important;
+}
+
+/* ── Notices ── */
+.etb-price-checker .etb-pc-selection .etb-notice-wrapper {
+    margin: 0 !important;
+    gap: 8px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-notice-urgent,
+.etb-price-checker .etb-pc-selection .etb-notice-request {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 10px 16px !important;
+    border-radius: 12px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-notice-urgent strong,
+.etb-price-checker .etb-pc-selection .etb-notice-request strong {
+    margin: 0 !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.1em !important;
+}
+
+/* ── La barre devient une carte de confirmation ── */
+.etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 16px !important;
+    padding: 20px 22px 18px !important;
+    border: 1px solid rgba(13, 13, 13, 0.08) !important;
+    border-radius: 20px !important;
+    background: rgba(255, 255, 255, 0.55) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-confirm-bar.is-visible {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 22px !important;
+}
+
+/* Photo : plus généreuse, sur un fond doux */
+.etb-price-checker .etb-pc-selection .etb-bar-col-img {
+    width: 186px !important;
+    height: 112px !important;
+    border-radius: 16px !important;
+    padding: 10px 14px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col1 {
+    gap: 6px !important;
+    margin-right: 0 !important;
+    min-width: 150px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-type {
+    display: inline-block !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    color: var(--etb-accent-gold, #fbac18) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-v-title {
+    font-size: 21px !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.01em !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-v-title::after {
+    width: 28px !important;
+    height: 2px !important;
+    margin-top: 8px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-pax-bag {
+    font-size: 12.5px !important;
+    margin-left: 0 !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info {
+    flex: 1 1 auto !important;
+    gap: 5px !important;
+    padding-left: 22px !important;
+    border-left: 1px solid rgba(13, 13, 13, 0.08) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-route-info,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-route-info {
+    border-left-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-route-info .etb-route-line {
+    font-size: 12.5px !important;
+    gap: 8px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-col2 {
+    padding-left: 22px !important;
+    border-left: 1px solid rgba(13, 13, 13, 0.08) !important;
+    text-align: right !important;
+    align-items: flex-end !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col2,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col2 {
+    border-left-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-price > span {
+    font-size: 30px !important;
+    letter-spacing: -0.02em !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-bar-sub {
+    margin-top: 4px !important;
+    font-size: 9.5px !important;
+    letter-spacing: 0.12em !important;
+    text-align: right !important;
+}
+
+/* ── Barre d'actions, séparée par un filet ── */
+.etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+    width: 100% !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding-top: 16px !important;
+    margin-left: 0 !important;
+    border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-actions-row,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-actions-row {
+    border-top-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+    flex: 1 1 auto !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn,
+.etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn {
+    padding: 10px 16px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border-color: rgba(13, 13, 13, 0.14) !important;
+    color: var(--etb-text-primary, #343333) !important;
+    background: rgba(255, 255, 255, 0.5) !important;
+    transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease !important;
+}
+
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn,
+[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn,
+.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn {
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover,
+.etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:hover {
+    transform: translateY(-1px) !important;
+    border-color: rgba(251, 172, 24, 0.55) !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-book-trip-btn {
+    flex: 0 0 auto !important;
+    padding: 13px 30px !important;
+    font-size: 13.5px !important;
+    border-radius: 999px !important;
+    transition: transform 0.2s ease, filter 0.2s ease !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-quick-book-trip-btn:hover {
+    transform: translateY(-1px) !important;
+    filter: brightness(1.04) !important;
+}
+
+/* ── Tablette / mobile : hauteur plus courte et contenu qui respire ── */
+@media (max-width: 1024px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-panel-h: 540px;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col-img {
+        width: 150px !important;
+        height: 96px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-v-title {
+        font-size: 18px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-price > span {
+        font-size: 24px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-panel-h: 460px;
+    }
+
+    .etb-price-checker .etb-pc-hint-inner {
+        overflow-y: auto !important;
+    }
+
+    .etb-price-checker .etb-pc-selection {
+        padding: 16px 14px !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
+        overflow-y: auto !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible {
+        padding: 14px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col-img {
+        width: 112px !important;
+        height: 74px !important;
+        padding: 6px 8px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-route-info {
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        flex-basis: 100% !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col2 {
+        text-align: left !important;
+        align-items: flex-start !important;
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        flex-basis: 100% !important;
+        border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+        padding-top: 10px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-sub {
+        text-align: left !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-actions-row {
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
+        flex-basis: 100% !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-email-btn,
+    .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn {
+        flex: 1 1 0 !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-quick-book-trip-btn {
+        width: 100% !important;
+    }
+}
+
+/* Le verre occupe toute la hauteur du panneau : le récapitulatif (positionné en
+   absolu) dispose ainsi du même cadre, quel que soit l'état. */
+.etb-price-checker .etb-pc-hint .etb-pc-hint-inner {
+    height: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Filet de sécurité : le panneau garde sa hauteur, un contenu plus haut que
+   prévu devient défilable au lieu d'être coupé. */
+.etb-price-checker .etb-pc-hint #etb-quick-fleet-section {
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 2px !important;
+    scrollbar-width: thin !important;
+}
+
+.etb-price-checker .etb-pc-hint .etb-pc-selection {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: thin !important;
+}
+
+@media (max-width: 1024px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-panel-h: 580px;
+    }
+}
+
+@media (max-width: 768px) {
+    .etb-price-checker .etb-pc-hint {
+        --etb-pc-panel-h: 520px;
+    }
+}
+
+/* Les instructions occupent toute la hauteur du panneau (contenu centré),
+   comme la grille et le récapitulatif : le verre ne se vide jamais. */
+.etb-price-checker .etb-pc-hint .etb-pc-hint-item {
+    min-height: 100% !important;
+    box-sizing: border-box !important;
 }

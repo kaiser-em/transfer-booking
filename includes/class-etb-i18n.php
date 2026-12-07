@@ -76,6 +76,7 @@ class ETB_I18n {
             'Surcharge'                       => 'Majoration',
             'Select'                          => 'Choisir',
             'Change vehicle'                  => 'Changer de véhicule',
+            'Your selection'                  => 'Votre sélection',
             'Book this Trip'                  => 'Réserver ce trajet',
             'Add another trip'                => 'Ajouter un trajet',
             'Planned Itineraries'             => 'Itinéraires prévus',

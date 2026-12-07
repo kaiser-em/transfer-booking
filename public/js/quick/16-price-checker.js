@@ -60,6 +60,9 @@
             // revenir à leur grille sans avoir à modifier un champ.
             const head = document.createElement('div');
             head.className = 'etb-pc-selection-head';
+            const eyebrow = document.createElement('span');
+            eyebrow.className = 'etb-pc-selection-eyebrow';
+            eyebrow.textContent = etbT('Your selection');
             const back = document.createElement('button');
             back.type = 'button';
             back.className = 'etb-pc-change-vehicle';
@@ -68,6 +71,7 @@
                 const current = quickRoot.querySelector('.etb-quick-car-item.selected');
                 if (current) current.click(); // réutilise la désélection de 12-car-selection.js
             });
+            head.appendChild(eyebrow);
             head.appendChild(back);
             selectionEl.appendChild(head);
 
@@ -187,7 +191,22 @@
             if (!dynamic || dynamic.querySelector('.etb-bar-col-img')) return;
 
             const info = ctx.selectedCar;
-            if (!info || !info.img) return;
+            if (!info) return;
+
+            // Le type de véhicule (pastille de la carte) devient un sur-titre au-dessus
+            // du nom dans la carte de confirmation.
+            const selectedCard = quickRoot.querySelector('.etb-quick-car-item.selected');
+            const typeEl = selectedCard ? selectedCard.querySelector('.etb-quick-car-type') : null;
+            const typeText = typeEl ? typeEl.textContent.trim() : '';
+            const col1 = dynamic.querySelector('.etb-bar-col1');
+            if (typeText && col1 && !col1.querySelector('.etb-bar-type')) {
+                const eyebrow = document.createElement('span');
+                eyebrow.className = 'etb-bar-type';
+                eyebrow.textContent = typeText;
+                col1.insertBefore(eyebrow, col1.firstChild);
+            }
+
+            if (!info.img) return;
 
             const box = document.createElement('div');
             box.className = 'etb-bar-col-img';
