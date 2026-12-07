@@ -213,6 +213,35 @@
             dynamic.insertBefore(box, dynamic.firstChild);
         };
 
+        /* Le récapitulatif n'a pas toujours le même contenu : aucune notice, la seule
+           urgence ou la seule disponibilité limitée, photo présente ou non. Sa hauteur
+           est donc mesurée puis publiée dans --etb-pc-panel-h-confirm : le panneau
+           s'ajuste au contenu sans perdre sa transition de hauteur. */
+        const fitSelectionHeight = function () {
+            if (!hintPanel || !selectionEl || !hintPanel.classList.contains('is-car-selected')) return;
+
+            const cs = window.getComputedStyle(selectionEl);
+            const gap = parseFloat(cs.rowGap) || parseFloat(cs.gap) || 0;
+            const padding = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+
+            let total = padding;
+            let count = 0;
+            Array.prototype.forEach.call(selectionEl.children, function (child) {
+                const h = child.getBoundingClientRect().height;
+                if (h < 1) return; // notice masquée : elle ne prend aucune place
+                total += h;
+                count += 1;
+            });
+            if (count > 1) total += gap * (count - 1);
+
+            // La carte de confirmation doit avoir été rendue pour que la mesure soit juste.
+            if (total < 200) return;
+
+            const max = window.matchMedia('(max-width: 768px)').matches ? 560 : 540;
+            const height = Math.max(320, Math.min(max, Math.ceil(total) + 2));
+            hintPanel.style.setProperty('--etb-pc-panel-h-confirm', height + 'px');
+        };
+
         const syncSelection = function () {
             if (!hintPanel) return;
 
@@ -223,8 +252,23 @@
             if (!hasSelection) return;
 
             window.setTimeout(insertSelectedPhoto, 0);
+            window.requestAnimationFrame(fitSelectionHeight);
+            window.setTimeout(fitSelectionHeight, 40);
+            window.setTimeout(fitSelectionHeight, 260); // après la bascule des notices
         };
         ctx.pcSyncSelection = syncSelection;
+        ctx.pcFitSelectionHeight = fitSelectionHeight;
+
+        // Le contenu du récapitulatif évolue (notice affichée/masquée, photo chargée) :
+        // on remesure à chaque changement plutôt qu'à une hauteur figée.
+        if (window.ResizeObserver) {
+            const fitObserver = new ResizeObserver(function () { fitSelectionHeight(); });
+            [noticeWrapper, bookingBar].forEach(function (el) {
+                if (el) fitObserver.observe(el);
+            });
+        }
+
+        window.addEventListener('resize', fitSelectionHeight);
 
         carCards.forEach(function (card) {
             // 12-car-selection.js pose son propre écouteur sur la carte : le nôtre (sur la
