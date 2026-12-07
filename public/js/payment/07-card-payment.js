@@ -64,6 +64,7 @@
                     intentData.append('country', countryVal);
                     intentData.append('route', 'Online Settlement Mission ' + missionRef);
                     intentData.append('booking_id', bookingIdVal);
+                    intentData.append('access_token', payRoot.querySelector('#etb-pay-access')?.value || '');
                     intentData.append('tip_percentage', payRoot.querySelector('#etb-pay-tip-percent')?.value || '0');
                     intentData.append('tip_amount', payRoot.querySelector('#etb-pay-tip-amount')?.value || '0');
 
@@ -118,6 +119,7 @@
                     settleData.append('action', 'etb_settle_quote_payment');
                     settleData.append('nonce', etbAjax.nonce);
                     settleData.append('booking_id', bookingIdVal);
+                    settleData.append('access_token', payRoot.querySelector('#etb-pay-access')?.value || '');
                     settleData.append('amount', amountVal);
                     settleData.append('payment_intent_id', paymentIntent.id);
                     settleData.append('card_last4', last4);

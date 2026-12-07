@@ -69,7 +69,8 @@ class ETB_Settings {
         $new_input['company_whatsapp'] = ! empty( $input['company_whatsapp'] ) ? sanitize_text_field( trim( $input['company_whatsapp'] ) ) : '';
 
         // Fournisseur d'adresses modulaire (Google Maps ou Mapbox)
-        $new_input['address_provider']    = ! empty( $input['address_provider'] ) ? sanitize_text_field( $input['address_provider'] ) : 'google';
+        $posted_provider = ! empty( $input['address_provider'] ) ? sanitize_text_field( $input['address_provider'] ) : 'google';
+        $new_input['address_provider']    = in_array( $posted_provider, array( 'google', 'mapbox' ), true ) ? $posted_provider : 'google';
         $new_input['google_maps_api_key'] = ! empty( $input['google_maps_api_key'] ) ? sanitize_text_field( trim( $input['google_maps_api_key'] ) ) : '';
         $new_input['mapbox_token']         = ! empty( $input['mapbox_token'] ) ? sanitize_text_field( trim( $input['mapbox_token'] ) ) : '';
 
@@ -96,7 +97,9 @@ class ETB_Settings {
         $new_input['stripe_capture_method']  = ( isset( $input['stripe_capture_method'] ) && 'immediate' === $input['stripe_capture_method'] ) ? 'immediate' : 'manual';
 
         // Application de dispatch choisie (Autonome, LimoExpress...)
-        $new_input['active_dispatcher'] = isset( $input['active_dispatcher'] ) ? sanitize_text_field( $input['active_dispatcher'] ) : 'none';
+        $allowed_dispatchers = (array) apply_filters( 'etb_allowed_dispatchers', array( 'none', 'limoexpress', 'kymark' ) );
+        $posted_dispatcher   = isset( $input['active_dispatcher'] ) ? sanitize_text_field( $input['active_dispatcher'] ) : 'none';
+        $new_input['active_dispatcher'] = in_array( $posted_dispatcher, $allowed_dispatchers, true ) ? $posted_dispatcher : 'none';
 
         // Toggle Multi-Booking (panier multi-trajets)
         $new_input['enable_multibooking'] = isset( $input['enable_multibooking'] ) ? '1' : '0';
@@ -481,7 +484,7 @@ class ETB_Settings {
                                         <td>
                                             <input type="password" name="etb_general_settings[stripe_webhook_secret]" value="<?php echo esc_attr( $options['stripe_webhook_secret'] ?? '' ); ?>" class="regular-text" placeholder="whsec_...">
                                             <p class="description">
-                                                Secret de signature du endpoint <code><?php echo esc_html( admin_url( 'admin-ajax.php?action=etb_stripe_webhook' ) ); ?></code>.
+                                                Secret de signature du endpoint <code><?php echo esc_html( rest_url( 'etb/v1/stripe/webhook' ) ); ?></code> (recommandé ; l'ancienne URL <code><?php echo esc_html( admin_url( 'admin-ajax.php?action=etb_stripe_webhook' ) ); ?></code> reste acceptée).
                                                 À récupérer dans Stripe &rarr; Developers &rarr; Webhooks. Différent de la clé secrète API.
                                             </p>
                                         </td>

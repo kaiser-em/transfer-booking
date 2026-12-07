@@ -233,12 +233,105 @@ class ETB_Security {
      * @return bool True si valide, False si lien falsifié
      */
     public static function verify_payment_signature( $booking_id, $amount, $signature ) {
-        if ( empty( $booking_id ) || empty( $amount ) || empty( $signature ) ) {
+        // Le montant 0 est légitime : c'est le « lien d'attente » émis avant que le tarif soit arrêté.
+        if ( empty( $booking_id ) || '' === (string) $signature || ! is_numeric( $amount ) ) {
             return false;
         }
 
         $expected_sig = self::create_payment_signature( $booking_id, $amount );
         return hash_equals( $expected_sig, (string) $signature );
+    }
+
+    /**
+     * Jeton d'accès à une réservation, émis UNIQUEMENT une fois l'accès à la page de paiement validé
+     * (jeton ?ref= ou signature HMAC). Il est renvoyé par le navigateur sur les appels AJAX de paiement :
+     * sans lui, connaître un booking_id (entier séquentiel) ne suffit pas à agir sur une réservation.
+     */
+    public static function get_booking_access_token( $booking_id ) {
+        $booking_id = absint( $booking_id );
+        if ( ! $booking_id ) {
+            return '';
+        }
+        $pay_token = (string) get_post_meta( $booking_id, '_etb_pay_token', true );
+        return hash_hmac( 'sha256', 'etb_pay_access|' . $booking_id . '|' . $pay_token, wp_salt( 'auth' ) );
+    }
+
+    public static function verify_booking_access_token( $booking_id, $token ) {
+        $token = (string) $token;
+        if ( '' === $token ) {
+            return false;
+        }
+        $expected = self::get_booking_access_token( $booking_id );
+        return '' !== $expected && hash_equals( $expected, $token );
+    }
+
+    /**
+     * Résout la réservation visée par une page de paiement et vérifie que le visiteur en possède la preuve.
+     *
+     * @param string $ref        Jeton ?ref= (q_pay_...)
+     * @param int    $booking_id Valeur brute de ?booking_id= (inutilisable seule)
+     * @param string $sig        Signature HMAC (?sig=)
+     * @param float  $amount     Montant signé (?amount=), 0 pour le lien d'attente
+     * @return array { booking_id:int, pay_data:array|false, denied:bool }
+     */
+    public static function resolve_payment_access( $ref, $booking_id, $sig, $amount ) {
+        $result = array( 'booking_id' => 0, 'pay_data' => false, 'denied' => false );
+
+        if ( '' !== (string) $ref ) {
+            $pay_data = get_transient( 'etb_pay_' . $ref );
+            if ( is_array( $pay_data ) && ! empty( $pay_data['booking_id'] ) ) {
+                $result['pay_data']   = $pay_data;
+                $result['booking_id'] = absint( $pay_data['booking_id'] );
+                return $result;
+            }
+
+            // Le transient dure 14 jours : on retrouve la réservation via le jeton conservé en méta.
+            $found = get_posts( array(
+                'post_type'      => 'tour_booking',
+                'post_status'    => 'any',
+                'meta_key'       => '_etb_pay_token',
+                'meta_value'     => $ref,
+                'fields'         => 'ids',
+                'posts_per_page' => 1,
+                'no_found_rows'  => true,
+            ) );
+            if ( ! empty( $found ) ) {
+                $result['booking_id'] = absint( $found[0] );
+                return $result;
+            }
+        }
+
+        $booking_id = absint( $booking_id );
+        if ( $booking_id > 0 ) {
+            if ( self::verify_payment_signature( $booking_id, (float) $amount, (string) $sig ) ) {
+                $result['booking_id'] = $booking_id;
+            } else {
+                $result['denied'] = true; // booking_id seul, ou signature falsifiée
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Verrou atomique (add_option échoue si la clé existe déjà : sûr même sans cache objet).
+     * Les verrous périmés sont repris. À libérer avec release_lock().
+     */
+    public static function acquire_lock( $key, $ttl = 120 ) {
+        $name = 'etb_lock_' . md5( (string) $key );
+        if ( add_option( $name, time() + (int) $ttl, '', 'no' ) ) {
+            return true;
+        }
+        $expires = (int) get_option( $name, 0 );
+        if ( $expires && $expires < time() ) {
+            delete_option( $name );
+            return (bool) add_option( $name, time() + (int) $ttl, '', 'no' );
+        }
+        return false;
+    }
+
+    public static function release_lock( $key ) {
+        delete_option( 'etb_lock_' . md5( (string) $key ) );
     }
 
     /**

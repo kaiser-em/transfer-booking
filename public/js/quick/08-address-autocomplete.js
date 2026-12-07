@@ -10,7 +10,7 @@
     'use strict';
 
     etbApp.quick.register('address-autocomplete', function (ctx) {
-        const { etbT } = etbApp.utils;
+        const { etbT, escapeHtml } = etbApp.utils;
         const {
             quickRoot, pickupInput, pickupClearBtn, dropoffInput, dropoffClearBtn, fleetSection,
             carCards, bookingBar, updateFleetHeading, bridgeTripWrap, mapboxToken, sessionToken,
@@ -110,8 +110,8 @@
                                 html += `<div class="etb-quick-suggestion-item" data-idx="${idx}">
                                     <span class="dashicons dashicons-location"></span>
                                     <div class="etb-quick-sug-text">
-                                        <strong class="etb-quick-sug-title">${title}</strong>
-                                        ${subtitle ? `<br><small class="etb-quick-sug-sub">${subtitle}</small>` : ''}
+                                        <strong class="etb-quick-sug-title">${escapeHtml(title)}</strong>
+                                        ${subtitle ? `<br><small class="etb-quick-sug-sub">${escapeHtml(subtitle)}</small>` : ''}
                                     </div>
                                 </div>`;
                             });
@@ -322,7 +322,7 @@
             if (ctx.currentMode === 'transfer') {
                 ctx.refreshLiveTransferPricing();
             } else if (ctx.currentMode === 'hourly') {
-                if (fleetSection && fleetSection.style.display !== 'none') {
+                if (!ctx.isPriceChecker && fleetSection && fleetSection.style.display !== 'none') {
                     ctx.recalculateHourlyFleet();
                 }
             }

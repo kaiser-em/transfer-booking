@@ -10,6 +10,7 @@
  * qu'ont publié les modules précédents).
  *
  * Contexte (ctx) :
+ *   - isPriceChecker (booléen) : true pour [etb_price_checker] (voir 16-price-checker.js)
  *   - propriétés d'état modifiables : autoPriceBlocked, cartTrips, isMultiBookingEnabled, currentMode, selectedCar, isQuoteMode, isSubmittingQuote
  *   - les autres éléments/fonctions partagés sont publiés par le module qui les définit
  *     (`ctx.nom = nom`) et destructurés en tête des modules qui les utilisent.
@@ -33,13 +34,15 @@
         'trips-cart',
         'book-now',
         'session-restore',
+        'price-checker',
     ];
 
     etbApp.initQuickWidget = function () {
         const quickRoot = document.querySelector('#etb-quick-widget-app');
         if (!quickRoot) return;
 
-        const ctx = { quickRoot };
+        // Variante Price Checker ([etb_price_checker]) : flotte masquée jusqu'au clic sur « Show Prices ».
+        const ctx = { quickRoot, isPriceChecker: quickRoot.getAttribute('data-etb-variant') === 'price-checker' };
         etbApp.runParts('quick', PARTS, ctx);
     };
 })(window.etbApp);

@@ -17,16 +17,16 @@ $ref_token  = ! empty( $_GET['ref'] ) ? sanitize_key( $_GET['ref'] ) : '';
 $pay_data   = false;
 $booking_id = 0;
 
-if ( ! empty( $ref_token ) ) {
-    $pay_data = get_transient( 'etb_pay_' . $ref_token );
-    if ( is_array( $pay_data ) && ! empty( $pay_data['booking_id'] ) ) {
-        $booking_id = absint( $pay_data['booking_id'] );
-    }
-}
-
-if ( ! $booking_id && ! empty( $_GET['booking_id'] ) ) {
-    $booking_id = absint( $_GET['booking_id'] );
-}
+// SÉCURITÉ : un booking_id (entier séquentiel) ne donne JAMAIS accès à lui seul à une réservation.
+// Il faut soit le jeton ?ref= (secret, 128 bits), soit une signature HMAC valide (?sig=).
+$etb_access = ETB_Security::resolve_payment_access(
+    $ref_token,
+    $_GET['booking_id'] ?? 0,
+    sanitize_text_field( wp_unslash( $_GET['sig'] ?? '' ) ),
+    isset( $_GET['amount'] ) ? floatval( $_GET['amount'] ) : 0.0
+);
+$pay_data   = $etb_access['pay_data'];
+$booking_id = $etb_access['booking_id'];
 
 
 
@@ -53,7 +53,7 @@ if ( $has_valid_booking ) {
 // 3. Contrôle du montant et interrogation de LimoExpress
 $url_amount      = isset( $_GET['amount'] ) ? floatval( $_GET['amount'] ) : 0.0;
 $url_signature   = sanitize_text_field( $_GET['sig'] ?? '' );
-$is_tampered     = false;
+$is_tampered     = ! empty( $etb_access['denied'] ); // booking_id fourni sans preuve d'accès valide
 $settled_amount  = 0.0;
 
 if ( $url_amount > 0 ) {
@@ -561,6 +561,7 @@ $pay_checkout_url = ( is_array( $pay_data ) && ! empty( $pay_data['checkout_url'
 
                     <form id="etb-standalone-payment-form" onsubmit="return false;">
                         <input type="hidden" name="booking_id" id="etb-pay-booking-id" value="<?php echo esc_attr( $booking_id ); ?>">
+                        <input type="hidden" name="access_token" id="etb-pay-access" value="<?php echo esc_attr( ETB_Security::get_booking_access_token( $booking_id ) ); ?>">
                         <input type="hidden" name="base_fare" id="etb-pay-base-fare" value="<?php echo esc_attr( $saved_base_price ); ?>">
                         <input type="hidden" name="child_seat_fee" id="etb-pay-child-seat-fee" value="<?php echo esc_attr( $child_seat_fee ); ?>">
                         <input type="hidden" name="tip_percentage" id="etb-pay-tip-percent" value="<?php echo esc_attr( $saved_tip_percent ); ?>">

@@ -125,8 +125,22 @@ class ETB_Ajax {
      * @param array $event Événement Stripe décodé
      */
     private function process_stripe_webhook_event( $event ) {
-        $object = $event['data']['object'] ?? array();
+        $object   = $event['data']['object'] ?? array();
+        $event_id = sanitize_text_field( $event['id'] ?? '' );
 
+        // Idempotence : Stripe peut rejouer ou dupliquer un même événement (réessais, livraisons concurrentes).
+        if ( '' !== $event_id ) {
+            if ( get_transient( 'etb_wh_done_' . md5( $event_id ) ) ) {
+                ETB_Logger::info( 'Stripe webhook déjà traité (ignoré) : ' . $event_id, 'stripe' );
+                return;
+            }
+            if ( ! ETB_Security::acquire_lock( 'wh_' . $event_id, 120 ) ) {
+                ETB_Logger::info( 'Stripe webhook en cours de traitement (ignoré) : ' . $event_id, 'stripe' );
+                return;
+            }
+        }
+
+        try {
         switch ( $event['type'] ) {
             case 'payment_intent.succeeded':
                 $this->handle_payment_success( $object );
@@ -144,10 +158,23 @@ class ETB_Ajax {
                 $this->handle_payment_canceled( $object );
                 break;
 
+            case 'payment_intent.amount_capturable_updated':
+                $this->handle_payment_authorized( $object );
+                break;
+
             default:
                 // Événement non géré : on log pour traçabilité mais on répond 200 à Stripe
                 ETB_Logger::info( 'Stripe webhook event non traité : ' . $event['type'], 'stripe' );
                 break;
+        }
+
+            if ( '' !== $event_id ) {
+                set_transient( 'etb_wh_done_' . md5( $event_id ), 1, 3 * DAY_IN_SECONDS );
+            }
+        } finally {
+            if ( '' !== $event_id ) {
+                ETB_Security::release_lock( 'wh_' . $event_id );
+            }
         }
     }
 
@@ -299,7 +326,19 @@ class ETB_Ajax {
         // 2. Si c'est un flux "Book & Pay" (statut awaiting_payment), dispatcher vers Kymark/LimoExpress MAINTENANT
         $current_status = get_post_meta( $booking_id, '_etb_status', true );
         if ( 'awaiting_payment' === $current_status ) {
-            $this->dispatch_booking_after_payment( $booking_id, $intent_id );
+            // Verrou par réservation : évite un double dispatch (et des sous-réservations en double en multi-trajets)
+            // si deux livraisons du webhook, ou le webhook et le règlement navigateur, se croisent.
+            $lock_key = 'dispatch_' . $booking_id;
+            if ( ETB_Security::acquire_lock( $lock_key, 300 ) ) {
+                try {
+                    wp_cache_delete( $booking_id, 'post_meta' );
+                    if ( 'awaiting_payment' === get_post_meta( $booking_id, '_etb_status', true ) ) {
+                        $this->dispatch_booking_after_payment( $booking_id, $intent_id );
+                    }
+                } finally {
+                    ETB_Security::release_lock( $lock_key );
+                }
+            }
         }
 
         // 3. Log structuré
@@ -546,6 +585,63 @@ class ETB_Ajax {
     }
 
     /**
+     * Traite une annulation de PaymentIntent (payment_intent.canceled).
+     * Cette méthode était appelée par le routeur de webhook mais n'existait pas (erreur fatale PHP).
+     */
+    private function handle_payment_canceled( $intent ) {
+        $booking_id = absint( $intent['metadata']['booking_id'] ?? 0 );
+        $intent_id  = sanitize_text_field( $intent['id'] ?? '' );
+
+        if ( empty( $booking_id ) || 'tour_booking' !== get_post_type( $booking_id ) ) {
+            ETB_Logger::error( sprintf( 'PaymentIntent annulé sans réservation valide: %s', $intent_id ), 'stripe' );
+            return;
+        }
+
+        // Une annulation tardive ne doit pas écraser un paiement déjà confirmé pour ce même intent
+        $stored_intent = get_post_meta( $booking_id, '_etb_stripe_payment_intent_id', true );
+        if ( 'confirmed' === get_post_meta( $booking_id, '_etb_payment_status', true ) && $stored_intent === $intent_id ) {
+            return;
+        }
+
+        update_post_meta( $booking_id, '_etb_payment_status', 'canceled' );
+
+        ETB_Logger::payment_log(
+            $booking_id,
+            'payment_canceled',
+            floatval( $intent['amount'] ?? 0 ) / 100,
+            strtoupper( $intent['currency'] ?? '' ),
+            'canceled',
+            sprintf( 'Stripe PaymentIntent %s - %s', $intent_id, sanitize_text_field( $intent['cancellation_reason'] ?? '' ) )
+        );
+    }
+
+    /**
+     * Pré-autorisation obtenue (payment_intent.amount_capturable_updated) : les fonds sont bloqués.
+     * On le trace sans confirmer la réservation (la capture/confirmation reste pilotée par le règlement).
+     */
+    private function handle_payment_authorized( $intent ) {
+        $booking_id = absint( $intent['metadata']['booking_id'] ?? 0 );
+        $intent_id  = sanitize_text_field( $intent['id'] ?? '' );
+
+        if ( empty( $booking_id ) || 'tour_booking' !== get_post_type( $booking_id ) ) {
+            return;
+        }
+
+        if ( 'confirmed' !== get_post_meta( $booking_id, '_etb_payment_status', true ) ) {
+            update_post_meta( $booking_id, '_etb_payment_status', 'authorized' );
+        }
+
+        ETB_Logger::payment_log(
+            $booking_id,
+            'payment_authorized',
+            floatval( $intent['amount_capturable'] ?? 0 ) / 100,
+            strtoupper( $intent['currency'] ?? '' ),
+            'authorized',
+            sprintf( 'Stripe PaymentIntent %s (fonds bloqués, capture en attente)', $intent_id )
+        );
+    }
+
+    /**
      * Traite un remboursement (charge.refunded)
      */
     private function handle_refund( $charge ) {
@@ -557,10 +653,11 @@ class ETB_Ajax {
             return;
         }
 
-        update_post_meta( $booking_id, '_etb_payment_status', 'refunded' );
-
         $refunded = floatval( $charge['amount_refunded'] ?? 0 );
         $charged  = floatval( $charge['amount'] ?? 0 );
+
+        // Remboursement partiel ≠ remboursement total
+        update_post_meta( $booking_id, '_etb_payment_status', ( $charged > 0 && $refunded < $charged ) ? 'partially_refunded' : 'refunded' );
         $percent  = $charged > 0 ? ( $refunded * 100 / $charged ) : 0;
 
         ETB_Logger::payment_log(
@@ -579,7 +676,7 @@ class ETB_Ajax {
     public function handle_quick_pricing() {
         check_ajax_referer( 'etb_booking_nonce', 'nonce' );
 
-        // Protection Anti-Abus : Max 30 estimations de prix par tranche de 10 minutes par IP
+        // Protection Anti-Abus : Max 80 estimations de prix par tranche de 10 minutes par IP
         if ( ! ETB_Security::check_rate_limit( 'quick_pricing', 80, 600 ) ) {
             wp_send_json_error( array( 'message' => 'Trop de demandes de calcul de tarif. Veuillez patienter quelques instants avant de réessayer.' ) );
         }
@@ -668,10 +765,20 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Jeton API LimoExpress non configuré.' ) );
         }
 
+        // Cache partagé avec get_limo_pricing_matrix() (10 min) : les visiteurs ne consomment pas le quota API à chaque frappe.
+        $px_cache_key = 'etb_price_mx_' . md5( sprintf( '%.5f|%.5f|%.5f|%.5f', $from_lat, $from_lng, $to_lat, $to_lng ) );
+        $px_cached    = get_transient( $px_cache_key );
+        if ( is_array( $px_cached ) ) {
+            wp_send_json_success( array( 'pricing_data' => $px_cached ) );
+        }
+
         // On interroge LimoExpress pour récupérer la matrice de prix A -> B
         $api_url = sprintf(
             'https://api.limoexpress.me/api/integration/pricing?from_latitude=%s&from_longitude=%s&to_latitude=%s&to_longitude=%s',
-            $from_lat, $from_lng, $to_lat, $to_lng
+            rawurlencode( number_format( $from_lat, 6, '.', '' ) ),
+            rawurlencode( number_format( $from_lng, 6, '.', '' ) ),
+            rawurlencode( number_format( $to_lat, 6, '.', '' ) ),
+            rawurlencode( number_format( $to_lng, 6, '.', '' ) )
         );
 
         $response = wp_remote_get( $api_url, array(
@@ -690,6 +797,9 @@ class ETB_Ajax {
         $body        = json_decode( wp_remote_retrieve_body( $response ), true );
 
         if ( $status_code >= 200 && $status_code < 300 && isset( $body['data'] ) ) {
+            if ( ! empty( $body['data'] ) && is_array( $body['data'] ) ) {
+                set_transient( $px_cache_key, $body['data'], 10 * MINUTE_IN_SECONDS );
+            }
             wp_send_json_success( array(
                 'pricing_data' => $body['data']
             ) );
@@ -706,6 +816,13 @@ class ETB_Ajax {
     public function handle_submit_checkout() {
         check_ajax_referer( 'etb_booking_nonce', 'nonce' );
 
+        // Anti-abus : cet endpoint crée des réservations, envoie des e-mails et appelle des API externes
+        // pour des visiteurs anonymes (le nonce est public). Plafond par IP, ajustable via filtre.
+        $submit_limit = max( 1, (int) apply_filters( 'etb_submit_checkout_rate_limit', 12 ) );
+        if ( ! ETB_Security::check_rate_limit( 'submit_checkout', $submit_limit, 600 ) ) {
+            wp_send_json_error( array( 'message' => 'Too many requests. Please wait a few minutes and try again.' ) );
+        }
+
         // Anti-bot : honeypot + vélocité de soumission (les champs sont émis par checkout-view.php)
         if ( ! ETB_Security::verify_honeypot() ) {
             wp_send_json_error( array( 'message' => 'Security check failed.' ) );
@@ -714,20 +831,26 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Security token expired. Please reload the page.' ) );
         }
 
+        // WordPress ajoute des antislashs à $_POST (magic quotes émulées) : « l'Opéra » deviendrait « l\'Opéra »
+        // dans les e-mails et le dispatch. On retire ces antislashs une fois pour toutes pour ce gestionnaire.
+        $_POST = wp_unslash( $_POST );
+
         // Initialisation globale des réglages et de la devise
         $gen_settings    = get_option( 'etb_general_settings', array() );
         $currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
 
         // 2. Récupération et assainissement des données du formulaire
-        $mode            = sanitize_text_field( $_POST['etb_trip_mode'] ?? 'transfer' );
+        $mode            = in_array( ( $_POST['etb_trip_mode'] ?? 'transfer' ), array( 'transfer', 'hourly' ), true ) ? $_POST['etb_trip_mode'] : 'transfer';
         $pickup          = sanitize_text_field( $_POST['etb_pickup_address'] ?? '' );
         $dropoff         = sanitize_text_field( $_POST['etb_dropoff_address'] ?? '' );
-        $duration        = max( 0.25, floatval( $_POST['etb_duration'] ?? 4 ) );
+        $duration        = min( 240.0, max( 0.25, floatval( $_POST['etb_duration'] ?? 4 ) ) );
         $date            = sanitize_text_field( $_POST['etb_date'] ?? '' );
         $time            = sanitize_text_field( $_POST['etb_time'] ?? '' );
         $vehicle_id      = absint( $_POST['etb_vehicle_id'] ?? 0 );
         $raw_price       = sanitize_text_field( $_POST['etb_calculated_price'] ?? '0' );
         $quote_ref       = sanitize_key( $_POST['etb_quote_ref'] ?? '' );
+        // Défini ici (et non plus bas) : il est lu dès la construction des lignes d'e-mail (variable indéfinie sinon).
+        $is_submit_request = ! empty( $_POST['etb_submit_request'] );
 
         // Quand on revient modifier une réservation existante depuis le paiement,
         // identification sécurisée : edit_ref (pay_token) + edit_nonce + email + téléphone.
@@ -851,7 +974,7 @@ class ETB_Ajax {
         // "Trying to access array offset on value of type null" en aval.
         $legs_data_raw = array();
         if ( ! empty( $_POST['etb_legs_data'] ) ) {
-            $decoded_legs = json_decode( wp_unslash( $_POST['etb_legs_data'] ), true );
+            $decoded_legs = json_decode( $_POST['etb_legs_data'], true );
             if ( is_array( $decoded_legs ) ) {
                 $legs_data_raw = $decoded_legs;
             }
@@ -1113,7 +1236,7 @@ class ETB_Ajax {
         $checkout_base_url = ! empty( $gen_settings['checkout_page_url'] ) ? esc_url( $gen_settings['checkout_page_url'] ) : home_url( '/checkout/' );
 
         // Jeton de modification à usage unique (nonce), non prévisible, lié à cette réservation
-        $edit_nonce = wp_create_nonce( 'etb_edit_booking' );
+        $edit_nonce = bin2hex( random_bytes( 16 ) ); // aléatoire par réservation (wp_create_nonce était identique pour tous les anonymes)
 
         $checkout_url = ! empty( $quote_ref )
             ? add_query_arg( array(
@@ -1594,8 +1717,8 @@ class ETB_Ajax {
         $clean_name = preg_replace( '/[^\p{L}\p{N}\s\-\.]/u', '', $subject_person );
         $clean_name = trim( preg_replace( '/\s+/', ' ', $clean_name ) );
 
-        // Lien WhatsApp admin/company (réglage company_whatsapp) — affiché dans les e-mails client
-        $admin_whatsapp_btn = self::build_whatsapp_button_html( $gen_settings['company_whatsapp'] ?? '' );
+        // Lien WhatsApp admin/company (réglage company_whatsapp) — affiché dans les e-mails client après Total Amount
+        $admin_whatsapp_btn = self::build_whatsapp_button_html( $gen_settings['company_whatsapp'] ?? '', 'Whatsapp Us', '0 0 18px 0', true );
 
         // En-têtes officiels stricts pour tous les envois (Client et Admin)
         $headers_client = ETB_Settings::get_mail_headers( $admin_email, $company_name );
@@ -1706,12 +1829,12 @@ class ETB_Ajax {
                     . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
                     . '<p style="font-size: 14px; margin-bottom: 20px;">We have received your request for pickup on ' . esc_html( $formatted_dt ) . '.</p>'
                     . $client_parties_html
-                    . $admin_whatsapp_btn
                     . '<div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 6px; margin: 16px 0 22px 0;">'
                     . '<strong style="color: #92400e; font-size: 13px; display: block; margin-bottom: 3px;">⏱️ Availability Check</strong>'
                     . '<p style="margin: 0; font-size: 13px; color: #78350f;">Our dispatch team is verifying availability. You will receive your payment link within <strong>1 hour during business hours.</strong></p>'
                     . '</div>'
                     . $itinerary_table_html
+                    . $admin_whatsapp_btn
                     . '<p style="font-size: 12px; color: #64748b; margin: 0;">No charge will be made until chauffeur availability is formally secured.</p>'
                     . '</div>'
                     . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
@@ -1761,8 +1884,8 @@ class ETB_Ajax {
                     . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
                     . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your booking request. We have received your transfer details and the total amount below.</p>'
                     . self::build_parties_html( $contacts, false )
-                    . $admin_whatsapp_btn
                     . $itinerary_table_html
+                    . $admin_whatsapp_btn
                     . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                     . '<p style="margin: 0; font-size: 13px; color: #334155;">Our dispatch team will review your request and confirm availability within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong></p>'
                     . '</div>'
@@ -1812,8 +1935,8 @@ class ETB_Ajax {
                     . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
                     . '<p style="font-size: 14px; margin-bottom: 20px;">Thank you for your inquiry. Our dispatch regulation is currently calculating your tailored quotation for your planned itinerary.</p>'
                     . self::build_parties_html( $contacts, false )
-                    . $admin_whatsapp_btn
                     . $itinerary_table_html
+                    . $admin_whatsapp_btn
                     . '<div style="background: #f8fafc; border-left: 4px solid #fbac18; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">'
                     . '<p style="margin: 0; font-size: 13px; color: #334155;">Our team will transmit your final quotation with a direct settlement link within <strong>1 hour during business hours (8:00 AM – 9:00 PM).</strong>.</p>'
                     . '</div>'
@@ -2110,7 +2233,15 @@ class ETB_Ajax {
             }
         }
 
-        // Repli : tarif forfaitaire de base du véhicule (transfert simple)
+        // Repli : tarif forfaitaire de base du véhicule (transfert simple).
+        // SÉCURITÉ : les coordonnées viennent du navigateur. Si un dispatcher fournit les prix (LimoExpress/Kymark),
+        // l'absence de coordonnées ou de tarif vérifiable ne doit jamais se traduire par un forfait de base :
+        // le trajet bascule en devis. Le repli reste actif en mode autonome ('none'). Ajustable via filtre.
+        $fallback_allowed = ( 'none' === ( $dispatcher_settings['active_dispatcher'] ?? 'none' ) );
+        $fallback_allowed = (bool) apply_filters( 'etb_allow_base_price_fallback', $fallback_allowed, $vehicle_id, $trip );
+        if ( ! $fallback_allowed ) {
+            return 0.0;
+        }
         $base_price = floatval( get_post_meta( $vehicle_id, '_etb_base_price', true ) );
         return $base_price > 0 ? (float) round( $base_price, 2 ) : 0.0;
     }
@@ -2163,17 +2294,24 @@ class ETB_Ajax {
 
         // 2. Traitement du panier multi-trajets si présent
         $raw_trips = ! empty( $_POST['trips'] ) ? json_decode( wp_unslash( $_POST['trips'] ), true ) : null;
+        if ( is_array( $raw_trips ) ) {
+            // Plafond : chaque trajet peut déclencher un appel API de tarification (amplification sinon)
+            $raw_trips = array_slice( array_values( $raw_trips ), 0, max( 1, (int) apply_filters( 'etb_max_cart_trips', 10 ) ) );
+        }
         $sanitized_trips = array();
         $has_quote_in_cart = false;
         $total_cart_price  = 0.0;
 
         if ( is_array( $raw_trips ) && count( $raw_trips ) > 0 ) {
             foreach ( $raw_trips as $index => $t ) {
+                if ( ! is_array( $t ) ) {
+                    continue;
+                }
 
-                $t_mode       = sanitize_text_field( $t['mode'] ?? 'transfer' );
+                $t_mode       = in_array( ( $t['mode'] ?? 'transfer' ), array( 'transfer', 'hourly' ), true ) ? $t['mode'] : 'transfer';
                 $t_pickup     = sanitize_text_field( $t['pickup'] ?? '' );
                 $t_dropoff    = sanitize_text_field( $t['dropoff'] ?? '' );
-                $t_duration   = max( 0.25, floatval( $t['duration'] ?? 4 ) );
+                $t_duration   = min( 240.0, max( 0.25, floatval( $t['duration'] ?? 4 ) ) );
                 $t_date       = sanitize_text_field( $t['date'] ?? '' );
                 $t_time       = sanitize_text_field( $t['time'] ?? '' );
                 $t_vehicle_id = absint( $t['vehicle_id'] ?? 0 );
@@ -2249,10 +2387,10 @@ class ETB_Ajax {
 
         // Si aucun panier valide n'a été décodé, on utilise le mode mono-trajet classique
         if ( empty( $sanitized_trips ) ) {
-            $mode       = sanitize_text_field( wp_unslash( $_POST['mode'] ?? 'transfer' ) );
+            $mode       = in_array( wp_unslash( $_POST['mode'] ?? 'transfer' ), array( 'transfer', 'hourly' ), true ) ? wp_unslash( $_POST['mode'] ) : 'transfer';
             $pickup     = sanitize_text_field( wp_unslash( $_POST['pickup'] ?? '' ) );
             $dropoff    = sanitize_text_field( wp_unslash( $_POST['dropoff'] ?? '' ) );
-            $duration   = max( 0.25, floatval( $_POST['duration'] ?? 4 ) );
+            $duration   = min( 240.0, max( 0.25, floatval( $_POST['duration'] ?? 4 ) ) );
             $date       = sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) );
             $time       = sanitize_text_field( wp_unslash( $_POST['time'] ?? '' ) );
             $vehicle_id = absint( $_POST['vehicle_id'] ?? 0 );
@@ -2443,6 +2581,13 @@ class ETB_Ajax {
         $tip_percentage = absint( $_POST['tip_percentage'] ?? 0 );
         $client_tip     = max( 0.0, floatval( $_POST['tip_amount'] ?? 0.0 ) );
 
+        // SÉCURITÉ : le nonce AJAX est public et booking_id est un entier séquentiel. Seul le porteur du lien de
+        // paiement (page validée par ?ref= ou signature) reçoit le jeton d'accès de la réservation.
+        if ( ! ETB_Security::verify_booking_access_token( $booking_id, sanitize_text_field( wp_unslash( $_POST['access_token'] ?? '' ) ) ) ) {
+            ETB_Logger::ajax_error( 'create_payment_intent', 'Jeton d\'accès réservation invalide', array( 'booking_id' => $booking_id ) );
+            wp_send_json_error( array( 'message' => 'Your payment session is invalid or has expired. Please reopen your secure payment link.' ) );
+        }
+
         // ──────────────────────────────────────────────────────────────────────
         // Sous-étape 1.2 : Calcul serveur du montant officiel (anti-fraude).
         // Le montant envoyé par le client ($client_amount) est désormais
@@ -2559,7 +2704,6 @@ class ETB_Ajax {
                wp_send_json_success( array(
             'client_secret'     => $intent_res['client_secret'],
             'payment_intent_id' => $intent_res['id'],
-            'customer_id'       => $customer_id,
             'capture_method'    => $capture_method,
             // Diagnostics : montant recalculé côté serveur (identique à celui
             // transmis à Stripe). Visible par le client, mais déjà connu de lui
@@ -2597,6 +2741,12 @@ class ETB_Ajax {
             wp_send_json_error( array( 'message' => 'Dossier de réservation introuvable.' ) );
         }
 
+        // SÉCURITÉ : même contrôle d'accès que la création du PaymentIntent
+        if ( ! ETB_Security::verify_booking_access_token( $booking_id, sanitize_text_field( wp_unslash( $_POST['access_token'] ?? '' ) ) ) ) {
+            ETB_Logger::ajax_error( 'settle_quote_payment', 'Jeton d\'accès réservation invalide', array( 'booking_id' => $booking_id ) );
+            wp_send_json_error( array( 'message' => 'Votre session de paiement est invalide ou a expiré. Veuillez rouvrir votre lien de paiement sécurisé.' ) );
+        }
+
         // 2. Anti-Rejeu : vérifier que la course n'est pas DÉJÀ confirmée / payée
         $current_status = get_post_meta( $booking_id, '_etb_status', true );
         $existing_intent = get_post_meta( $booking_id, '_etb_stripe_payment_intent_id', true );
@@ -2622,6 +2772,12 @@ class ETB_Ajax {
         $gen_settings   = get_option( 'etb_general_settings', array() );
         $stripe_enabled = ! empty( $gen_settings['stripe_enabled'] ) && '1' === $gen_settings['stripe_enabled'];
         $stripe_mode    = ( isset( $gen_settings['stripe_mode'] ) && 'live' === $gen_settings['stripe_mode'] ) ? 'live' : 'test';
+
+        // SÉCURITÉ : ce point d'entrée ne sert qu'à régler via Stripe. Sans Stripe actif, toute la vérification du
+        // paiement était sautée et la réservation passait « payée/confirmée » sur simple appel public.
+        if ( ! $stripe_enabled ) {
+            wp_send_json_error( array( 'message' => 'Online payment is not enabled.' ) );
+        }
         $currency_sym   = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
 
         // ─────────────────────────────────────────────────────────────────
@@ -3285,7 +3441,7 @@ class ETB_Ajax {
         $contacts = self::get_booking_contacts( $booking_id );
         $client_parties_html = ! empty( $contacts['has_booker'] ) ? self::build_parties_html( $contacts, false ) : '';
         $gen_settings_rcpt = get_option( 'etb_general_settings', array() );
-        $admin_whatsapp_btn_rcpt = self::build_whatsapp_button_html( $gen_settings_rcpt['company_whatsapp'] ?? '' );
+        $admin_whatsapp_btn_rcpt = self::build_whatsapp_button_html( $gen_settings_rcpt['company_whatsapp'] ?? '', 'Whatsapp Us', '18px 0', true );
 
         if ( ! empty( $contacts['primary_email'] ) && is_email( $contacts['primary_email'] ) ) {
             $subject = 'Official Payment Receipt #' . $final_ref . ' — ' . $company_name;
@@ -3300,7 +3456,6 @@ class ETB_Ajax {
                     . '<p style="font-size: 15px; margin-top: 0; margin-bottom: 16px;">Dear <strong>' . esc_html( $recipient_name ) . '</strong>,</p>'
                     . '<p style="font-size: 14px; margin-bottom: 20px;">Your payment has been successfully authorized and confirmed. Your mission is locked in dispatch.</p>'
                     . ( $client_parties_html ? '<div style="margin-bottom: 18px;">' . $client_parties_html . '</div>' : '' )
-                    . $admin_whatsapp_btn_rcpt
                     . '<div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 20px; margin-bottom: 24px;">'
                     . '<div style="margin-bottom: 14px;">'
                     . '<p style="margin: 0 0 4px 0; font-size: 13px; color: #166534;">Total Amount Paid:</p>'
@@ -3320,6 +3475,7 @@ class ETB_Ajax {
                     . '<tr style="border-bottom: 2px solid #0f172a;"><td style="padding: 12px 0; font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase;">Payment Summary</td></tr>'
                     . $summary_rows_html
                     . '</table>'
+                    . $admin_whatsapp_btn_rcpt
                     . '<p style="font-size: 13px; color: #475569; margin: 0;">Your chauffeur will send an SMS update prior to pickup. Thank you for your trust.</p>'
                     . '</div>'
                     . '<div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 30px; text-align: center; font-size: 11.5px; color: #64748b;">'
@@ -3641,7 +3797,7 @@ class ETB_Ajax {
             $html .= '<p style="margin: 4px 0;"><strong>Booker / Payer:</strong> ' . esc_html( $contacts['booker_name'] ?: $contacts['primary_name'] ) . $booker_suffix . '</p>';
 
             if ( $include_whatsapp && ! empty( $contacts['booker_phone'] ) ) {
-                $html .= self::build_whatsapp_button_html( $contacts['booker_phone'], 'WhatsApp Booker' );
+                $html .= self::build_whatsapp_button_html( $contacts['booker_phone'], 'WhatsApp Booker', '4px 0 10px 0', false );
             }
         }
 
@@ -3667,7 +3823,7 @@ class ETB_Ajax {
         $html .= '<p style="margin: 4px 0;"><strong>Passenger:</strong> ' . esc_html( $contacts['passenger_name'] ) . $pax_suffix . '</p>';
 
         if ( $include_whatsapp && ! empty( $contacts['passenger_phone'] ) ) {
-            $html .= self::build_whatsapp_button_html( $contacts['passenger_phone'], $contacts['has_booker'] ? 'WhatsApp Passenger' : 'WhatsApp' );
+            $html .= self::build_whatsapp_button_html( $contacts['passenger_phone'], 'WhatsApp Passenger', '4px 0 10px 0', false );
         }
 
         return $html;
@@ -3701,19 +3857,24 @@ class ETB_Ajax {
     /**
      * Construit le bouton HTML WhatsApp pour un numéro donné (vide si absent).
      *
-     * @param string $raw_phone Numéro brut (client, admin ou booker)
-     * @param string $prefix    Libellé avant le numéro (défaut : 'WhatsApp')
-     * @param string $margin    Marge CSS du paragraphe conteneur
+     * @param string $raw_phone  Numéro brut (client, admin ou booker)
+     * @param string $label      Libellé du bouton (défaut : 'Whatsapp Us')
+     * @param string $margin     Marge CSS du paragraphe conteneur
+     * @param bool   $show_phone Afficher la ligne "Phone: ..." au-dessus du bouton
      * @return string
      */
-    private static function build_whatsapp_button_html( $raw_phone, $prefix = 'WhatsApp', $margin = '2px 0' ) {
+    private static function build_whatsapp_button_html( $raw_phone, $label = 'Whatsapp Us', $margin = '2px 0', $show_phone = true ) {
         $raw_phone = trim( (string) $raw_phone );
         $digits    = preg_replace( '/[^0-9+]/', '', $raw_phone );
         if ( empty( $digits ) ) {
             return '';
         }
-        $link = 'https://wa.me/' . ltrim( $digits, '+' );
-        return '<p style="margin: ' . esc_attr( $margin ) . ';"><span style="display:block; margin-bottom:6px; font-size:13px; color:#334155;">Phone: ' . esc_html( $raw_phone ) . '</span><a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">Whatsapp Us</a></p>';
+        $link       = 'https://wa.me/' . ltrim( $digits, '+' );
+        $phone_html = $show_phone
+            ? '<span style="display:block; margin-bottom:6px; font-size:13px; color:#334155;">Phone: ' . esc_html( $raw_phone ) . '</span>'
+            : '';
+
+        return '<p style="margin: ' . esc_attr( $margin ) . ';">' . $phone_html . '<a href="' . esc_url( $link ) . '" style="background: #25d366; color: #ffffff; padding: 8px 16px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 13px; display: inline-block;">' . esc_html( $label ) . '</a></p>';
     }
 
     /**

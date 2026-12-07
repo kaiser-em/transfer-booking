@@ -11,7 +11,7 @@ public/js/
 │   ├── utils.js          escapeHtml, etbT (i18n), etbMoney
 │   ├── kymark-price.js   rendu du prix d'une carte véhicule Kymark
 │   └── theme-detector.js détection du thème sombre / clair
-├── quick/                widget de réservation rapide  [etb_transfer]
+├── quick/                widget de réservation rapide  [etb_transfer] et [etb_price_checker]
 ├── checkout/             page checkout                 [etb_checkout]
 ├── payment/              page de paiement              [etb_payment]
 └── bootstrap/            démarrage (chargé en dernier)
@@ -19,6 +19,14 @@ public/js/
     ├── return-to-booking.js   sauvegarde avant « Return to Booking »
     └── checkout-persist.js    sauvegarde continue du checkout
 ```
+
+## Variante Price Checker
+
+`[etb_price_checker]` réutilise tout le dossier `quick/`. `quick/init.js` pose `ctx.isPriceChecker`
+(attribut `data-etb-variant="price-checker"` sur la racine). Sur Transfer il vaut `false` et rien ne change.
+Sur le Price Checker : la flotte est masquée au départ, jamais calculée automatiquement, révélée par
+`ctx.onFleetShown` au clic sur « Show Prices » et re-masquée par `quick/16-price-checker.js` si un champ change.
+Les gardes `ctx.isPriceChecker` se trouvent dans `02`, `04`, `06`, `08`, `09`, `10` et `15`.
 
 ## Comment ça marche
 

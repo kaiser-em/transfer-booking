@@ -51,6 +51,7 @@ class ETB_I18n {
         return array(
             // ── Widget transfer ──
             'Fare Calculator'                 => 'Calculateur de tarif',
+            'Price Checker'                   => 'Vérificateur de prix',
             'Multi-Trips'                     => 'Multi-trajets',
             'One way'                         => 'Aller simple',
             'By the hour'                     => 'À l\'heure',

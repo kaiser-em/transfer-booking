@@ -28,11 +28,61 @@ class ETB_Logger {
             wp_mkdir_p( $this->log_dir );
         }
 
-        $this->log_file = $this->log_dir . 'etb-' . wp_date( 'Y-m' ) . '.log';
+        // Nom de fichier non prédictible (suffixe dérivé des sels du site) : le .htaccess ne protège pas sous
+        // nginx/LiteSpeed, et ces logs contiennent des données personnelles.
+        $this->log_file = $this->log_dir . 'etb-' . wp_date( 'Y-m' ) . '-' . self::file_suffix( wp_date( 'Y-m' ) ) . '.log';
         $this->log_level = defined( 'WP_DEBUG' ) && WP_DEBUG ? self::LEVEL_DEBUG : self::LEVEL_INFO;
 
-        // Protection .htaccess contre accès direct
+        // Protection du dossier (Apache 2.2/2.4 + index muet), migration des anciens noms prévisibles, purge RGPD
         $this->secure_log_directory();
+        $this->migrate_legacy_logs();
+        $this->purge_old_logs();
+    }
+
+    /**
+     * Suffixe secret stable pour un identifiant de fichier.
+     */
+    private static function file_suffix( $seed ) {
+        $key = function_exists( 'wp_hash' ) ? wp_hash( 'etb_log_' . $seed ) : md5( 'etb_log_' . $seed . ABSPATH );
+        return substr( $key, 0, 16 );
+    }
+
+    /**
+     * Renomme les anciens fichiers à nom prévisible (etb-AAAA-MM.log) vers un nom salé.
+     */
+    private function migrate_legacy_logs() {
+        foreach ( (array) glob( $this->log_dir . 'etb-????-??.log' ) as $legacy ) {
+            $ym     = substr( basename( $legacy ), 4, 7 );
+            $target = $this->log_dir . 'etb-' . $ym . '-' . self::file_suffix( $ym ) . '.log';
+            if ( ! file_exists( $target ) ) {
+                @rename( $legacy, $target );
+            } else {
+                @file_put_contents( $target, file_get_contents( $legacy ), FILE_APPEND | LOCK_EX );
+                @unlink( $legacy );
+            }
+        }
+    }
+
+    /**
+     * Rétention : supprime les logs plus vieux que N jours (90 par défaut, filtre etb_log_retention_days).
+     * Exécuté au plus une fois par jour.
+     */
+    private function purge_old_logs() {
+        if ( get_transient( 'etb_log_purge_done' ) ) {
+            return;
+        }
+        set_transient( 'etb_log_purge_done', 1, DAY_IN_SECONDS );
+
+        $days = (int) apply_filters( 'etb_log_retention_days', 90 );
+        if ( $days < 1 ) {
+            return;
+        }
+        $limit = time() - ( $days * DAY_IN_SECONDS );
+        foreach ( (array) glob( $this->log_dir . 'etb-*.log' ) as $file ) {
+            if ( is_file( $file ) && $file !== $this->log_file && filemtime( $file ) < $limit ) {
+                @unlink( $file );
+            }
+        }
     }
 
     public static function get_instance() {
@@ -47,8 +97,15 @@ class ETB_Logger {
      */
     private function secure_log_directory() {
         $htaccess = $this->log_dir . '.htaccess';
-        if ( ! file_exists( $htaccess ) && ! is_dir( $htaccess ) ) {
-            file_put_contents( $htaccess, "Order deny,allow\nDeny from all\n<Files ~ \"\.(log)$\">\nOrder allow,deny\nDeny from all\n</Files>" );
+        $rules    = "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder deny,allow\nDeny from all\n</IfModule>\n";
+        // Réécrit aussi les anciens .htaccess (syntaxe Apache 2.2 seule)
+        if ( ! is_dir( $htaccess ) && ( ! file_exists( $htaccess ) || false === strpos( (string) file_get_contents( $htaccess ), 'mod_authz_core' ) ) ) {
+            @file_put_contents( $htaccess, $rules );
+        }
+
+        $index = $this->log_dir . 'index.php';
+        if ( ! file_exists( $index ) ) {
+            @file_put_contents( $index, "<?php\n// Silence is golden.\n" );
         }
     }
 
@@ -58,7 +115,7 @@ class ETB_Logger {
     private function rotate_if_needed() {
         if ( file_exists( $this->log_file ) && filesize( $this->log_file ) > $this->max_file_size ) {
             $timestamp = wp_date( 'Y-m-d_His' );
-            rename( $this->log_file, $this->log_dir . 'etb-' . $timestamp . '.log' );
+            rename( $this->log_file, $this->log_dir . 'etb-' . $timestamp . '-' . self::file_suffix( $timestamp ) . '.log' );
 
             // Supprimer les fichiers les plus anciens si > max_files
             $log_files = glob( $this->log_dir . 'etb-*.log' );
@@ -79,6 +136,10 @@ class ETB_Logger {
         $level_str = [ 'DEBUG', 'INFO', 'ERROR' ][ $level ];
         $timestamp = wp_date( 'Y-m-d H:i:s' );
         $context_str = $context ? "[$context]" : "[global]";
+
+        // Neutralise les retours à la ligne : une donnée externe ne doit pas pouvoir forger de fausses entrées de log
+        $message     = str_replace( array( "\r", "\n" ), ' ', (string) $message );
+        $context_str = str_replace( array( "\r", "\n" ), ' ', $context_str );
 
         return sprintf( "[%s] [%s] %s %s\n", $timestamp, $level_str, $context_str, $message );
     }

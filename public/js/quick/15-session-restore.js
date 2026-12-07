@@ -93,8 +93,9 @@
                 sessionStorage.removeItem('etb_multi_booking_enabled');
             } catch (e) {}
 
-           // 3. RÉVEIL AUTOMATIQUE DES PRIX ET DE LA FLOTTE
+           // 3. RÉVEIL AUTOMATIQUE DES PRIX ET DE LA FLOTTE (inactif sur le Price Checker : clic obligatoire)
             // (Simule intelligemment le clic sur "Show Prices" si les champs sont prêts)
+            if (ctx.isPriceChecker) return;
             setTimeout(() => {
                 const hasPickup = pickupInput && pickupInput.value.trim() !== '';
                 const hasDate   = dateInput && dateInput.value.trim() !== '';

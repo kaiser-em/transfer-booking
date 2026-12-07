@@ -3,8 +3,11 @@
  * Plugin Name: Elite Transfer Booking
  * Plugin URI: 
  * Description: Transferts privés : widget de réservation, checkout et paiement (Stripe / dispatch).
- * Version:     1.4.1
+ * Version:     1.4.4
+ * Requires at least: 5.8
+ * Requires PHP: 7.4
  * Author:      Reich C
+ * License:     GPL-2.0-or-later
  * Text Domain: elite-transfer-booking
  */
 
@@ -18,7 +21,7 @@ if ( defined( 'ETB_VERSION' ) ) {
     } );
 } else {
 
-define( 'ETB_VERSION', '1.4.1' );
+define( 'ETB_VERSION', '1.4.4' );
 define( 'ETB_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ETB_URL', plugin_dir_url( __FILE__ ) );
 define( 'ETB_TRANSIENT_PREFIX', 'etb_v1_' );
@@ -41,6 +44,9 @@ class Elite_Transfer_Booking {
         $cached = get_transient( 'etb_transfer_page_url' );
         if ( ! empty( $cached ) ) {
             return $cached;
+        }
+        if ( 'none' === get_transient( 'etb_transfer_page_url_miss' ) ) {
+            return home_url( '/' ); // cache négatif (15 min) : évite le scan de 100 pages à chaque requête
         }
 
         $candidates = get_posts( array(
@@ -70,6 +76,7 @@ class Elite_Transfer_Booking {
             }
         }
 
+        set_transient( 'etb_transfer_page_url_miss', 'none', 15 * MINUTE_IN_SECONDS );
         return home_url( '/' );
     }
 
@@ -93,7 +100,7 @@ class Elite_Transfer_Booking {
 
         if ( is_a( $post, 'WP_Post' ) ) {
             // A. Détection classique dans le contenu (Gutenberg / Classic Editor)
-            $shortcodes = array( 'etb_transfer', 'etb_checkout', 'etb_payment' );
+            $shortcodes = array( 'etb_transfer', 'etb_price_checker', 'etb_checkout', 'etb_payment' );
             foreach ( $shortcodes as $sc ) {
                 if ( has_shortcode( $post->post_content, $sc ) ) {
                     $has_shortcode = true;
@@ -116,6 +123,7 @@ class Elite_Transfer_Booking {
                 $elementor_data = get_post_meta( $post->ID, '_elementor_data', true );
                 if ( $elementor_data && (
                     strpos( $elementor_data, 'etb_transfer' ) !== false || 
+                    strpos( $elementor_data, 'etb_price_checker' ) !== false || 
                     strpos( $elementor_data, 'etb_checkout' ) !== false || 
                     strpos( $elementor_data, 'etb_payment' ) !== false 
                 ) ) {
@@ -151,6 +159,8 @@ class Elite_Transfer_Booking {
 
         // Couche de thème unifiée (fond glass auto-portant, notices, scrollbars) — chargée en DERNIER
         wp_enqueue_style( 'etb-theme', ETB_URL . 'public/css/modules/etb-theme.css', array( 'etb-tokens', 'etb-transfer-widget', 'etb-checkout', 'etb-payment' ), ETB_VERSION );
+        // Price Checker [etb_price_checker] — surcharges propres à la variante (chargé après le thème)
+        wp_enqueue_style( 'etb-price-checker', ETB_URL . 'public/css/modules/etb-price-checker.css', array( 'etb-theme' ), ETB_VERSION );
         
         $gen_settings    = get_option( 'etb_general_settings', array() );
         $currency_symbol = ! empty( $gen_settings['currency'] ) ? sanitize_text_field( $gen_settings['currency'] ) : '€';
@@ -160,7 +170,7 @@ class Elite_Transfer_Booking {
 
         // Chargement du script officiel Google Maps Places uniquement si Google est sélectionné (Langue : Anglais)
         if ( 'google' === $provider && ! empty( $google_key ) ) {
-            wp_enqueue_script( 'google-maps-places', 'https://maps.googleapis.com/maps/api/js?key=' . esc_attr( $google_key ) . '&libraries=places&language=en', array(), null, true );
+            wp_enqueue_script( 'google-maps-places', 'https://maps.googleapis.com/maps/api/js?key=' . rawurlencode( $google_key ) . '&libraries=places&language=en', array(), null, true );
         }
 
         $script_deps = array( 'intl-tel-input-script' );
@@ -206,6 +216,7 @@ class Elite_Transfer_Booking {
             'quick/13-trips-cart',
             'quick/14-book-now',
             'quick/15-session-restore',
+            'quick/16-price-checker',
             'quick/init',
             'checkout/01-dom',
             'checkout/02-phone-intl',
@@ -302,7 +313,33 @@ class Elite_Transfer_Booking {
     private function init_hooks() {
     add_action( 'init', array( $this, 'register_cpts' ), 0 );
     add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_public_assets' ), 99 );
+    add_action( 'template_redirect', array( $this, 'maybe_disable_page_cache' ), 1 );
 }
+
+    /**
+     * Les pages checkout/paiement affichent des données personnelles et des jetons en URL :
+     * on empêche leur mise en cache (navigateur, CDN, plugins de cache de page).
+     */
+    public function maybe_disable_page_cache() {
+        if ( ! is_singular() ) {
+            return;
+        }
+        $post = get_queried_object();
+        if ( ! $post || empty( $post->post_content ) ) {
+            return;
+        }
+        $content = (string) $post->post_content;
+        if ( false === strpos( $content, 'etb_checkout' ) && false === strpos( $content, 'etb_payment' ) ) {
+            $elementor = (string) get_post_meta( $post->ID, '_elementor_data', true );
+            if ( false === strpos( $elementor, 'etb_checkout' ) && false === strpos( $elementor, 'etb_payment' ) ) {
+                return;
+            }
+        }
+        if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+            define( 'DONOTCACHEPAGE', true );
+        }
+        nocache_headers();
+    }
 
     public function register_cpts() {
         $cpt_manager = new ETB_CPT_Manager();
@@ -340,6 +377,10 @@ function etb_activate_plugin() {
 register_activation_hook( __FILE__, 'etb_activate_plugin' );
 
 function etb_deactivate_plugin() {
+    // wp_clear_scheduled_hook() sans arguments ne retire pas les événements planifiés avec un booking_id en argument
+    if ( function_exists( 'wp_unschedule_hook' ) ) {
+        wp_unschedule_hook( 'etb_check_abandoned_payment' );
+    }
     flush_rewrite_rules();
 }
 register_deactivation_hook( __FILE__, 'etb_deactivate_plugin' );

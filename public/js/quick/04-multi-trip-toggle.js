@@ -38,7 +38,8 @@
         const multiTripToggle = quickRoot.querySelector('#etb-multi-trip-toggle');
         ctx.multiTripToggle = multiTripToggle;
         // Lire le setting depuis l'admin (défaut: désactivé si pas de config)
-        const adminMultiBookingEnabled = (typeof etbAjax !== 'undefined' && etbAjax.enable_multibooking === '1');
+        // Price Checker : jamais de multi-trajets (pas de case, pas de panier).
+        const adminMultiBookingEnabled = !ctx.isPriceChecker && (typeof etbAjax !== 'undefined' && etbAjax.enable_multibooking === '1');
         ctx.adminMultiBookingEnabled = adminMultiBookingEnabled;
         ctx.isMultiBookingEnabled = adminMultiBookingEnabled;
 

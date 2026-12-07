@@ -441,6 +441,12 @@ class ETB_Pricing_Engine {
      */
     public static function calculate_hourly_price_details_from_config( array $config, $duration_hours ) {
         $requested_duration = floatval( $duration_hours );
+        if ( is_nan( $requested_duration ) ) {
+            $requested_duration = 0.25;
+        }
+        // Plafond de sécurité (1e999 donnait un prix INF) ; ajustable via filtre
+        $max_duration       = (float) apply_filters( 'etb_max_hourly_duration', 240.0 );
+        $requested_duration = min( $requested_duration, $max_duration );
         $effective_duration = max( 0.25, $requested_duration );
 
         $min_hours = max( 0.0, floatval( $config['minimum_hours'] ?? 0 ) );

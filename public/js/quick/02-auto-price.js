@@ -49,6 +49,9 @@
         ctx.autoPriceBlocked = false;
 
         const triggerAutoTransferPrice = (caller = 'inconnu') => {
+            // Price Checker : le prix n'est JAMAIS calculé automatiquement, uniquement au clic sur « Show Prices ».
+            // (le sélecteur d'heure passe par ici : on prévient le module Price Checker qu'un champ a pu changer)
+            if (ctx.isPriceChecker) { if (ctx.onFormEdited) ctx.onFormEdited(); return; }
             if (ctx.autoPriceBlocked || autoPriceLocked || !transferFormComplete()) return;
             autoPriceLocked = true;
             console.trace('[triggerAutoTransferPrice] appelé depuis:', caller, new Error().stack);
@@ -68,7 +71,7 @@
         // achevé relance le calcul automatique dès que le formulaire est complet.
         if (pickupInput)  { pickupInput.addEventListener('input', resetAutoPriceLock);  pickupInput.addEventListener('change', () => triggerAutoTransferPrice('pickup change')); }
         if (dropoffInput) { dropoffInput.addEventListener('input', resetAutoPriceLock); dropoffInput.addEventListener('change', () => triggerAutoTransferPrice('dropoff change')); }
-        if (dateInput)    { dateInput.addEventListener('input', resetAutoPriceLock);    dateInput.addEventListener('change', () => { triggerAutoTransferPrice('date change'); if (ctx.currentMode === 'hourly') ctx.recalculateHourlyFleet(); }); }
-        if (timeInput)    { timeInput.addEventListener('change', () => { triggerAutoTransferPrice('time change'); if (ctx.currentMode === 'hourly') ctx.recalculateHourlyFleet(); }); }
+        if (dateInput)    { dateInput.addEventListener('input', resetAutoPriceLock);    dateInput.addEventListener('change', () => { triggerAutoTransferPrice('date change'); if (ctx.currentMode === 'hourly' && !ctx.isPriceChecker) ctx.recalculateHourlyFleet(); }); }
+        if (timeInput)    { timeInput.addEventListener('change', () => { triggerAutoTransferPrice('time change'); if (ctx.currentMode === 'hourly' && !ctx.isPriceChecker) ctx.recalculateHourlyFleet(); }); }
     });
 })(window.etbApp);

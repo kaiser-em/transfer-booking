@@ -297,25 +297,27 @@
                     } else {
                         bridgeTripWrap.style.display = 'none';
                     }
+                }
 
-                    if (bookBtnLabel) {
-                        if (!ctx.isMultiBookingEnabled || ctx.cartTrips.length === 0) {
-                            // Mono-trajet pur : le bouton principal engage ce véhicule unique
-                            // 💡 NOUVEAU : On vérifie aussi isUponRequest
-                            if (isCarQuote) {
-                                bookBtnLabel.textContent = etbT('Request Quote');
-                            } else if (isUponRequestCar) {
-                                bookBtnLabel.textContent = etbT('Request Availability');
-                            } else if (checkIsUrgent()) {
-                                bookBtnLabel.textContent = etbT('Request Availability');
-                            } else {
-                                bookBtnLabel.textContent = etbT('Book Trip');
-                            }
+                // Libellé du bouton principal : indépendant du bouton « Add another trip »
+                // (absent du Price Checker, qui n'a pas de Multi-Trips).
+                if (bookBtnLabel) {
+                    if (!ctx.isMultiBookingEnabled || ctx.cartTrips.length === 0) {
+                        // Mono-trajet pur : le bouton principal engage ce véhicule unique
+                        // 💡 NOUVEAU : On vérifie aussi isUponRequest
+                        if (isCarQuote) {
+                            bookBtnLabel.textContent = etbT('Request Quote');
+                        } else if (isUponRequestCar) {
+                            bookBtnLabel.textContent = etbT('Request Availability');
+                        } else if (checkIsUrgent()) {
+                            bookBtnLabel.textContent = etbT('Request Availability');
                         } else {
-                            // Panier rempli : le bouton principal ne concerne QUE le panier existant
-                            const hasQuoteInCart = ctx.cartTrips.some(t => t.isQuote || t.isUponRequest);
-                            bookBtnLabel.textContent = hasQuoteInCart ? etbT('Request (%s Transfers)').replace('%s', ctx.cartTrips.length) : etbT('Checkout (%s Transfers)').replace('%s', ctx.cartTrips.length);
+                            bookBtnLabel.textContent = etbT('Book Trip');
                         }
+                    } else {
+                        // Panier rempli : le bouton principal ne concerne QUE le panier existant
+                        const hasQuoteInCart = ctx.cartTrips.some(t => t.isQuote || t.isUponRequest);
+                        bookBtnLabel.textContent = hasQuoteInCart ? etbT('Request (%s Transfers)').replace('%s', ctx.cartTrips.length) : etbT('Checkout (%s Transfers)').replace('%s', ctx.cartTrips.length);
                     }
                 }
 

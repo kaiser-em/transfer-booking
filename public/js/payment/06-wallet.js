@@ -88,6 +88,7 @@
                 intentData.append('email', emailVal);
                                 intentData.append('route', 'Settlement Mission ' + missionDisplayRef);
                 intentData.append('booking_id', bookingIdVal);
+                intentData.append('access_token', payRoot.querySelector('#etb-pay-access')?.value || '');
                 intentData.append('tip_percentage', payRoot.querySelector('#etb-pay-tip-percent')?.value || '0');
                 intentData.append('tip_amount', payRoot.querySelector('#etb-pay-tip-amount')?.value || '0');
                 try {
@@ -123,6 +124,7 @@
                     updateData.append('action', 'etb_settle_quote_payment');
                     updateData.append('nonce', etbAjax.nonce);
                     updateData.append('booking_id', bookingIdVal);
+                    updateData.append('access_token', payRoot.querySelector('#etb-pay-access')?.value || '');
                     updateData.append('amount', amountVal);
                     updateData.append('payment_intent_id', confirmRes.paymentIntent.id);
                     updateData.append('card_last4', pm.card ? pm.card.last4 : 'Wallet');

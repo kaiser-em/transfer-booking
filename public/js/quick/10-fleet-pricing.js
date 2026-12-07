@@ -177,6 +177,7 @@
         const showFleetSection = () => {
             if (fleetSection) {
                 fleetSection.style.display = 'block';
+                if (ctx.isPriceChecker && ctx.onFleetShown) ctx.onFleetShown(fleetSection);
                 // Le scroll vers le haut de la flotte est retiré :
                 // quand un véhicule est sélectionné, l'écran doit scroller vers le bas
                 // (barre de confirmation), pas vers la flotte.
@@ -423,7 +424,7 @@
         // ── RAFRAÎCHISSEMENT EN DIRECT DU PRIX TRANSFERT (BASCULE FLUIDE PRIX ⇄ DEVIS) ──
         const refreshLiveTransferPricing = () => {
             // Uniquement si la flotte est affichée et en mode transfert
-            if (ctx.currentMode !== 'transfer' || !fleetSection || fleetSection.style.display === 'none') {
+            if (ctx.isPriceChecker || ctx.currentMode !== 'transfer' || !fleetSection || fleetSection.style.display === 'none') {
                 return;
             }
 

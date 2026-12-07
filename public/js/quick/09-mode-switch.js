@@ -37,7 +37,8 @@
                 if (errorNotice) errorNotice.style.display = 'none';
 
                 // La flotte reste toujours visible, quel que soit le mode ou le panier
-                if (fleetSection) fleetSection.style.display = 'block';
+                // (Price Checker : elle reste masquée, voir 16-price-checker.js)
+                if (fleetSection && !ctx.isPriceChecker) fleetSection.style.display = 'block';
 
                                 // En mode horaire, recalcul direct et affichage instantané de la flotte
                 if (ctx.currentMode === 'hourly' && fleetSection && fleetSection.style.display !== 'none') {
@@ -87,10 +88,12 @@
                 updateFleetHeading();
 
                 // PRÉSERVATION CRITIQUE DU PANIER ET DE LA BARRE LORS DU CHANGEMENT DE MODE
-                if (fleetSection) fleetSection.style.display = 'block';
+                if (fleetSection && !ctx.isPriceChecker) fleetSection.style.display = 'block';
 
                 // En mode horaire : recalcul et réveil IMMÉDIATS des cartes sur la durée active (ex: 4h)
-                if (ctx.currentMode === 'hourly') {
+                if (ctx.isPriceChecker) {
+                    // Price Checker : aucun calcul tant que le client n'a pas cliqué sur « Show Prices »
+                } else if (ctx.currentMode === 'hourly') {
                     ctx.recalculateHourlyFleet();
                     updateFleetHeading();
                     if (fleetSection && fleetSection.style.display !== 'none') {

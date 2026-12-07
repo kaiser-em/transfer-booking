@@ -274,7 +274,7 @@ class ETB_Stripe {
      */
     public static function create_payment_intent( $amount, $currency = 'eur', $customer_id = '', $metadata = array(), $capture_method = 'manual', $save_card = false ) {
         // Stripe attend les montants en centimes d'euro entiers (197.00 € = 19700 centimes)
-        $amount_in_cents = round( floatval( $amount ) * 100 );
+        $amount_in_cents = (int) round( floatval( $amount ) * 100 );
 
         $data = array(
             'amount'               => $amount_in_cents,

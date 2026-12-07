@@ -49,7 +49,7 @@
                     customDurationWrapper.classList.remove('is-open');
 
                     // MISE À JOUR AUTOMATIQUE EN DIRECT si la flotte est déjà affichée
-                    if (ctx.currentMode === 'hourly' && fleetSection && fleetSection.style.display !== 'none') {
+                    if (!ctx.isPriceChecker && ctx.currentMode === 'hourly' && fleetSection && fleetSection.style.display !== 'none') {
                         ctx.recalculateHourlyFleet();
                         updateFleetHeading();
                     }

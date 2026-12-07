@@ -1,6 +1,6 @@
 # Elite Transfer Booking (ETB)
 
-![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.4.4-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b.svg)
 ![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4.svg)
 ![License](https://img.shields.io/badge/license-Proprietary-red.svg)
@@ -85,6 +85,15 @@ Place these shortcodes on your WordPress pages to deploy the booking flow:
 ### 1. `[etb_transfer]`
 The main booking widget (Fare Calculator). Place this on your homepage or dedicated booking page.
 
+### 1bis. `[etb_price_checker]`
+Version minimale du widget pour la **page d'accueil**. Même formulaire, même moteur de tarification et même parcours de réservation que `[etb_transfer]`, avec ces différences :
+
+*   Titre « Price Checker » au lieu de « Fare Calculator ».
+*   **Les cartes véhicules ne s'affichent pas au chargement** : elles apparaissent (avec leurs prix) uniquement au clic sur **Show Prices**. Aucun calcul automatique avant ce clic.
+*   Si le client modifie ensuite un champ (adresse, date, heure, durée, mode), les cartes se masquent à nouveau : il doit recliquer sur Show Prices (pas de prix périmé).
+*   Pas de Multi-Trips (ni case, ni panier « Planned Itineraries », ni bouton « Add another trip »).
+*   Choisir un véhicule affiche la même barre de confirmation, puis « Book this Trip » mène au checkout, comme sur Transfer.
+
 ### 2. `[etb_checkout]`
 The detailed checkout form. This is where the quote from the widget is sent for passenger details and payment. (Make sure to set this page URL in the plugin settings).
 
@@ -109,6 +118,33 @@ The plugin is built using Object-Oriented PHP and follows the WordPress Coding S
 ---
 
 ## 📝 Changelog
+
+### [1.4.4] - Audit de sécurité
+**Sécurité**
+- Page de paiement : `?booking_id=` seul ne donne plus accès (fuite de nom/e-mail/téléphone/adresses). Il faut le jeton `?ref=` ou une signature HMAC valide.
+- `etb_create_payment_intent` / `etb_settle_quote_payment` exigent un jeton d'accès lié à la réservation (émis par la page de paiement validée).
+- `etb_settle_quote_payment` refuse de confirmer une réservation si Stripe n'est pas activé (vérification du paiement auparavant ignorée).
+- Webhook Stripe : ajout de `handle_payment_canceled()` (erreur fatale sur `payment_intent.canceled`), idempotence par événement et verrou de dispatch, gestion de `payment_intent.amount_capturable_updated`, remboursement partiel distingué.
+- `etb_submit_checkout` : limitation de débit par IP (filtre `etb_submit_checkout_rate_limit`, 12 / 10 min par défaut).
+- Prix de repli sur le forfait de base : désactivé quand un dispatcher (LimoExpress/Kymark) fournit les prix → le trajet bascule en devis (filtre `etb_allow_base_price_fallback`).
+- Jeton d'édition de réservation : aléatoire (l'ancien `wp_create_nonce` était identique pour tous les visiteurs anonymes).
+- Logs : nom de fichier non prédictible, `.htaccess` Apache 2.2/2.4 + `index.php`, migration des anciens noms, rétention 90 jours (filtre `etb_log_retention_days`), neutralisation des retours à la ligne.
+- Plafonds : 10 trajets par panier (`etb_max_cart_trips`), durée horaire max 240 h (`etb_max_hourly_duration`), mode de trajet en liste blanche.
+- Pages checkout/paiement : en-têtes anti-cache et `DONOTCACHEPAGE`.
+- Suggestions d'adresses Mapbox échappées avant insertion HTML.
+- `customer_id` Stripe n'est plus renvoyé au navigateur.
+
+**Corrections**
+- Variable `$is_submit_request` utilisée avant définition (warning PHP pouvant corrompre le JSON).
+- `wp_unslash` sur les données du checkout (apostrophes : « l\'Opéra »).
+- Cache partagé de 10 min pour l'estimation rapide de prix (moins d'appels API).
+- Cache négatif de la détection de page de transfert ; clé Google Maps encodée correctement.
+- Réglages : `active_dispatcher` / `address_provider` en liste blanche ; URL de webhook REST recommandée affichée.
+- Désactivation : tâches planifiées retirées ; ajout de `uninstall.php` (supprime les logs).
+
+### [1.4.2]
+*   Nouveau shortcode `[etb_price_checker]` (template `templates/price-checker-widget.php`, module `quick/16-price-checker.js`, feuille `etb-price-checker.css`) : widget minimal pour l'accueil, véhicules affichés uniquement au clic sur « Show Prices ».
+*   Le libellé du bouton « Book Trip / Request Quote / Request Availability » ne dépend plus de la présence du bouton « Add another trip » (quick/12-car-selection.js).
 
 ### [1.0.0] - 2026-10-21
 *   Initial public release.

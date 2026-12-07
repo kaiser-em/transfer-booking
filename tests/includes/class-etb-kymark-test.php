@@ -305,6 +305,18 @@ class ETB_Kymark_Test extends WP_UnitTestCase {
 		$this->assertLessThan( strpos( $parties_html, 'Passenger:' ), strpos( $parties_html, 'Booker / Payer:' ) );
 		$this->assertStringContainsString( 'Acme Corp', $parties_html );
 
+		$admin_parties_html = ETB_Ajax::build_parties_html( $contacts, true );
+		$this->assertStringContainsString( '>WhatsApp Booker</a>', $admin_parties_html );
+		$this->assertStringContainsString( '>WhatsApp Passenger</a>', $admin_parties_html );
+		$this->assertStringNotContainsString( 'Whatsapp Us', $admin_parties_html );
+		$this->assertStringNotContainsString( 'Phone:', $admin_parties_html );
+
+		$contacts_no_booker  = array_merge( $contacts, array( 'has_booker' => false ) );
+		$admin_pax_only_html = ETB_Ajax::build_parties_html( $contacts_no_booker, true );
+		$this->assertStringContainsString( '>WhatsApp Passenger</a>', $admin_pax_only_html );
+		$this->assertStringNotContainsString( 'WhatsApp Booker', $admin_pax_only_html );
+		$this->assertStringNotContainsString( 'Phone:', $admin_pax_only_html );
+
 		$sent = array();
 		add_filter( 'pre_wp_mail', function ( $null, $atts ) use ( &$sent ) {
 			$sent[] = $atts;

@@ -1,0 +1,35 @@
+/* ==========================================================================
+   ELITE TRANSFER BOOKING — PRICE CHECKER  [etb_price_checker]
+   Variante minimale du widget Transfer pour la page d'accueil.
+   Chargé APRÈS etb-theme.css : ne contient que les différences avec Transfer.
+   Tout le style de base (barre, cartes, barre de confirmation) vient de
+   etb-transfer-widget.css / etb-theme.css.
+   ========================================================================== */
+
+/* La flotte est masquée tant que « Show Prices » n'a pas été cliqué
+   (display:none posé en ligne par le template, puis géré par 16-price-checker.js). */
+.etb-price-checker .etb-quick-fleet-wrapper {
+    scroll-margin-top: 16px;
+}
+
+/* Apparition douce des cartes au clic sur « Show Prices » */
+.etb-price-checker .etb-quick-fleet-wrapper.etb-pc-revealed {
+    animation: etbPcReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes etbPcReveal {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .etb-price-checker .etb-quick-fleet-wrapper.etb-pc-revealed {
+        animation: none;
+    }
+}
