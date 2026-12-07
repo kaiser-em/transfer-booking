@@ -810,13 +810,19 @@
     gap: 8px !important;
 }
 
+/* Visibilité pilotée par le JS (style="display:none|block") : aucun display
+   forcé ici, sinon les deux bandeaux s'afficheraient en permanence. */
 .etb-price-checker .etb-pc-selection .etb-notice-urgent,
 .etb-price-checker .etb-pc-selection .etb-notice-request {
+    padding: 10px 16px !important;
+    border-radius: 12px !important;
+}
+
+.etb-price-checker .etb-pc-selection .etb-notice-urgent[style*="display: block"],
+.etb-price-checker .etb-pc-selection .etb-notice-request[style*="display: block"] {
     display: flex !important;
     flex-direction: column !important;
     gap: 2px !important;
-    padding: 10px 16px !important;
-    border-radius: 12px !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-notice-urgent strong,
