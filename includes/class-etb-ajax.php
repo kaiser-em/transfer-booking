@@ -4026,7 +4026,7 @@ class ETB_Ajax {
 
         // Rate limiting : max 20 checks / 10 min par IP
         if ( ! ETB_Security::check_rate_limit( 'check_flight', 20, 600 ) ) {
-            wp_send_json_error( array( 'message' => 'Trop de vérifications de vol. Veuillez patienter.' ) );
+            wp_send_json_error( array( 'message' => 'Too many flight checks. Please wait.' ) );
         }
 
         $flight_input     = trim( wp_unslash( $_POST['flight_number'] ?? '' ) );
@@ -4116,7 +4116,8 @@ class ETB_Ajax {
 
         if ( 404 === (int) $code ) {
             wp_send_json_error( array(
-                'message' => 'No flight found for this number on this date.',
+                'message' => "We couldn't find this flight on this date.",
+                'subtitle' => 'The same flight can have different codes (for example, EasyJet uses EZS, EJU or U2). Try another code, or continue: we\'ll still check your arrival with the airline.',
                 'debug'   => substr( wp_strip_all_tags( $body ), 0, 300 ),
             ) );
         }
@@ -4130,13 +4131,19 @@ class ETB_Ajax {
         }
 
         if ( ! is_array( $data ) || empty( $data['data'] ) || ! is_array( $data['data'] ) ) {
-            wp_send_json_error( array( 'message' => 'No flight found for this number on this date.' ) );
+            wp_send_json_error( array(
+                'message' => "We couldn't find this flight on this date.",
+                'subtitle' => 'The same flight can have different codes (for example, EasyJet uses EZS, EJU or U2). Try another code, or continue: we\'ll still check your arrival with the airline.',
+            ) );
         }
 
         // OAG retourne { data: [...] }. On prend le premier vol.
         $flight = $data['data'][0] ?? null;
         if ( empty( $flight ) ) {
-            wp_send_json_error( array( 'message' => 'No flight found for this number on this date.' ) );
+            wp_send_json_error( array(
+                'message' => "We couldn't find this flight on this date.",
+                'subtitle' => 'The same flight can have different codes (for example, EasyJet uses EZS, EJU or U2). Try another code, or continue: we\'ll still check your arrival with the airline.',
+            ) );
         }
 
         // Normalisation des champs selon le schéma OAG Flight Info v2 (flight-info-v2.json)

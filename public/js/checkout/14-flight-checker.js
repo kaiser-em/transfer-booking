@@ -196,12 +196,16 @@
             btn.innerHTML = CLOCK_ICON + '<span>Check flight</span>';
         }
 
-        function renderError(panel, message) {
+        function renderError(panel, message, subtitle) {
             panel.hidden = false;
+            var subHtml = subtitle ? '<div class="etb-fc-subtitle">' + escapeHtml(subtitle) + '</div>' : '';
             panel.innerHTML =
                 '<div class="etb-fc-alert etb-fc-alert--error">' +
                     '<span class="etb-fc-alert-icon" aria-hidden="true">⚠</span>' +
-                    '<span>' + escapeHtml(message) + '</span>' +
+                    '<div>' +
+                        '<strong>' + escapeHtml(message) + '</strong>' +
+                        subHtml +
+                    '</div>' +
                 '</div>';
         }
 
@@ -250,8 +254,9 @@
                 resetBtn(btn);
 
                 if (!resp || !resp.success) {
-                    var msg = (resp && resp.data && resp.data.message) ? resp.data.message : 'Unknown error';
-                    renderError(panel, msg);
+                    var data = (resp && resp.data) ? resp.data : {};
+                    var msg = data.message ? data.message : 'Unknown error';
+                    renderError(panel, msg, data.subtitle || '');
                     return;
                 }
 
