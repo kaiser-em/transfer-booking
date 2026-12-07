@@ -30,7 +30,7 @@
     border-color: var(--etb-pc-glass-edge) !important;
     -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
     backdrop-filter: blur(24px) saturate(160%) !important;
-    box-shadow: 0 30px 80px -46px rgba(0, 0, 0, 0.9) !important;
+    box-shadow: none !important;
 }
 
 [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
@@ -41,7 +41,7 @@
     --etb-pc-glass-edge: rgba(13, 13, 13, 0.08);
     --etb-pc-glass-panel: rgba(255, 255, 255, 0.86);
 
-    box-shadow: 0 24px 60px -36px rgba(13, 13, 13, 0.4) !important;
+    box-shadow: none !important;
 }
 
 /* La barre de recherche devient une plaque de verre posée sur la coque */
@@ -53,7 +53,7 @@
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
     border-radius: 18px !important;
-    box-shadow: 0 18px 45px -28px rgba(0, 0, 0, 0.9) !important;
+    box-shadow: none !important;
     transition: border-radius 0.25s ease, background 0.4s ease, border-color 0.4s ease !important;
 }
 
@@ -113,7 +113,7 @@
         var(--etb-pc-glass-panel) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
-    box-shadow: 0 24px 45px -30px rgba(0, 0, 0, 0.9) !important;
+    box-shadow: none !important;
     transition: border-color 0.25s ease !important;
 }
 
@@ -343,7 +343,7 @@
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
-    box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.8) !important;
+    box-shadow: none !important;
 }
 
 [data-etb-theme="light"] .etb-price-checker .etb-quick-card-hero .etb-quick-car-type,
@@ -351,7 +351,6 @@
     background: rgba(255, 255, 255, 0.68) !important;
     border-color: rgba(13, 13, 13, 0.08) !important;
     color: var(--etb-text-primary, #343333) !important;
-    box-shadow: 0 6px 16px -12px rgba(13, 13, 13, 0.5) !important;
 }
 
 /* Corps resserré : le nom passe juste sous l'image, sans marge morte */
@@ -430,4 +429,23 @@
     .etb-price-checker .etb-pc-hint .etb-quick-cars-grid {
         grid-template-columns: 1fr !important;
     }
+}
+
+/* --------------------------------------------------------------------------
+   5. AUCUNE OMBRE
+   Les cartes reçoivent une ombre depuis etb-tokens.css (.etb-quick-car-item) :
+   on la coupe ici pour que le panneau reste plat, bords nets, sans halo.
+   Le contour doré de sélection, lui, est conservé (ce n'est pas une ombre).
+   -------------------------------------------------------------------------- */
+
+.etb-price-checker .etb-quick-car-item,
+.etb-price-checker .etb-quick-car-item:hover,
+.etb-price-checker .etb-quick-select-btn,
+.etb-price-checker .etb-quick-select-btn:hover,
+.etb-price-checker .etb-quick-car-item.selected .etb-quick-select-btn {
+    box-shadow: none !important;
+}
+
+.etb-price-checker .etb-quick-car-item.selected {
+    box-shadow: 0 0 0 1px var(--etb-accent-gold, #fbac18) !important;
 }
