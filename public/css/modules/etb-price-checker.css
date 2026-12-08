@@ -1334,6 +1334,12 @@
     .etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
         justify-content: center !important;
     }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col1 {
+        align-items: center !important;
+        text-align: center !important;
+      
+    }
 }
 
 /* --------------------------------------------------------------------------
