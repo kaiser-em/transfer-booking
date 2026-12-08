@@ -33,6 +33,18 @@
     box-shadow: none !important;
 }
 
+/* La largeur de la carte vient TOUJOURS de la colonne hôte, jamais de son
+   contenu : passer de « One way » à « Hourly » retire le champ Drop-off, et la
+   carte ne doit pas se replier pour autant. `align-self: stretch` couvre les
+   conteneurs flex (Elementor, aperçu de l'éditeur) où une carte sans largeur
+   ferme se dimensionnerait sur son contenu. */
+#etb-quick-widget-app.etb-price-checker {
+    width: 100% !important;
+    max-width: 1150px !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+}
+
 [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
 #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
     --etb-pc-glass-base: rgba(255, 255, 255, 0.62);
