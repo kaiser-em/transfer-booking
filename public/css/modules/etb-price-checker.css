@@ -18,20 +18,32 @@
    -------------------------------------------------------------------------- */
 
 #etb-quick-widget-app.etb-price-checker {
-    --etb-pc-glass-base: rgba(22, 22, 27, 0.58);
+    --etb-pc-glass-base: rgba(14, 15, 20, 0.22);
     --etb-pc-glass-sheen: rgba(255, 255, 255, 0.09);
-    --etb-pc-glass-bar: rgba(18, 18, 22, 0.62);
-    --etb-pc-glass-edge: rgba(255, 255, 255, 0.12);
+    --etb-pc-glass-highlight: rgba(255, 255, 255, 0.18);
+    --etb-pc-glass-bar: rgba(12, 13, 18, 0.20);
+    --etb-pc-bar-sheen: rgba(255, 255, 255, 0.08);
+    --etb-pc-glass-edge: rgba(255, 255, 255, 0.16);
     --etb-pc-glass-panel: var(--etb-pc-glass-bar);
-    --etb-pc-seam-split: rgba(255, 255, 255, 0.075);
+    --etb-pc-panel-sheen: rgba(255, 255, 255, 0.03);
+    --etb-pc-seam-split: rgba(255, 255, 255, 0.10);
+    --etb-pc-capsule-bg: rgba(12, 13, 18, 0.24);
+    --etb-pc-capsule-edge: rgba(255, 255, 255, 0.16);
+    --etb-pc-capsule-highlight: rgba(255, 255, 255, 0.16);
+    --etb-pc-card-bg: rgba(14, 16, 22, 0.28);
+    --etb-pc-card-edge: rgba(255, 255, 255, 0.14);
+    --etb-pc-card-hero-fade: rgba(0, 0, 0, 0.24);
+    --etb-pc-dropdown-bg: rgba(16, 17, 23, 0.68);
+    --etb-pc-dropdown-edge: rgba(255, 255, 255, 0.16);
+    --etb-pc-dropdown-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 36px rgba(0, 0, 0, 0.42);
 
     background:
-        linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0) 46%),
+        linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0) 48%),
         var(--etb-pc-glass-base) !important;
     border-color: var(--etb-pc-glass-edge) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-    backdrop-filter: blur(24px) saturate(160%) !important;
-    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+    backdrop-filter: blur(8px) saturate(135%) !important;
+    box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
 }
 
 /* La largeur de la carte vient TOUJOURS de la colonne hôte, jamais de son
@@ -48,14 +60,40 @@
 
 [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
 #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
-    --etb-pc-glass-base: rgba(255, 255, 255, 0.62);
-    --etb-pc-glass-sheen: rgba(255, 255, 255, 0.9);
-    --etb-pc-glass-bar: rgba(255, 255, 255, 0.72);
-    --etb-pc-glass-edge: rgba(13, 13, 13, 0.08);
+    --etb-pc-glass-base: rgba(255, 255, 255, 0.18);
+    --etb-pc-glass-sheen: rgba(255, 255, 255, 0.34);
+    --etb-pc-glass-highlight: rgba(255, 255, 255, 0.65);
+    --etb-pc-glass-bar: rgba(255, 255, 255, 0.22);
+    --etb-pc-bar-sheen: rgba(255, 255, 255, 0.32);
+    --etb-pc-glass-edge: rgba(13, 13, 13, 0.11);
     --etb-pc-glass-panel: var(--etb-pc-glass-bar);
+    --etb-pc-panel-sheen: rgba(255, 255, 255, 0.16);
     --etb-pc-seam-split: rgba(13, 13, 13, 0.08);
+    --etb-pc-capsule-bg: rgba(255, 255, 255, 0.24);
+    --etb-pc-capsule-edge: rgba(13, 13, 13, 0.11);
+    --etb-pc-capsule-highlight: rgba(255, 255, 255, 0.65);
+    --etb-pc-card-bg: rgba(255, 255, 255, 0.26);
+    --etb-pc-card-edge: rgba(13, 13, 13, 0.10);
+    --etb-pc-card-hero-fade: rgba(255, 255, 255, 0.22);
+    --etb-pc-dropdown-bg: rgba(255, 255, 255, 0.68);
+    --etb-pc-dropdown-edge: rgba(13, 13, 13, 0.10);
+    --etb-pc-dropdown-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 16px 36px rgba(13, 13, 13, 0.12);
 
-    box-shadow: none !important;
+   /*background:
+        linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0.03) 48%),
+        var(--etb-pc-glass-base) !important;*/
+
+    background: #d9d9d917 !important;
+    border-color: var(--etb-pc-glass-edge) !important;
+    box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
+}
+
+.etb-price-checker .etb-quick-mode-capsule {
+    background: var(--etb-pc-capsule-bg) !important;
+    border-color: var(--etb-pc-capsule-edge) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+    backdrop-filter: blur(8px) saturate(135%) !important;
+    box-shadow: inset 0 1px 0 var(--etb-pc-capsule-highlight) !important;
 }
 
 /* La barre de recherche devient une plaque de verre posée sur la coque.
@@ -80,13 +118,23 @@
     inset: 0 !important;
     border-radius: inherit !important;
     background:
-        linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.015) 52%),
+        linear-gradient(160deg, var(--etb-pc-bar-sheen) 0%, rgba(255, 255, 255, 0.01) 52%),
         var(--etb-pc-glass-bar) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-    backdrop-filter: blur(18px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
+    backdrop-filter: blur(6px) saturate(135%) !important;
+    box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
     z-index: -1 !important;
     pointer-events: none !important;
     transition: border-radius 0.25s ease, background 0.4s ease !important;
+}
+
+.etb-price-checker .etb-quick-suggestions-box,
+.etb-price-checker .etb-custom-select-options {
+    background: var(--etb-pc-dropdown-bg) !important;
+    border-color: var(--etb-pc-dropdown-edge) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+    backdrop-filter: blur(12px) saturate(145%) !important;
+    box-shadow: var(--etb-pc-dropdown-shadow) !important;
 }
 
 /* Une colonne qui ouvre un menu déroulant (heure, durée) passe au premier plan
@@ -161,11 +209,12 @@
     border: 2px solid transparent;
     border-top: 0 !important;
     border-radius: 0 0 18px 18px !important;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0%, rgba(255, 255, 255, 0) 45%),
-        var(--etb-pc-glass-panel) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-    backdrop-filter: blur(18px) saturate(150%) !important;
+   /* background:
+        linear-gradient(180deg, var(--etb-pc-panel-sheen) 0%, rgba(255, 255, 255, 0) 45%),
+        var(--etb-pc-glass-panel) !important;*/
+        background: #5b5e6230 !important;
+    -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
+    backdrop-filter: blur(6px) saturate(135%) !important;
     box-shadow: none !important;
     position: relative !important;
     transition: border-color 0.25s ease !important;
@@ -363,11 +412,29 @@
     min-width: 0 !important;
     max-width: none !important;
     border-radius: 16px !important;
+    background: var(--etb-pc-card-bg) !important;
+    border: 1px solid var(--etb-pc-card-edge) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+    backdrop-filter: blur(8px) saturate(135%) !important;
+}
+
+.etb-price-checker .etb-quick-car-item:hover,
+.etb-price-checker .etb-quick-car-item.selected {
+    border-color: var(--etb-accent-gold, #fbac18) !important;
 }
 
 .etb-price-checker .etb-quick-card-hero {
     height: 122px !important;
     border-radius: 16px 16px 0 0 !important;
+    background: transparent !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-card-hero::before {
+    background: none !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-card-hero::after {
+    background: none !important;
 }
 
 /* L'image respire moins : on récupère de la hauteur sur le haut de la carte */
@@ -404,11 +471,11 @@
 
 [data-etb-theme="light"] .etb-price-checker .etb-quick-card-hero .etb-quick-car-type,
 .etb-price-checker[data-etb-theme="light"] .etb-quick-card-hero .etb-quick-car-type {
-    background: rgba(255, 255, 255, 0.68) !important;
+    background: rgb(251 251 251 / 12%) !important;
     border-color: rgba(13, 13, 13, 0.08) !important;
     color: var(--etb-text-primary, #343333) !important;
+    backdrop-filter: blur(6px) !important;
 }
-
 /* Corps resserré : le nom passe juste sous l'image, sans marge morte */
 .etb-price-checker .etb-quick-card-body {
     padding: 11px 13px 12px 13px !important;
@@ -657,8 +724,8 @@
     height: 88px !important;
     border-radius: 14px !important;
     padding: 6px 10px !important;
-    background: rgba(13, 13, 13, 0.035) !important;
-    border: 1px solid rgba(13, 13, 13, 0.06) !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(13, 13, 13, 0.08) !important;
     box-sizing: border-box !important;
 }
 
@@ -670,8 +737,8 @@
 
 [data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col-img,
 .etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col-img {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-col1 {
@@ -882,15 +949,17 @@
     align-items: stretch !important;
     gap: 16px !important;
     padding: 20px 22px 18px !important;
-    border: 1px solid rgba(13, 13, 13, 0.08) !important;
+    border: 1px solid rgba(13, 13, 13, 0.10) !important;
     border-radius: 20px !important;
-    background: rgba(255, 255, 255, 0.55) !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
 }
 
 [data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible,
 .etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-confirm-bar.is-visible {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border-color: rgba(255, 255, 255, 0.09) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
@@ -1010,7 +1079,7 @@
     font-weight: 700 !important;
     border-color: rgba(13, 13, 13, 0.14) !important;
     color: var(--etb-text-primary, #343333) !important;
-    background: rgba(255, 255, 255, 0.5) !important;
+    background: rgba(255, 255, 255, 0.26) !important;
     transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
 }
 
@@ -1025,7 +1094,7 @@
 .etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn {
     border-color: rgba(255, 255, 255, 0.16) !important;
     color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.05) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
 }
 
 [data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn .dashicons,
@@ -1568,8 +1637,8 @@
     [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
     #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
         --etb-pc-acc-split: rgba(13, 13, 13, 0.08);
-        --etb-pc-acc-field-bg: rgba(255, 255, 255, 0.72);
-        --etb-pc-acc-field-edge: rgba(13, 13, 13, 0.1);
+        --etb-pc-acc-field-bg: rgba(255, 255, 255, 0.30);
+        --etb-pc-acc-field-edge: rgba(13, 13, 13, 0.10);
         --etb-pc-acc-chev-bg: rgba(13, 13, 13, 0.05);
     }
 
@@ -1824,7 +1893,7 @@
     [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body #etb-quick-time:focus,
     #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] .etb-pc-acc-body .etb-quick-input-wrap input:focus,
     #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] .etb-pc-acc-body #etb-quick-time:focus {
-        background: #ffffff !important;
+        background: rgba(255, 255, 255, 0.52) !important;
     }
 
     #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-clear-btn.is-visible {
@@ -2501,4 +2570,56 @@
     #etb-quick-widget-app.etb-price-checker .etb-quick-col {
         transition: none !important;
     }
+}
+
+
+.etb-price-checker .etb-quick-img-box .etb-img-static {
+    object-fit: contain !important;
+    object-position: center !important;
+    padding: 18px 22px 14px 22px !important;
+    background: none !important;
+
+
+}
+
+[data-etb-theme="light"] .etb-price-checker .etb-quick-img-box .etb-img-static {
+    object-fit: contain !important;
+    object-position: center !important;
+    padding: 18px 22px 14px 22px !important;
+    background: none !important;
+}
+
+.etb-price-checker .etb-quick-label {
+    color: #ffffff !important;
+}
+
+.etb-price-checker .etb-quick-mode-btn {
+    color: #ffffff !important;
+}
+
+[data-etb-theme="light"] .etb-price-checker .etb-quick-car-item {
+    background: rgb(238 228 228 / 61%) !important; 
+}
+
+[data-etb-theme="light"] .etb-price-checker .etb-quick-img-box {
+    background-color: #ffffff00 !important;
+}
+
+.etb-price-checker .etb-quick-col input, .etb-quick-col select {
+    color: #ffffff !important;
+}
+
+.etb-price-checker .etb-quick-date-display, 
+.etb-price-checker .etb-quick-date-display,
+.etb-price-checker #etb-quick-time,
+.etb-price-checker .etb-custom-select-trigger span{
+     color: #ffffff !important;
+}
+
+.etb-price-checker .etb-quick-select-btn {
+    background: transparent !important;
+}
+
+.etb-price-checker .etb-quick-km-pill.is-visible{
+    background: #ffffff70 !important;
 }
