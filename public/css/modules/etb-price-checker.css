@@ -1846,6 +1846,33 @@
         left: 0 !important;
         right: 0 !important;
         width: auto !important;
+        /* Fond verre (glass) identique à la barre du price checker */
+        background: var(--etb-pc-glass-panel) !important;
+        border: 1px solid var(--etb-pc-glass-edge) !important;
+        border-radius: 16px !important;
+        -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+        backdrop-filter: blur(20px) saturate(150%) !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    /* Les colonnes de défilement laissent apparaître le fond verre du popup */
+    #etb-quick-widget-app.etb-price-checker .etb-time-scroll {
+        background: transparent !important;
+    }
+
+    /* Capsule AM/PM relevée sur le fond verre */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-ampm-capsule {
+        background: rgba(255, 255, 255, 0.07) !important;
+        border-radius: 12px !important;
+        padding: 6px !important;
+        gap: 4px !important;
+    }
+
+    /* État actif des boutons AM/PM avec un accent verre */
+    #etb-quick-widget-app.etb-price-checker .etb-ampm-btn.active {
+        background: rgba(255, 255, 255, 0.18) !important;
+        color: #fff !important;
+        border-radius: 10px !important;
     }
 
     /* ── Bouton « Show Prices » ── */
