@@ -108,6 +108,15 @@
             if (hintPanel) hintPanel.classList.remove('is-car-selected');
             if (typeof ctx.pcRevealPanel === 'function') ctx.pcRevealPanel();
 
+            // La grille n'a pas la même hauteur que les instructions : on remesure une
+            // fois les cartes rendues (puis après l'injection des prix).
+            const fitSoon = function () {
+                if (typeof ctx.pcFitPanelHeight === 'function') ctx.pcFitPanelHeight();
+            };
+            window.requestAnimationFrame(fitSoon);
+            window.setTimeout(fitSoon, 60);
+            window.setTimeout(fitSoon, 320);
+
             if (el.classList.contains('etb-pc-revealed')) return; // déjà visible : simple actualisation
             el.classList.add('etb-pc-revealed');                  // déclenche l'animation d'apparition (CSS)
 
@@ -213,34 +222,62 @@
             dynamic.insertBefore(box, dynamic.firstChild);
         };
 
-        /* Le récapitulatif n'a pas toujours le même contenu : aucune notice, la seule
-           urgence ou la seule disponibilité limitée, photo présente ou non. Sa hauteur
-           est donc mesurée puis publiée dans --etb-pc-panel-h-confirm : le panneau
-           s'ajuste au contenu sans perdre sa transition de hauteur. */
-        const fitSelectionHeight = function () {
-            if (!hintPanel || !selectionEl || !hintPanel.classList.contains('is-car-selected')) return;
+        /* Les étapes du panneau n'ont pas le même volume : la grille des véhicules tient
+           sur plusieurs lignes, et le récapitulatif dépend de la photo, des notices et de
+           l'itinéraire. On mesure donc le contenu réel de l'étape affichée, puis on publie
+           sa hauteur : le panneau s'ajuste au contenu au lieu de faire défiler un cadre
+           trop court. Seule limite : la place disponible dans la fenêtre, pour que le
+           panneau ne descende jamais sous le bas de l'écran. */
+        const PANEL_MIN_H = 320;
 
-            const cs = window.getComputedStyle(selectionEl);
-            const gap = parseFloat(cs.rowGap) || parseFloat(cs.gap) || 0;
-            const padding = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-
-            let total = padding;
-            let count = 0;
-            Array.prototype.forEach.call(selectionEl.children, function (child) {
-                const h = child.getBoundingClientRect().height;
-                if (h < 1) return; // notice masquée : elle ne prend aucune place
-                total += h;
-                count += 1;
-            });
-            if (count > 1) total += gap * (count - 1);
-
-            // La carte de confirmation doit avoir été rendue pour que la mesure soit juste.
-            if (total < 200) return;
-
-            const max = window.matchMedia('(max-width: 768px)').matches ? 560 : 540;
-            const height = Math.max(320, Math.min(max, Math.ceil(total) + 2));
-            hintPanel.style.setProperty('--etb-pc-panel-h-confirm', height + 'px');
+        // Plafond : la fenêtre elle-même (le panneau peut ainsi occuper tout l'écran,
+        // le défilement se fait alors par la page, jamais dans un cadre trop court).
+        const panelRoom = function () {
+            return Math.max(PANEL_MIN_H, Math.round(window.innerHeight - 32));
         };
+
+        // Pendant la lecture, les conteneurs reprennent leur hauteur naturelle
+        // (voir .is-measuring dans la feuille de style) : on lit le contenu, pas le cadre.
+        const measure = function (read) {
+            hintPanel.classList.add('is-measuring');
+            const value = read();
+            hintPanel.classList.remove('is-measuring');
+            return value;
+        };
+
+        const fitPanelHeight = function () {
+            if (!hintPanel || !hintPanel.classList.contains('is-open')) return;
+
+            const isSelection = hintPanel.classList.contains('is-car-selected');
+
+            // Étape 3 — récapitulatif du véhicule choisi.
+            if (isSelection) {
+                if (!selectionEl) return;
+                const content = measure(function () { return selectionEl.offsetHeight; });
+
+                // La carte de confirmation doit avoir été rendue pour que la mesure soit juste.
+                if (content < 200) return;
+
+                const height = Math.max(PANEL_MIN_H, Math.min(panelRoom(), Math.ceil(content) + 2));
+                hintPanel.style.setProperty('--etb-pc-panel-h-confirm', height + 'px');
+                return;
+            }
+
+            // Étape 2 — grille des véhicules.
+            if (!fleetSection || fleetSection.style.display === 'none') return;
+
+            const content = measure(function () {
+                const cs = window.getComputedStyle(hintInner);
+                const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+                return fleetSection.scrollHeight + pad;
+            });
+            if (content < 100) return;
+
+            const height = Math.max(PANEL_MIN_H, Math.min(panelRoom(), Math.ceil(content) + 2));
+            hintPanel.style.setProperty('--etb-pc-panel-h', height + 'px');
+        };
+        ctx.pcFitPanelHeight = fitPanelHeight;
+        ctx.pcFitSelectionHeight = fitPanelHeight; // compat
 
         const syncSelection = function () {
             if (!hintPanel) return;
@@ -249,26 +286,29 @@
             const hasSelection = !!quickRoot.querySelector('.etb-quick-car-item.selected');
             hintPanel.classList.toggle('is-car-selected', hasSelection);
 
-            if (!hasSelection) return;
+            if (!hasSelection) {
+                // Retour à la grille : la hauteur de l'étape 2 est reprise en compte.
+                window.requestAnimationFrame(fitPanelHeight);
+                return;
+            }
 
             window.setTimeout(insertSelectedPhoto, 0);
-            window.requestAnimationFrame(fitSelectionHeight);
-            window.setTimeout(fitSelectionHeight, 40);
-            window.setTimeout(fitSelectionHeight, 260); // après la bascule des notices
+            window.requestAnimationFrame(fitPanelHeight);
+            window.setTimeout(fitPanelHeight, 40);
+            window.setTimeout(fitPanelHeight, 260); // après la bascule des notices
         };
         ctx.pcSyncSelection = syncSelection;
-        ctx.pcFitSelectionHeight = fitSelectionHeight;
 
-        // Le contenu du récapitulatif évolue (notice affichée/masquée, photo chargée) :
-        // on remesure à chaque changement plutôt qu'à une hauteur figée.
+        // Le contenu évolue (notice affichée/masquée, photo chargée, titre de la grille
+        // sur plusieurs lignes) : on remesure à chaque changement plutôt qu'à une hauteur figée.
         if (window.ResizeObserver) {
-            const fitObserver = new ResizeObserver(function () { fitSelectionHeight(); });
-            [noticeWrapper, bookingBar].forEach(function (el) {
+            const fitObserver = new ResizeObserver(function () { fitPanelHeight(); });
+            [noticeWrapper, bookingBar, fleetSection].forEach(function (el) {
                 if (el) fitObserver.observe(el);
             });
         }
 
-        window.addEventListener('resize', fitSelectionHeight);
+        window.addEventListener('resize', fitPanelHeight);
 
         carCards.forEach(function (card) {
             // 12-car-selection.js pose son propre écouteur sur la carte : le nôtre (sur la

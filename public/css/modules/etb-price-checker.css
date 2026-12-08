@@ -426,6 +426,7 @@
     gap: 12px !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     justify-items: stretch !important;
+    margin-top: 5px !important;
 }
 
 @media (max-width: 1024px) {
@@ -1180,8 +1181,8 @@
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-col1 {
-    align-items: center !important;
-    text-align: center !important;
+    align-items: flex-start; !important;
+    text-align: left !important;
     min-width: 0 !important;
 }
 
@@ -1190,13 +1191,13 @@
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-route-info {
-    align-items: center !important;
-    text-align: center !important;
+    align-items: flex-start; !important;
+    text-align: left !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-route-info .etb-route-line {
     justify-content: center !important;
-    text-align: center !important;
+    text-align: left !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-col2 {
@@ -1310,4 +1311,21 @@
         --etb-pc-panel-h-instructions: 340px;
         --etb-pc-panel-h-confirm: 470px;
     }
+}
+
+/* ── Mesure des étapes (fitPanelHeight) ──
+   Le temps d'une lecture de hauteur, les zones défilantes retrouvent leur hauteur
+   naturelle : la mesure porte ainsi sur le contenu réel et non sur le cadre qui le
+   borne. Aucune transition n'est lancée, la classe est retirée avant le rendu. */
+.etb-price-checker .etb-pc-hint.is-measuring #etb-quick-fleet-section {
+    max-height: none !important;
+    overflow: visible !important;
+    transition: none !important;
+}
+
+.etb-price-checker .etb-pc-hint.is-measuring .etb-pc-selection {
+    position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+    transition: none !important;
 }
