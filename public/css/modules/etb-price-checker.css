@@ -58,19 +58,35 @@
     box-shadow: none !important;
 }
 
-/* La barre de recherche devient une plaque de verre posée sur la coque */
+/* La barre de recherche devient une plaque de verre posée sur la coque.
+   Le fond et le flou sont portés par ::after afin que la barre ne crée pas de
+   « backdrop root » : les popups enfants (#etb-quick-time-popup, suggestions…)
+   peuvent ainsi flouter le panneau d'aide ou les cartes situés dessous. */
 .etb-price-checker .etb-quick-glass-bar {
     position: relative !important;
     z-index: 100 !important;
+    background: transparent !important;
+    border-color: var(--etb-pc-glass-edge) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    transition: border-radius 0.25s ease, border-color 0.4s ease !important;
+}
+
+.etb-price-checker .etb-quick-glass-bar::after {
+    content: '' !important;
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: inherit !important;
     background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.015) 52%),
         var(--etb-pc-glass-bar) !important;
-    border-color: var(--etb-pc-glass-edge) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
-    border-radius: 18px !important;
-    box-shadow: none !important;
-    transition: border-radius 0.25s ease, background 0.4s ease, border-color 0.4s ease !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+    transition: border-radius 0.25s ease, background 0.4s ease !important;
 }
 
 /* Une colonne qui ouvre un menu déroulant (heure, durée) passe au premier plan
@@ -324,7 +340,8 @@
 @media (prefers-reduced-motion: reduce) {
     .etb-price-checker .etb-pc-hint,
     .etb-price-checker .etb-pc-hint-item,
-    .etb-price-checker .etb-quick-glass-bar {
+    .etb-price-checker .etb-quick-glass-bar,
+    .etb-price-checker .etb-quick-glass-bar::after {
         transition: none !important;
         animation: none !important;
     }
@@ -1832,7 +1849,7 @@
         box-sizing: border-box !important;
     }
 
-    /* Les suggestions et le sélecteur d'heure restent dans la largeur de l'écran. */
+    /* Les suggestions restent dans la largeur de l'écran. */
     #etb-quick-widget-app.etb-price-checker .etb-quick-suggestions-box {
         left: 0 !important;
         right: 0 !important;
@@ -1840,12 +1857,6 @@
         min-width: 0 !important;
         margin-top: 8px !important;
         border-radius: 14px !important;
-    }
-
-    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup {
-        left: 0 !important;
-        right: 0 !important;
-        width: auto !important;
     }
 
     /* ── Bouton « Show Prices » ── */
@@ -1875,35 +1886,611 @@
     }
 }
 
-/* ── Sélecteur d’heure : fond verre (glass) sur desktop et mobile ──
-   Cohérent avec la barre glass du price checker. */
+/* --------------------------------------------------------------------------
+   11. SÉLECTEUR D'HEURE — VERRE HAUT DE GAMME (DARK & LIGHT) + LARGEUR COHÉRENTE
+   Uniquement sur la variante price checker : Transfer / Checkout / Payment
+   ne sont pas touchés.
+   -------------------------------------------------------------------------- */
+
+#etb-quick-widget-app.etb-price-checker {
+    --etb-pc-tp-bg:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.04) 100%),
+        rgba(18, 18, 24, 0.66);
+    --etb-pc-tp-edge: rgba(255, 255, 255, 0.16);
+    --etb-pc-tp-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.20),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        0 22px 48px -12px rgba(0, 0, 0, 0.62),
+        0 4px 16px rgba(0, 0, 0, 0.28);
+    --etb-pc-tp-capsule-bg: rgba(255, 255, 255, 0.07);
+    --etb-pc-tp-capsule-edge: rgba(255, 255, 255, 0.11);
+    --etb-pc-tp-capsule-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+    --etb-pc-tp-ampm-color: rgba(255, 255, 255, 0.68);
+    --etb-pc-tp-ampm-hover-bg: rgba(255, 255, 255, 0.10);
+    --etb-pc-tp-ampm-hover-color: #ffffff;
+    --etb-pc-tp-head-color: rgba(255, 255, 255, 0.56);
+    --etb-pc-tp-head-line: rgba(255, 255, 255, 0.09);
+    --etb-pc-tp-opt-bg: rgba(255, 255, 255, 0.035);
+    --etb-pc-tp-opt-color: rgba(255, 255, 255, 0.92);
+    --etb-pc-tp-opt-hover-bg: rgba(255, 255, 255, 0.14);
+    --etb-pc-tp-opt-hover-edge: rgba(255, 255, 255, 0.24);
+    --etb-pc-tp-opt-hover-color: #ffffff;
+    --etb-pc-tp-alert-bg: rgba(239, 68, 68, 0.16);
+    --etb-pc-tp-alert-edge: rgba(248, 113, 113, 0.45);
+    --etb-pc-tp-alert-color: #fca5a5;
+}
+
+[data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
+#etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
+    --etb-pc-tp-bg:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 55%, rgba(255, 255, 255, 0.76) 100%),
+        rgba(255, 255, 255, 0.70);
+    --etb-pc-tp-edge: rgba(255, 255, 255, 0.88);
+    --etb-pc-tp-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -1px 0 rgba(13, 13, 13, 0.04),
+        0 0 0 1px rgba(13, 13, 13, 0.08),
+        0 20px 44px -12px rgba(13, 13, 13, 0.16),
+        0 4px 14px rgba(13, 13, 13, 0.06);
+    --etb-pc-tp-capsule-bg: rgba(13, 13, 13, 0.045);
+    --etb-pc-tp-capsule-edge: rgba(13, 13, 13, 0.075);
+    --etb-pc-tp-capsule-shadow: inset 0 1px 2px rgba(13, 13, 13, 0.06);
+    --etb-pc-tp-ampm-color: #5d5d5d;
+    --etb-pc-tp-ampm-hover-bg: rgba(13, 13, 13, 0.06);
+    --etb-pc-tp-ampm-hover-color: #0d0d0d;
+    --etb-pc-tp-head-color: rgba(13, 13, 13, 0.52);
+    --etb-pc-tp-head-line: rgba(13, 13, 13, 0.08);
+    --etb-pc-tp-opt-bg: rgba(13, 13, 13, 0.03);
+    --etb-pc-tp-opt-color: #1f1f24;
+    --etb-pc-tp-opt-hover-bg: rgba(13, 13, 13, 0.085);
+    --etb-pc-tp-opt-hover-edge: rgba(13, 13, 13, 0.12);
+    --etb-pc-tp-opt-hover-color: #0d0d0d;
+    --etb-pc-tp-alert-bg: rgba(220, 38, 38, 0.10);
+    --etb-pc-tp-alert-edge: rgba(220, 38, 38, 0.35);
+    --etb-pc-tp-alert-color: #b91c1c;
+}
+
 #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup {
-    background: var(--etb-pc-glass-panel) !important;
-    border: 1px solid var(--etb-pc-glass-edge) !important;
-    border-radius: 16px !important;
-    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-    backdrop-filter: blur(24px) saturate(160%) !important;
-    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45) !important;
+    width: 312px !important;
+    max-width: calc(100vw - 32px) !important;
+    box-sizing: border-box !important;
+    padding: 16px !important;
+    margin-top: 10px !important;
+    background: var(--etb-pc-tp-bg) !important;
+    border: 1px solid var(--etb-pc-tp-edge) !important;
+    border-radius: 20px !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    box-shadow: var(--etb-pc-tp-shadow) !important;
+    transform-origin: top center !important;
 }
 
-/* Les colonnes de défilement laissent apparaître le fond verre du popup */
-#etb-quick-widget-app.etb-price-checker .etb-time-scroll {
-    background: transparent !important;
+#etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup.is-open {
+    animation: etbPcTimePopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 
-/* Capsule AM/PM relevée sur le fond verre */
+@keyframes etbPcTimePopIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup.etb-time-popup--alert-visible {
+    padding: 16px 16px 52px !important;
+}
+
+/* ── Capsule AM / PM ── */
 #etb-quick-widget-app.etb-price-checker .etb-quick-ampm-capsule {
-    background: rgba(255, 255, 255, 0.10) !important;
-    border-radius: 12px !important;
-    padding: 6px !important;
+    background: var(--etb-pc-tp-capsule-bg) !important;
+    border: 1px solid var(--etb-pc-tp-capsule-edge) !important;
+    border-radius: 13px !important;
+    box-shadow: var(--etb-pc-tp-capsule-shadow) !important;
+    padding: 4px !important;
+    margin: 0 0 14px 0 !important;
     gap: 4px !important;
 }
 
-/* État actif des boutons AM/PM avec un accent verre */
+#etb-quick-widget-app.etb-price-checker .etb-ampm-btn {
+    padding: 8px 10px !important;
+    border-radius: 9px !important;
+    color: var(--etb-pc-tp-ampm-color) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-ampm-btn:hover {
+    background: var(--etb-pc-tp-ampm-hover-bg) !important;
+    color: var(--etb-pc-tp-ampm-hover-color) !important;
+}
+
 #etb-quick-widget-app.etb-price-checker .etb-ampm-btn.active {
-    background: rgba(255, 255, 255, 0.25) !important;
-    color: #fff !important;
+    background: linear-gradient(135deg, #ffca57 0%, #fbac18 100%) !important;
+    color: #161207 !important;
+    box-shadow: 0 4px 12px -2px rgba(251, 172, 24, 0.42) !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-ampm-capsule.bg-red {
+    border-color: rgba(239, 68, 68, 0.7) !important;
+    background: var(--etb-pc-tp-alert-bg) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.16) !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-ampm-capsule.bg-red .etb-ampm-btn:not(.active) {
+    color: var(--etb-pc-tp-alert-color) !important;
+}
+
+/* ── En-têtes Hour / Minute ── */
+#etb-quick-widget-app.etb-price-checker .etb-time-col + .etb-time-col {
+    margin-top: 14px !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-time-head {
+    width: 100% !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid var(--etb-pc-tp-head-line) !important;
+    padding: 0 2px 6px !important;
+    margin: 0 0 8px 0 !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.14em !important;
+    color: var(--etb-pc-tp-head-color) !important;
+    box-sizing: border-box !important;
+}
+
+/* ── Grille fluide des heures & minutes (s'adapte sans débordement ni vide) ── */
+#etb-quick-widget-app.etb-price-checker .etb-time-scroll {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    justify-items: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    background: transparent !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-time-opt {
+    width: 100% !important;
+    max-width: 42px !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    border: 1px solid transparent !important;
+    /*background: var(--etb-pc-tp-opt-bg) !important;*/
+    color: var(--etb-pc-tp-opt-color) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums !important;
+    line-height: 1 !important;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease, box-shadow 0.16s ease !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-time-opt:hover:not(.etb-time-opt--past) {
+    background: var(--etb-pc-tp-opt-hover-bg) !important;
+    border-color: var(--etb-pc-tp-opt-hover-edge) !important;
+    color: var(--etb-pc-tp-opt-hover-color) !important;
+    transform: translateY(-1px);
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-time-opt:focus-visible,
+#etb-quick-widget-app.etb-price-checker .etb-ampm-btn:focus-visible {
+    outline: 2px solid var(--etb-brand, #fbac18) !important;
+    outline-offset: 2px !important;
+    background: var(--etb-pc-tp-opt-hover-bg) !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-hour-opt.active,
+#etb-quick-widget-app.etb-price-checker .etb-minute-opt.active {
+    background: linear-gradient(145deg, #ffca57 0%, #fbac18 100%) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    color: #161207 !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 14px -2px rgba(251, 172, 24, 0.45) !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-hour-opt.active:hover,
+#etb-quick-widget-app.etb-price-checker .etb-minute-opt.active:hover {
+    background: linear-gradient(145deg, #ffd16b 0%, #fbac18 100%) !important;
+    color: #161207 !important;
+}
+
+/* ── Alerte AM/PM ── */
+#etb-quick-widget-app.etb-price-checker .etb-time-alert {
+    left: 16px !important;
+    right: 16px !important;
+    bottom: 14px !important;
+    padding: 7px 12px !important;
     border-radius: 10px !important;
+    background: var(--etb-pc-tp-alert-bg) !important;
+    border: 1px solid var(--etb-pc-tp-alert-edge) !important;
+    color: var(--etb-pc-tp-alert-color) !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    backdrop-filter: blur(12px) !important;
+}
+
+/* ── Tablette & Mobile : largeur bornée et centrée, cohérente avec la grille 6 colonnes ── */
+@media (max-width: 990px) {
+    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 336px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding: 15px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup.etb-time-popup--alert-visible {
+        padding: 15px 15px 50px !important;
+    }
+}
+
+@media (max-width: 420px) {
+    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup {
+        padding: 12px !important;
+        border-radius: 18px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup.etb-time-popup--alert-visible {
+        padding: 12px 12px 48px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-time-scroll {
+        gap: 4px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-time-opt {
+        font-size: 13px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-time-alert {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 12px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup.is-open,
+    .flatpickr-calendar.etb-pc-calendar.animate.open {
+        animation: none !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-time-opt,
+    #etb-quick-widget-app.etb-price-checker .etb-ampm-btn,
+    .flatpickr-calendar.etb-pc-calendar .flatpickr-day,
+    .flatpickr-calendar.etb-pc-calendar .flatpickr-prev-month,
+    .flatpickr-calendar.etb-pc-calendar .flatpickr-next-month {
+        transition: none !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   12. CALENDRIER FLATPICKR (.etb-pc-calendar) — MÊME EFFET VERRE (DARK & LIGHT)
+   Balisé par 16-price-checker.js uniquement sur la variante price checker.
+   -------------------------------------------------------------------------- */
+
+.flatpickr-calendar.etb-pc-calendar {
+    --etb-pc-cal-bg:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.04) 100%),
+        rgba(18, 18, 24, 0.66);
+    --etb-pc-cal-edge: rgba(255, 255, 255, 0.16);
+    --etb-pc-cal-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.20),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        0 22px 48px -12px rgba(0, 0, 0, 0.62),
+        0 4px 16px rgba(0, 0, 0, 0.28);
+    --etb-pc-cal-text: rgba(255, 255, 255, 0.94);
+    --etb-pc-cal-muted: rgba(255, 255, 255, 0.54);
+    --etb-pc-cal-line: rgba(255, 255, 255, 0.09);
+    --etb-pc-cal-hover-bg: rgba(255, 255, 255, 0.12);
+    --etb-pc-cal-cell-bg: rgba(255, 255, 255, 0.035);
+    --etb-pc-cal-cell-hover: rgba(255, 255, 255, 0.14);
+    --etb-pc-cal-cell-hover-edge: rgba(255, 255, 255, 0.24);
+    --etb-pc-cal-other-month: rgba(255, 255, 255, 0.32);
+    --etb-pc-cal-disabled: rgba(255, 255, 255, 0.22);
+    --etb-pc-cal-today-color: #fbac18;
+    --etb-pc-cal-today-ring: rgba(251, 172, 24, 0.65);
+    --etb-pc-cal-select-bg: #18181f;
+    --etb-pc-cal-select-color: #ffffff;
+    --etb-pc-cal-arrow: rgba(255, 255, 255, 0.78);
+
+    width: 316px !important;
+    max-width: calc(100vw - 24px) !important;
+    box-sizing: border-box !important;
+    padding: 14px 16px 16px !important;
+    background: var(--etb-pc-cal-bg) !important;
+    border: 1px solid var(--etb-pc-cal-edge) !important;
+    border-radius: 20px !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    box-shadow: var(--etb-pc-cal-shadow) !important;
+    color: var(--etb-pc-cal-text) !important;
+    font-family: var(--etb-font-family, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
+    transform-origin: top center !important;
+}
+
+[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar {
+    --etb-pc-cal-bg:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 55%, rgba(255, 255, 255, 0.76) 100%),
+        rgba(255, 255, 255, 0.72);
+    --etb-pc-cal-edge: rgba(255, 255, 255, 0.88);
+    --etb-pc-cal-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -1px 0 rgba(13, 13, 13, 0.04),
+        0 0 0 1px rgba(13, 13, 13, 0.08),
+        0 20px 44px -12px rgba(13, 13, 13, 0.16),
+        0 4px 14px rgba(13, 13, 13, 0.06);
+    --etb-pc-cal-text: #1f1f24;
+    --etb-pc-cal-muted: rgba(13, 13, 13, 0.50);
+    --etb-pc-cal-line: rgba(13, 13, 13, 0.08);
+    --etb-pc-cal-hover-bg: rgba(13, 13, 13, 0.07);
+    --etb-pc-cal-cell-bg: rgba(13, 13, 13, 0.03);
+    --etb-pc-cal-cell-hover: rgba(13, 13, 13, 0.085);
+    --etb-pc-cal-cell-hover-edge: rgba(13, 13, 13, 0.12);
+    --etb-pc-cal-other-month: rgba(13, 13, 13, 0.34);
+    --etb-pc-cal-disabled: rgba(13, 13, 13, 0.22);
+    --etb-pc-cal-today-color: #b45309;
+    --etb-pc-cal-today-ring: rgba(217, 119, 6, 0.65);
+    --etb-pc-cal-select-bg: #ffffff;
+    --etb-pc-cal-select-color: #1f1f24;
+    --etb-pc-cal-arrow: rgba(13, 13, 13, 0.68);
+}
+
+.flatpickr-calendar.etb-pc-calendar::before,
+.flatpickr-calendar.etb-pc-calendar::after {
+    display: none !important;
+    content: none !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar.animate.open {
+    animation: etbPcTimePopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+/* ── En-tête Mois / Année & flèches ── */
+.flatpickr-calendar.etb-pc-calendar .flatpickr-months {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 36px !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid var(--etb-pc-cal-line) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-month {
+    height: 34px !important;
+    color: var(--etb-pc-cal-text) !important;
+    fill: var(--etb-pc-cal-text) !important;
+    overflow: visible !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-prev-month,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-next-month {
+    top: calc(50% - 5px) !important;
+    transform: translateY(-50%) !important;
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    color: var(--etb-pc-cal-text) !important;
+    fill: var(--etb-pc-cal-text) !important;
+    transition: background 0.16s ease, color 0.16s ease !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-prev-month:hover,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-next-month:hover {
+    background: var(--etb-pc-cal-hover-bg) !important;
+    color: var(--etb-pc-cal-text) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-prev-month:hover svg,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-next-month:hover svg {
+    fill: var(--etb-brand, #fbac18) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-prev-month svg,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-next-month svg {
+    width: 12px !important;
+    height: 12px !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-current-month {
+    position: static !important;
+    width: auto !important;
+    left: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 36px !important;
+    height: 34px !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: var(--etb-pc-cal-text) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-monthDropdown-months {
+    font-weight: 700 !important;
+    font-size: 14.5px !important;
+    color: var(--etb-pc-cal-text) !important;
+    border-radius: 8px !important;
+    padding: 3px 6px !important;
+    margin: 0 !important;
+    transition: background 0.16s ease !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-monthDropdown-months:hover {
+    background: var(--etb-pc-cal-hover-bg) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+    background-color: var(--etb-pc-cal-select-bg) !important;
+    color: var(--etb-pc-cal-select-color) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .numInputWrapper {
+    border-radius: 8px !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .numInputWrapper:hover {
+    background: var(--etb-pc-cal-hover-bg) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar input.cur-year {
+    font-weight: 700 !important;
+    font-size: 14.5px !important;
+    color: var(--etb-pc-cal-text) !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .numInputWrapper span {
+    border-color: var(--etb-pc-cal-line) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .numInputWrapper span.arrowUp::after {
+    border-bottom-color: var(--etb-pc-cal-arrow) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .numInputWrapper span.arrowDown::after {
+    border-top-color: var(--etb-pc-cal-arrow) !important;
+}
+
+/* ── Jours de la semaine & grille fluide 7 colonnes ── */
+.flatpickr-calendar.etb-pc-calendar .flatpickr-innerContainer,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-rContainer,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-days,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-weekdays {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-weekdays {
+    height: auto !important;
+    margin-bottom: 6px !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-weekdaycontainer,
+.flatpickr-calendar.etb-pc-calendar .dayContainer {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar span.flatpickr-weekday {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    color: var(--etb-pc-cal-muted) !important;
+    padding: 4px 0 !important;
+}
+
+/* ── Cellules de jours ── */
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day {
+    width: 100% !important;
+    max-width: 38px !important;
+    flex-basis: auto !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    line-height: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 auto !important;
+    border-radius: 50% !important;
+    border: 1px solid transparent !important;
+    background: var(--etb-pc-cal-cell-bg) !important;
+    color: var(--etb-pc-cal-text) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums !important;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease, box-shadow 0.16s ease !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day:hover:not(.flatpickr-disabled):not(.selected),
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day:focus:not(.flatpickr-disabled):not(.selected) {
+    background: var(--etb-pc-cal-cell-hover) !important;
+    border-color: var(--etb-pc-cal-cell-hover-edge) !important;
+    color: var(--etb-pc-cal-text) !important;
+    transform: translateY(-1px);
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.nextMonthDay {
+    background: transparent !important;
+    color: var(--etb-pc-cal-other-month) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.flatpickr-disabled,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.flatpickr-disabled:hover {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--etb-pc-cal-disabled) !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.today:not(.selected) {
+    border-color: var(--etb-pc-cal-today-ring) !important;
+    color: var(--etb-pc-cal-today-color) !important;
+    font-weight: 700 !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.today:not(.selected):hover,
+.flatpickr-calendar.etb-pc-calendar .flatpickr-day.today:not(.selected):focus {
+    background: rgba(251, 172, 24, 0.16) !important;
+    border-color: var(--etb-brand, #fbac18) !important;
+    color: var(--etb-pc-cal-today-color) !important;
+}
+
+.flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected,
+.flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:hover,
+.flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:focus,
+[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected,
+[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:hover,
+[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:focus {
+    background: linear-gradient(145deg, #ffca57 0%, #fbac18 100%) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    color: #161207 !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 14px -2px rgba(251, 172, 24, 0.45) !important;
+    transform: none !important;
+}
+
+@media (max-width: 420px) {
+    .flatpickr-calendar.etb-pc-calendar {
+        padding: 12px !important;
+        border-radius: 18px !important;
+    }
+
+    .flatpickr-calendar.etb-pc-calendar .flatpickr-weekdaycontainer,
+    .flatpickr-calendar.etb-pc-calendar .dayContainer {
+        gap: 2px !important;
+    }
+
+    .flatpickr-calendar.etb-pc-calendar .flatpickr-day {
+        font-size: 12.5px !important;
+    }
 }
 
 @media (max-width: 990px) and (prefers-reduced-motion: reduce) {

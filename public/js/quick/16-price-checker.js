@@ -577,5 +577,61 @@
                 }
             }
         }
+
+        /* ==================================================================
+         * CALENDRIER FLATPICKR — EFFET GLASS & POSITIONNEMENT COHÉRENT
+         * Balise le calendrier du Price Checker (.etb-pc-calendar) sans
+         * toucher celui du widget [etb_transfer], et recale sa position sur
+         * petits écrans (écrase les coordonnées figées héritées de transfer).
+         * ================================================================== */
+        const fpCal = ctx.flatpickrDate;
+        const pcDateCol = quickRoot.querySelector('#etb-quick-date-col');
+        if (fpCal && fpCal.calendarContainer) {
+            const calEl = fpCal.calendarContainer;
+            calEl.classList.add('etb-pc-calendar');
+            fpCal.config.position = 'below';
+
+            const positionPcCalendar = function () {
+                if (!fpCal.isOpen) return;
+                const anchor = pcDateCol || dateInput;
+                if (!anchor) return;
+
+                const rect    = anchor.getBoundingClientRect();
+                const calW    = calEl.offsetWidth || 316;
+                const scrollX = window.scrollX || window.pageXOffset || 0;
+                const scrollY = window.scrollY || window.pageYOffset || 0;
+                const vw      = document.documentElement.clientWidth || window.innerWidth;
+                const margin  = 12;
+                const gap     = 10;
+
+                // Mobile / tablette : centré sous le champ Date ; desktop : aligné à gauche.
+                let leftVp = (vw <= 990)
+                    ? (rect.left + (rect.width - calW) / 2)
+                    : rect.left;
+                leftVp = Math.max(margin, Math.min(leftVp, vw - calW - margin));
+
+                // Toujours sous le champ Date, jamais au-dessus (cohérent avec le Time Picker).
+                const topVp = rect.bottom + gap;
+
+                calEl.style.setProperty('top', Math.round(topVp + scrollY) + 'px', 'important');
+                calEl.style.setProperty('left', Math.round(leftVp + scrollX) + 'px', 'important');
+                calEl.style.setProperty('right', 'auto', 'important');
+            };
+
+            const schedulePosition = function () {
+                window.requestAnimationFrame(positionPcCalendar);
+            };
+
+            fpCal.config.onOpen = Array.isArray(fpCal.config.onOpen) ? fpCal.config.onOpen : [];
+            fpCal.config.onOpen.push(schedulePosition);
+
+            fpCal.config.onMonthChange = Array.isArray(fpCal.config.onMonthChange) ? fpCal.config.onMonthChange : [];
+            fpCal.config.onMonthChange.push(schedulePosition);
+
+            fpCal.config.onYearChange = Array.isArray(fpCal.config.onYearChange) ? fpCal.config.onYearChange : [];
+            fpCal.config.onYearChange.push(schedulePosition);
+
+            window.addEventListener('resize', positionPcCalendar);
+        }
     });
 })(window.etbApp);
