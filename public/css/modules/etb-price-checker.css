@@ -22,7 +22,8 @@
     --etb-pc-glass-sheen: rgba(255, 255, 255, 0.09);
     --etb-pc-glass-bar: rgba(18, 18, 22, 0.62);
     --etb-pc-glass-edge: rgba(255, 255, 255, 0.12);
-    --etb-pc-glass-panel: rgba(16, 16, 20, 0.72);
+    --etb-pc-glass-panel: var(--etb-pc-glass-bar);
+    --etb-pc-seam-split: rgba(255, 255, 255, 0.075);
 
     background:
         linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0) 46%),
@@ -51,13 +52,16 @@
     --etb-pc-glass-sheen: rgba(255, 255, 255, 0.9);
     --etb-pc-glass-bar: rgba(255, 255, 255, 0.72);
     --etb-pc-glass-edge: rgba(13, 13, 13, 0.08);
-    --etb-pc-glass-panel: rgba(255, 255, 255, 0.86);
+    --etb-pc-glass-panel: var(--etb-pc-glass-bar);
+    --etb-pc-seam-split: rgba(13, 13, 13, 0.08);
 
     box-shadow: none !important;
 }
 
 /* La barre de recherche devient une plaque de verre posée sur la coque */
 .etb-price-checker .etb-quick-glass-bar {
+    position: relative !important;
+    z-index: 100 !important;
     background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.015) 52%),
         var(--etb-pc-glass-bar) !important;
@@ -69,10 +73,17 @@
     transition: border-radius 0.25s ease, background 0.4s ease, border-color 0.4s ease !important;
 }
 
+/* Une colonne qui ouvre un menu déroulant (heure, durée) passe au premier plan
+   même lorsque le déclencheur n'a pas pris le focus (ex. tap iOS Safari). */
+.etb-price-checker .etb-quick-col:has(.is-open) {
+    z-index: 1000 !important;
+}
+
 /* Barre ouverte : les angles bas s'effacent pour se fondre dans le panneau */
-.etb-price-checker .etb-quick-glass-bar.etb-pc-bar-open {
+#etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.etb-pc-bar-open {
     border-bottom-left-radius: 0 !important;
     border-bottom-right-radius: 0 !important;
+    border-bottom-width: 0 !important;
     box-shadow: none !important;
 }
 
@@ -88,6 +99,8 @@
    -------------------------------------------------------------------------- */
 
 .etb-price-checker .etb-pc-hint {
+    position: relative !important;
+    z-index: 10 !important;
     display: block !important;
     width: 100% !important;
     margin: 0 !important;
@@ -113,7 +126,7 @@
        (instructions → cartes → récapitulatif). */
     height: var(--etb-pc-panel-h, 580px) !important;
     overflow: visible !important;
-    margin-top: -2px !important;
+    margin-top: 0 !important;
     opacity: 1;
 }
 
@@ -133,7 +146,7 @@
     border-top: 0 !important;
     border-radius: 0 0 18px 18px !important;
     background:
-        linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.015) 55%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0%, rgba(255, 255, 255, 0) 45%),
         var(--etb-pc-glass-panel) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
@@ -144,6 +157,7 @@
 
 .etb-price-checker .etb-pc-hint.is-open .etb-pc-hint-inner {
     border-color: var(--etb-pc-glass-edge) !important;
+    box-shadow: inset 0 1px 0 var(--etb-pc-seam-split) !important;
 }
 
 /* Un seul message affiché : celui du champ actif (data-active sur le panneau).
@@ -1495,5 +1509,378 @@
     }
     .etb-price-checker .etb-pc-selection .etb-bar-v-title {
         text-align: left !important;
+    }
+}
+/* --------------------------------------------------------------------------
+   7. BARRE MINIMALE « EDIT TRIP DETAILS » — MOBILE UNIQUEMENT (≤ 990 px)
+
+   Sur téléphone la barre empile ses champs. Dès que les véhicules
+   s'affichent (classe .is-fleet-mode sur la barre), elle se réduit à une
+   seule ligne : icône, « Edit trip details » et chevron. Un tap déplie tous
+   les champs pour les modifier (grid-template-rows 0fr → 1fr), un second
+   les replie.
+
+   Tout est scopé au Price Checker et à ce breakpoint : le widget Transfer
+   (même barre, mêmes colonnes) et le desktop ne sont pas touchés.
+   -------------------------------------------------------------------------- */
+
+/* Hors mobile : aucun en-tête de champ ni bouton de repli, et les conteneurs
+   de l'accordéon restent neutres — leurs enfants demeurent les éléments flex
+   directs de la barre et de chaque colonne. */
+.etb-price-checker .etb-pc-acc-head,
+.etb-price-checker .etb-pc-details-toggle {
+    display: none;
+}
+
+.etb-price-checker .etb-pc-details,
+.etb-price-checker .etb-pc-details-inner,
+.etb-price-checker .etb-pc-acc-body,
+.etb-price-checker .etb-pc-acc-body-inner {
+    display: contents;
+}
+
+@media (max-width: 990px) {
+
+    #etb-quick-widget-app.etb-price-checker {
+        --etb-pc-acc-split: rgba(255, 255, 255, 0.075);
+        --etb-pc-acc-field-bg: rgba(255, 255, 255, 0.06);
+        --etb-pc-acc-field-edge: rgba(255, 255, 255, 0.1);
+        --etb-pc-acc-chev-bg: rgba(255, 255, 255, 0.05);
+    }
+
+    [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
+    #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
+        --etb-pc-acc-split: rgba(13, 13, 13, 0.08);
+        --etb-pc-acc-field-bg: rgba(255, 255, 255, 0.72);
+        --etb-pc-acc-field-edge: rgba(13, 13, 13, 0.1);
+        --etb-pc-acc-chev-bg: rgba(13, 13, 13, 0.05);
+    }
+
+    /* La barre devient la coque de la barre minimale : champs empilés, sans gouttière. */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
+        padding: 8px !important;
+        border-radius: 22px !important;
+    }
+
+    /* Barre ouverte sur mobile : les angles bas s'effacent pour se fondre dans
+       le panneau, dont l'arrondi bas suit exactement les 22 px de la coque. */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.etb-pc-bar-open {
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        border-bottom-width: 0 !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-hint-inner {
+        border-radius: 0 0 22px 22px !important;
+    }
+
+    /* Le liseré animé suit le nouvel arrondi de la coque. */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar::before {
+        border-radius: 23px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-divider {
+        display: none !important;
+    }
+
+    /* ── Ligne « Edit trip details » (n'apparaît qu'avec les véhicules) ── */
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-toggle {
+        display: none !important;
+        align-items: center !important;
+        gap: 12px !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+        border: 0 !important;
+        border-radius: 16px !important;
+        background: transparent !important;
+        color: inherit !important;
+        font-family: inherit !important;
+        text-align: left !important;
+        cursor: pointer !important;
+        box-sizing: border-box !important;
+        -webkit-tap-highlight-color: transparent !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.is-fleet-mode .etb-pc-details-toggle {
+        display: flex !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-toggle:focus-visible {
+        outline: 2px solid var(--etb-brand, #fbac18) !important;
+        outline-offset: -2px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-toggle:active .etb-pc-acc-icon {
+        transform: scale(0.94);
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-toggle .etb-pc-acc-icon {
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 12px !important;
+        background: linear-gradient(140deg, rgba(251, 172, 24, 0.22) 0%, rgba(251, 172, 24, 0.09) 100%) !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-toggle .etb-pc-acc-icon svg {
+        width: 16px !important;
+        height: 16px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-title {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        font-size: 13.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.25 !important;
+        letter-spacing: 0.01em !important;
+        color: var(--etb-text-primary, #ffffff) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    /* ── Conteneur dépliable (0fr → 1fr) ── */
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details {
+        display: grid !important;
+        grid-template-rows: 1fr !important;
+        width: 100% !important;
+        transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-inner {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        transition: opacity 0.3s ease, visibility 0s !important;
+    }
+
+    /* Replié : seule la ligne « Edit trip details » subsiste. */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.is-fleet-mode:not(.is-details-open) .etb-pc-details {
+        grid-template-rows: 0fr !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.is-fleet-mode:not(.is-details-open) .etb-pc-details-inner,
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.is-details-animating .etb-pc-details-inner {
+        overflow: hidden !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.is-fleet-mode:not(.is-details-open) .etb-pc-details-inner {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        transition: opacity 0.25s ease, visibility 0s linear 0.3s !important;
+    }
+
+    /* ── Une ligne de champ : icône + libellé, puis la capsule de saisie ── */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-col,
+    #etb-quick-widget-app.etb-price-checker .etb-quick-col.etb-col-date,
+    #etb-quick-widget-app.etb-price-checker .etb-quick-col.etb-col-time {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        padding: 9px 6px 11px !important;
+        border: 0 !important;
+        border-radius: 16px !important;
+        box-sizing: border-box !important;
+        box-shadow: inset 0 1px 0 var(--etb-pc-acc-split) !important;
+        transition: background 0.35s ease, box-shadow 0.35s ease !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-inner > .etb-quick-col:first-child {
+        box-shadow: none !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-head {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        padding: 0 6px 7px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-icon {
+        display: grid !important;
+        place-items: center !important;
+        flex: 0 0 auto !important;
+        width: 26px !important;
+        height: 26px !important;
+        border-radius: 9px !important;
+        background: rgba(251, 172, 24, 0.12) !important;
+        color: var(--etb-brand, #fbac18) !important;
+        transition: background 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-icon svg {
+        display: block !important;
+        width: 14px !important;
+        height: 14px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-label {
+        display: block !important;
+        margin: 0 !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+        letter-spacing: 0.13em !important;
+        text-transform: uppercase !important;
+        color: var(--etb-text-secondary, rgba(255, 255, 255, 0.55)) !important;
+    }
+
+    /* ── Chevron (bouton de repli) ── */
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-chevron {
+        display: grid !important;
+        place-items: center !important;
+        flex: 0 0 auto !important;
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 50% !important;
+        background: var(--etb-pc-acc-chev-bg) !important;
+        color: var(--etb-text-secondary, rgba(255, 255, 255, 0.6)) !important;
+        transition:
+            transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+            background 0.3s ease,
+            color 0.3s ease !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-chevron svg {
+        display: block !important;
+        width: 15px !important;
+        height: 15px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar.is-details-open .etb-pc-details-toggle .etb-pc-acc-chevron {
+        transform: rotate(180deg) !important;
+        background: rgba(251, 172, 24, 0.16) !important;
+        color: var(--etb-brand, #fbac18) !important;
+    }
+
+    /* ── Corps du champ (toujours visible quand la barre est dépliée) ── */
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body {
+        display: block !important;
+        min-height: 0 !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body-inner {
+        display: block !important;
+        padding: 0 6px !important;
+    }
+
+    /* Le libellé est déjà porté par l'en-tête du champ. */
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-inner > .etb-quick-col > .etb-quick-label {
+        display: none !important;
+    }
+
+    /* ── Champs « capsule » ── */
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-input-wrap input,
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body #etb-quick-time {
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        padding: 12px 38px 12px 14px !important;
+        border: 1px solid var(--etb-pc-acc-field-edge) !important;
+        border-radius: 12px !important;
+        background: var(--etb-pc-acc-field-bg) !important;
+        color: var(--etb-text-primary, #ffffff) !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        text-align: left !important;
+        box-sizing: border-box !important;
+        transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-input-wrap input:focus,
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body #etb-quick-time:focus {
+        border-color: rgba(251, 172, 24, 0.55) !important;
+        background: rgba(255, 255, 255, 0.085) !important;
+        box-shadow: 0 0 0 3px rgba(251, 172, 24, 0.12) !important;
+    }
+
+    [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-input-wrap input:focus,
+    [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body #etb-quick-time:focus,
+    #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] .etb-pc-acc-body .etb-quick-input-wrap input:focus,
+    #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] .etb-pc-acc-body #etb-quick-time:focus {
+        background: #ffffff !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-clear-btn.is-visible {
+        top: 50% !important;
+        right: 12px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-date-display {
+        padding: 12px 14px !important;
+        border: 1px solid var(--etb-pc-acc-field-edge) !important;
+        border-radius: 12px !important;
+        background: var(--etb-pc-acc-field-bg) !important;
+        font-size: 16px !important;
+        box-sizing: border-box !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-custom-select-trigger {
+        padding: 12px 14px !important;
+        border: 1px solid var(--etb-pc-acc-field-edge) !important;
+        border-radius: 12px !important;
+        background: var(--etb-pc-acc-field-bg) !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Les suggestions et le sélecteur d'heure restent dans la largeur de l'écran. */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-suggestions-box {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin-top: 8px !important;
+        border-radius: 14px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup {
+        left: 0 !important;
+        right: 0 !important;
+        width: auto !important;
+    }
+
+    /* ── Bouton « Show Prices » ── */
+    #etb-quick-widget-app.etb-price-checker .etb-quick-btn-col {
+        padding: 10px 4px 10px !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-submit-btn {
+        width: 100% !important;
+        padding: 15px 24px !important;
+        border-radius: 14px !important;
+        background: linear-gradient(135deg, #ffca57 0%, #fbac18 52%, #e99c05 100%) !important;
+        box-shadow: 0 10px 26px -12px rgba(251, 172, 24, 0.85) !important;
+        font-size: 15px !important;
+        letter-spacing: 0.01em !important;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-submit-btn:hover {
+        background: linear-gradient(135deg, #ffca57 0%, #fbac18 52%, #e99c05 100%) !important;
+        filter: brightness(1.04) !important;
+    }
+
+    #etb-quick-widget-app.etb-price-checker .etb-quick-submit-btn:active {
+        transform: scale(0.985) !important;
+        box-shadow: 0 4px 14px -8px rgba(251, 172, 24, 0.8) !important;
+    }
+}
+
+@media (max-width: 990px) and (prefers-reduced-motion: reduce) {
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details,
+    #etb-quick-widget-app.etb-price-checker .etb-pc-details-inner,
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-chevron,
+    #etb-quick-widget-app.etb-price-checker .etb-pc-acc-icon,
+    #etb-quick-widget-app.etb-price-checker .etb-quick-col {
+        transition: none !important;
     }
 }

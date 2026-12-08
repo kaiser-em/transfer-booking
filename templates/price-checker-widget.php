@@ -72,10 +72,33 @@ $etb_tf_duration = 4;
 
     <!-- 2. BARRE HORIZONTALE FLOTTANTE (GLASSMORPHISM BLACKLANE) -->
     <div class="etb-quick-glass-bar etb-initial-border">
+
+        <!-- Mobile : dès que les véhicules s'affichent, la barre se réduit à cette seule ligne.
+             Un tap déplie tous les champs pour les modifier, un second les replie. -->
+        <button type="button" class="etb-pc-details-toggle" aria-expanded="false" aria-controls="etb-pc-details">
+            <span class="etb-pc-acc-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8a2.83 2.83 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>
+            </span>
+            <span class="etb-pc-details-title"><?php echo esc_html( ETB_I18n::t( 'Edit trip details' ) ); ?></span>
+            <span class="etb-pc-acc-chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+        </button>
+
+        <div class="etb-pc-details" id="etb-pc-details">
+        <div class="etb-pc-details-inner">
         
         <!-- Colonne 1 : Lieu de départ -->
         <div class="etb-quick-col" id="etb-quick-pickup-col">
+            <div class="etb-pc-acc-head">
+                <span class="etb-pc-acc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                </span>
+                <span class="etb-pc-acc-label"><?php echo esc_html( ETB_I18n::t( 'Pickup location' ) ); ?></span>
+            </div>
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Pickup location' ) ); ?></span>
+            <div class="etb-pc-acc-body">
+                <div class="etb-pc-acc-body-inner">
             <div class="etb-quick-input-wrap">
                 <input type="text" name="etb_quick_pickup" id="etb-quick-pickup" value="<?php echo esc_attr( $etb_tf_pickup ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Address, airport, hotel...' ) ); ?>" autocomplete="off" class="etb-quick-input">
                 <span class="etb-quick-input-loader" style="display: none;"></span>
@@ -85,6 +108,8 @@ $etb_tf_duration = 4;
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
                 </button>
+            </div>
+                </div>
             </div>
             <input type="hidden" name="etb_quick_pickup_lat" id="etb-quick-pickup-lat" value="<?php echo esc_attr( $etb_tf_pickup_lat ); ?>">
             <input type="hidden" name="etb_quick_pickup_lng" id="etb-quick-pickup-lng" value="<?php echo esc_attr( $etb_tf_pickup_lng ); ?>">
@@ -96,7 +121,15 @@ $etb_tf_duration = 4;
 
         <!-- Colonne 2 : Lieu de dépose (Mode Trajet simple) -->
         <div class="etb-quick-col" id="etb-quick-dropoff-col">
+            <div class="etb-pc-acc-head">
+                <span class="etb-pc-acc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                </span>
+                <span class="etb-pc-acc-label"><?php echo esc_html( ETB_I18n::t( 'Drop-off location' ) ); ?></span>
+            </div>
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Drop-off location' ) ); ?></span>
+            <div class="etb-pc-acc-body">
+                <div class="etb-pc-acc-body-inner">
             <div class="etb-quick-input-wrap">
                 <input type="text" name="etb_quick_dropoff" id="etb-quick-dropoff" value="<?php echo esc_attr( $etb_tf_dropoff ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Address, airport, hotel...' ) ); ?>" autocomplete="off" class="etb-quick-input">
                 <span class="etb-quick-input-loader" style="display: none;"></span>
@@ -106,6 +139,8 @@ $etb_tf_duration = 4;
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
                 </button>
+            </div>
+                </div>
             </div>
             <input type="hidden" name="etb_quick_dropoff_lat" id="etb-quick-dropoff-lat" value="<?php echo esc_attr( $etb_tf_dropoff_lat ); ?>">
             <input type="hidden" name="etb_quick_dropoff_lng" id="etb-quick-dropoff-lng" value="<?php echo esc_attr( $etb_tf_dropoff_lng ); ?>">
@@ -118,17 +153,37 @@ $etb_tf_duration = 4;
 
         <!-- Colonne 3 : Date par défaut sur DEMAIN -->
         <div class="etb-quick-col etb-col-date" id="etb-quick-date-col" style="cursor: pointer;">
+            <div class="etb-pc-acc-head">
+                <span class="etb-pc-acc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </span>
+                <span class="etb-pc-acc-label"><?php echo esc_html( ETB_I18n::t( 'Date' ) ); ?></span>
+            </div>
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Date' ) ); ?></span>
+            <div class="etb-pc-acc-body">
+                <div class="etb-pc-acc-body-inner">
             <div class="etb-quick-date-wrapper">
                 <span class="etb-quick-date-display" id="etb-quick-date-text"><?php echo esc_html( ETB_I18n::t( 'Select a date' ) ); ?></span>
                 <input type="text" name="etb_quick_date" id="etb-quick-date" value="<?php echo esc_attr( $etb_tf_date ); ?>" min="<?php echo esc_attr( $today_str ); ?>" autocomplete="off">
+            </div>
+                </div>
             </div>
         </div>
 
         <!-- Colonne 4 : Heure format 12h (AM / PM) avec crans de 5 min -->
         <div class="etb-quick-col etb-col-time" id="etb-quick-time-col" style="cursor: pointer; position: relative;">
+            <div class="etb-pc-acc-head">
+                <span class="etb-pc-acc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                </span>
+                <span class="etb-pc-acc-label"><?php echo esc_html( ETB_I18n::t( 'Start Time *' ) ); ?></span>
+            </div>
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Start Time *' ) ); ?></span>
+            <div class="etb-pc-acc-body">
+                <div class="etb-pc-acc-body-inner">
             <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Select time' ) ); ?>" readonly style="cursor: pointer; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--etb-text-primary, #0d0d0d); text-align: center; width: 100%; padding: 4px 0;">
+                </div>
+            </div>
             
             <!-- Menu déroulant 12h complet : AM/PM en haut, puis HOUR et MINUTE -->
             <div class="etb-quick-time-picker-popup" id="etb-quick-time-popup" style="display: none;">
@@ -176,9 +231,17 @@ $etb_tf_duration = 4;
 
         <!-- Colonne 2bis : Durée (Choix dynamique de 3h à 24h) -->
         <div class="etb-quick-col" id="etb-quick-duration-col" style="display: none; position: relative;">
+            <div class="etb-pc-acc-head">
+                <span class="etb-pc-acc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10"></path><path d="M7 21h10"></path><path d="M8 3v3.5L12 11l4-4.5V3"></path><path d="M8 21v-3.5L12 13l4 4.5V21"></path></svg>
+                </span>
+                <span class="etb-pc-acc-label"><?php echo esc_html( ETB_I18n::t( 'Duration' ) ); ?></span>
+            </div>
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Duration' ) ); ?></span>
             <input type="hidden" name="etb_quick_duration" id="etb-quick-duration" value="<?php echo esc_attr( $etb_tf_duration ); ?>">
             
+            <div class="etb-pc-acc-body">
+                <div class="etb-pc-acc-body-inner">
             <div class="etb-custom-select" id="etb-duration-custom-select">
                 <div class="etb-custom-select-trigger">
                     <span>4 <?php echo esc_html( ETB_I18n::t( 'Hours' ) ); ?></span>
@@ -192,6 +255,8 @@ $etb_tf_duration = 4;
                     <?php endfor; ?>
                 </div>
             </div>
+                </div>
+            </div>
         </div>
         <!-- ⬆️ FIN DU BLOC DURÉE ⬆️ -->
 
@@ -201,6 +266,9 @@ $etb_tf_duration = 4;
             <button type="button" class="etb-quick-submit-btn" id="etb-quick-get-price-btn">
                 <span><?php echo esc_html( ETB_I18n::t( 'Show Prices' ) ); ?></span>
             </button>
+        </div>
+
+        </div>
         </div>
 
     </div>

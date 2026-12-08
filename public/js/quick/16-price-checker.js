@@ -106,6 +106,10 @@
             // et le panneau s'ouvre même si aucun champ n'a encore reçu le focus.
             if (hintPanel) hintPanel.classList.add('is-fleet-open');
             if (hintPanel) hintPanel.classList.remove('is-car-selected');
+
+            // Mobile : le panneau s'ouvre pour les véhicules, la barre de champs se replie.
+            if (typeof ctx.pcEnterFleetMode === 'function') ctx.pcEnterFleetMode();
+
             if (typeof ctx.pcRevealPanel === 'function') ctx.pcRevealPanel();
 
             // La grille n'a pas la même hauteur que les instructions : on remesure une
@@ -140,6 +144,9 @@
             if (hintPanel) hintPanel.classList.remove('is-fleet-open');
             if (hintPanel) hintPanel.classList.remove('is-car-selected');
             shownSnapshot = null;
+
+            // Mobile : la zone étendue se referme avec la flotte.
+            if (typeof ctx.pcCollapsePanel === 'function') ctx.pcCollapsePanel();
 
             ctx.selectedCar = null;
             ctx.isQuoteMode = false;
@@ -354,7 +361,8 @@
                 'etb-quick-duration-col': 'duration'
             };
 
-            const isDesktop = () => window.matchMedia && window.matchMedia('(min-width: 992px)').matches;
+            const isDesktop = () => window.matchMedia && window.matchMedia('(min-width: 991px)').matches;
+            const isMobileView = () => window.matchMedia && window.matchMedia('(max-width: 990px)').matches;
             const wantsReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             // Le widget démarre replié. Il se déploie à la première interaction avec un champ,
@@ -376,6 +384,10 @@
             };
 
             const reveal = function () {
+                // Sur mobile, les champs vivent dans l'accordéon : le panneau ne se déplie
+                // que pour accueillir la flotte ou le récapitulatif, jamais les instructions.
+                if (isMobileView() && !hintPanel.classList.contains('is-fleet-open') && !hintPanel.classList.contains('is-car-selected')) return;
+
                 if (revealed) return;
                 revealed = true;
                 hintPanel.classList.add('is-open');
@@ -407,6 +419,15 @@
             // « Show Prices » quand le client n'a jamais focalisé un champ.
             ctx.pcRevealPanel = reveal;
 
+            // Ferme la zone étendue sur mobile (flotte masquée après édition d'un champ).
+            ctx.pcCollapsePanel = function () {
+                if (!isMobileView()) return;
+                if (!hintPanel.classList.contains('is-open')) return;
+                hintPanel.classList.remove('is-open');
+                glassBar.classList.remove('etb-pc-bar-open');
+                revealed = false;
+            };
+
             const setHint = function (key) {
                 if (!key) return;
                 reveal();
@@ -425,6 +446,136 @@
             // qui ouvrent un sélecteur sans prendre le focus (date, heure, durée).
             glassBar.addEventListener('focusin', function (e) { setHint(keyFromEvent(e.target)); });
             glassBar.addEventListener('click', function (e) { setHint(keyFromEvent(e.target)); });
+        }
+        /* ==================================================================
+         * BARRE MINIMALE « EDIT TRIP DETAILS » — MOBILE UNIQUEMENT (≤ 990 px)
+         *
+         * Dès que les véhicules s'affichent, la barre de champs se replie en
+         * une seule ligne : icône, « Edit trip details » et chevron. Un tap
+         * déplie tous les champs pour les modifier (grid-template-rows
+         * 0fr → 1fr), un second tap les replie. Le desktop garde sa barre
+         * horizontale : tout est scopé au Price Checker et à ce breakpoint.
+         * ================================================================== */
+        const detailsToggle = quickRoot.querySelector('.etb-pc-details-toggle');
+        const detailsPanel  = quickRoot.querySelector('#etb-pc-details');
+        const detailsInner  = detailsPanel ? detailsPanel.querySelector('.etb-pc-details-inner') : null;
+        const detailsMedia  = window.matchMedia ? window.matchMedia('(max-width: 990px)') : null;
+        const isDetailsMobile = function () { return !detailsMedia || detailsMedia.matches; };
+        const detailsReduced = function () {
+            return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        };
+
+        if (glassBar && detailsToggle && detailsPanel && detailsInner) {
+            let detailsTimer = null;
+
+            const detailsIsOpen = function () {
+                return glassBar.classList.contains('is-details-open');
+            };
+
+            // Replier la barre rend les champs invisibles : on retire le focus (clavier
+            // mobile) et on ferme le calendrier, le sélecteur d'heure, la durée et les suggestions.
+            const closeDetailsPickers = function () {
+                if (document.activeElement && detailsPanel.contains(document.activeElement)) {
+                    document.activeElement.blur();
+                }
+                if (ctx.flatpickrDate && typeof ctx.flatpickrDate.close === 'function') {
+                    ctx.flatpickrDate.close();
+                }
+                const popup = quickRoot.querySelector('#etb-quick-time-popup');
+                if (popup) {
+                    popup.classList.remove('is-open');
+                    popup.style.setProperty('display', 'none', 'important');
+                }
+                const durationSelectWrap = quickRoot.querySelector('#etb-duration-custom-select');
+                if (durationSelectWrap) {
+                    durationSelectWrap.classList.remove('is-open');
+                }
+                quickRoot.querySelectorAll('.etb-quick-suggestions-box').forEach(function (box) {
+                    box.style.display = 'none';
+                });
+            };
+
+            const stopDetailsTimer = function () {
+                if (detailsTimer) {
+                    window.clearTimeout(detailsTimer);
+                    detailsTimer = null;
+                }
+            };
+
+            const setDetailsOpen = function (open) {
+                if (!isDetailsMobile()) return;
+                if (detailsIsOpen() === open) return;
+
+                detailsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+                if (!open) closeDetailsPickers();
+
+                if (detailsReduced()) {
+                    stopDetailsTimer();
+                    glassBar.classList.remove('is-details-animating');
+                    glassBar.classList.toggle('is-details-open', open);
+                    return;
+                }
+
+                // Pendant l'animation le contenu est rogné ; une fois déplié il peut
+                // déborder (suggestions d'adresses, calendrier, sélecteur d'heure).
+                glassBar.classList.add('is-details-animating');
+                glassBar.classList.toggle('is-details-open', open);
+
+                stopDetailsTimer();
+                detailsTimer = window.setTimeout(function () {
+                    detailsTimer = null;
+                    glassBar.classList.remove('is-details-animating');
+                }, 520); // durée de la transition (0,45 s) + marge
+            };
+
+            // Appelé quand les véhicules s'affichent : la barre passe en mode minimal.
+            // L'état est conservé ensuite : modifier un champ masque les prix, la barre
+            // reste compacte (aucun saut de mise en page pendant la saisie).
+            ctx.pcEnterFleetMode = function () {
+                if (!isDetailsMobile()) return;
+                glassBar.classList.add('is-fleet-mode');
+                closeDetailsPickers();
+                setDetailsOpen(false);
+                detailsToggle.setAttribute('aria-expanded', detailsIsOpen() ? 'true' : 'false');
+            };
+
+            // Changement de breakpoint (rotation, redimensionnement) : on remet la barre
+            // dans l'état attendu pour la largeur réelle.
+            const syncDetailsForViewport = function () {
+                if (!isDetailsMobile()) {
+                    stopDetailsTimer();
+                    glassBar.classList.remove('is-details-animating');
+                    detailsToggle.setAttribute('aria-expanded', 'false');
+                    return;
+                }
+
+                if (fleetSection && fleetSection.style.display !== 'none') {
+                    ctx.pcEnterFleetMode();
+                    return;
+                }
+
+                // Flotte masquée : la barre redevient éditable d'emblée et l'aide se referme sur mobile.
+                stopDetailsTimer();
+                glassBar.classList.remove('is-fleet-mode', 'is-details-animating', 'is-details-open');
+                detailsToggle.setAttribute('aria-expanded', 'false');
+                if (typeof ctx.pcCollapsePanel === 'function') ctx.pcCollapsePanel();
+            };
+
+            detailsToggle.addEventListener('click', function (e) {
+                if (!isDetailsMobile()) return;
+                e.preventDefault();
+                e.stopPropagation();
+                setDetailsOpen(!detailsIsOpen());
+            });
+
+            if (detailsMedia) {
+                if (typeof detailsMedia.addEventListener === 'function') {
+                    detailsMedia.addEventListener('change', syncDetailsForViewport);
+                } else if (typeof detailsMedia.addListener === 'function') {
+                    detailsMedia.addListener(syncDetailsForViewport);
+                }
+            }
         }
     });
 })(window.etbApp);
