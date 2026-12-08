@@ -1051,9 +1051,30 @@
         padding: 14px !important;
     }
 
+    /* Empilement vertical du récapitulatif. En colonne, `flex-basis: 100%` vaut
+       100 % de la HAUTEUR : les blocs se chevauchaient et la mesure de hauteur
+       du panneau les ignorait, d'où la date et les adresses absentes. Ici chaque
+       bloc reprend sa hauteur naturelle, l'un sous l'autre. */
     .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
-        flex-wrap: wrap !important;
+        flex: 0 0 auto !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        width: 100% !important;
         gap: 12px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col1,
+    .etb-price-checker .etb-pc-selection .etb-bar-route-info,
+    .etb-price-checker .etb-pc-selection .etb-bar-col2 {
+        flex: 0 0 auto !important;
+        flex-basis: auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-col1 {
+        margin-right: 0 !important;
     }
 
     .etb-price-checker .etb-pc-selection .etb-bar-col-img {
@@ -1065,7 +1086,6 @@
     .etb-price-checker .etb-pc-selection .etb-bar-route-info {
         border-left: 0 !important;
         padding-left: 0 !important;
-        flex-basis: 100% !important;
     }
 
     .etb-price-checker .etb-pc-selection .etb-bar-col2 {
@@ -1073,7 +1093,6 @@
         align-items: flex-start !important;
         border-left: 0 !important;
         padding-left: 0 !important;
-        flex-basis: 100% !important;
         border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
         padding-top: 10px !important;
     }
@@ -1208,7 +1227,7 @@
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-col1 {
-    align-items: flex-start; !important;
+    align-items: flex-start !important;
     text-align: left !important;
     min-width: 0 !important;
 }
@@ -1218,7 +1237,7 @@
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-route-info {
-    align-items: flex-start; !important;
+    align-items: flex-start !important;
     text-align: left !important;
 }
 
@@ -1283,6 +1302,7 @@
 @media (max-width: 768px) {
     .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
         justify-content: center !important;
+        align-items: center !important;
     }
 
     .etb-price-checker .etb-pc-selection .etb-quick-actions-row {
@@ -1359,4 +1379,93 @@
 
 .etb-price-checker .etb-bar-col1 .etb-bar-v-title {
     order: -1;
+}
+
+/* --------------------------------------------------------------------------
+   10. RÉCAPITULATIF 993–1200 px — GRILLE 2 COLONNES
+
+   Le panneau plafonne vers 870 px de large : au-delà de 992 px, les quatre
+   colonnes de la barre (photo / véhicule / itinéraire / prix) ne tiennent plus
+   et la rangée déborde. On passe donc sur deux colonnes, la fiche du véhicule
+   venant sous sa photo et le prix sous les coordonnées :
+
+       photo        | itinéraire
+       véhicule     | prix
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 993px) and (max-width: 1200px) {
+    .etb-price-checker .etb-pc-selection .etb-bar-dynamic-wrapper {
+        display: grid !important;
+        grid-template-columns: minmax(150px, 186px) minmax(0, 1fr);
+        grid-template-areas:
+            "photo route"
+            "info  price";
+        align-items: start !important;
+        justify-content: stretch !important;
+        column-gap: 24px !important;
+        row-gap: 10px !important;
+        width: 100% !important;
+    }
+
+     .etb-price-checker .etb-bar-route-info {
+        margin-top: 10px !important;
+     }
+
+    /* Photo en haut à gauche, pleine largeur de sa colonne */
+    .etb-price-checker .etb-pc-selection .etb-bar-col-img {
+        grid-area: photo !important;
+        width: 100% !important;
+        height: 104px !important;
+    }
+
+    /* Fiche du véhicule sous la photo */
+    .etb-price-checker .etb-pc-selection .etb-bar-col1 {
+        grid-area: info !important;
+        flex-shrink: 1 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    /* Itinéraire en haut à droite : plus de filet vertical, il sépare les deux
+       lignes de la grille à la place. */
+    .etb-price-checker .etb-pc-selection .etb-bar-route-info {
+        grid-area: route !important;
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        min-width: 0 !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-route-info .etb-route-line {
+        justify-content: flex-start !important;
+    }
+
+    /* Prix sous les coordonnées, aligné à gauche sur l'itinéraire */
+    .etb-price-checker .etb-pc-selection .etb-bar-col2 {
+        grid-area: price !important;
+        align-items: flex-end !important;
+        text-align: left !important;
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+        padding-top: 10px !important;
+        margin-top: auto;
+    }
+
+    [data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col2,
+    .etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col2 {
+        border-top-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-price > span {
+        font-size: 26px !important;
+    }
+
+    .etb-price-checker .etb-pc-selection .etb-bar-sub {
+        text-align: left !important;
+    }
+    .etb-price-checker .etb-pc-selection .etb-bar-v-title {
+        text-align: left !important;
+    }
 }
