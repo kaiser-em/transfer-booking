@@ -1096,20 +1096,35 @@
     box-sizing: border-box !important;
 }
 
-/* Filet de sécurité : le panneau garde sa hauteur, un contenu plus haut que
-   prévu devient défilable au lieu d'être coupé. */
+/* Le panneau s'ajuste au contenu (fitPanelHeight) : aucune barre de défilement
+   ne doit apparaître dans le verre. Le défilement reste possible en cas de
+   contenu plus haut que la fenêtre, mais sa barre est masquée. */
 .etb-price-checker .etb-pc-hint #etb-quick-fleet-section {
     max-height: 100% !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     padding-right: 2px !important;
-    scrollbar-width: thin !important;
+    scrollbar-width: none !important;
 }
 
 .etb-price-checker .etb-pc-hint .etb-pc-selection {
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    scrollbar-width: thin !important;
+    scrollbar-width: none !important;
+}
+
+/* Barre de défilement masquée sur tout le panneau (Chrome / Safari / Edge) */
+.etb-price-checker .etb-pc-hint,
+.etb-price-checker .etb-pc-hint * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.etb-price-checker .etb-pc-hint::-webkit-scrollbar,
+.etb-price-checker .etb-pc-hint *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
 }
 
 @media (max-width: 1024px) {
@@ -1328,4 +1343,8 @@
     height: auto !important;
     overflow: visible !important;
     transition: none !important;
+}
+
+.etb-bar-col1 .etb-bar-v-title {
+    order: -1;
 }

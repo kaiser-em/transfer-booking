@@ -230,6 +230,11 @@
            panneau ne descende jamais sous le bas de l'écran. */
         const PANEL_MIN_H = 320;
 
+        // Marge de sécurité : les 2px de bordure du verre (haut + bas) plus 2px
+        // d'arrondi. Sans elle, le contenu dépassait de quelques pixels et une
+        // barre de défilement apparaissait dans le panneau.
+        const panelChrome = 6;
+
         // Plafond : la fenêtre elle-même (le panneau peut ainsi occuper tout l'écran,
         // le défilement se fait alors par la page, jamais dans un cadre trop court).
         const panelRoom = function () {
@@ -258,7 +263,7 @@
                 // La carte de confirmation doit avoir été rendue pour que la mesure soit juste.
                 if (content < 200) return;
 
-                const height = Math.max(PANEL_MIN_H, Math.min(panelRoom(), Math.ceil(content) + 2));
+                const height = Math.max(PANEL_MIN_H, Math.min(panelRoom(), Math.ceil(content) + panelChrome));
                 hintPanel.style.setProperty('--etb-pc-panel-h-confirm', height + 'px');
                 return;
             }
@@ -273,7 +278,7 @@
             });
             if (content < 100) return;
 
-            const height = Math.max(PANEL_MIN_H, Math.min(panelRoom(), Math.ceil(content) + 2));
+            const height = Math.max(PANEL_MIN_H, Math.min(panelRoom(), Math.ceil(content) + panelChrome));
             hintPanel.style.setProperty('--etb-pc-panel-h', height + 'px');
         };
         ctx.pcFitPanelHeight = fitPanelHeight;
