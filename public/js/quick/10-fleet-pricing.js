@@ -256,8 +256,9 @@
                 const totalKm = Math.round(effectiveDuration * kmPerHour);
                 const kmInfoEl = card.querySelector('.etb-quick-km-info');
                 if (kmInfoEl) {
+                    const isPriceChecker = !!quickRoot.closest('.etb-price-checker');
                     let kmText = etbT('%s km included | %s km per H').replace('%s', totalKm).replace('%s', kmPerHour);
-                    if (kmSupRate > 0) {
+                    if (kmSupRate > 0 && !isPriceChecker) {
                         kmText += ` (${kmSupRate.toFixed(2)} ${etbT('€/km sup.')})`;
                     }
                     kmInfoEl.textContent = kmText;
