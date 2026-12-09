@@ -258,6 +258,9 @@ $etb_tf_duration = 4;
         </div>
         </div>
 
+        <!-- Message de feedback / erreur : ancré sous la barre de verre (position absolue, voir CSS) -->
+        <div class="etb-quick-error-notice" id="etb-quick-error" style="display: none;"></div>
+
     </div>
 
     <!-- PANNEAU D'AIDE CONTEXTUELLE : le widget s'étend vers le bas quand un champ est actif -->
@@ -316,9 +319,6 @@ $etb_tf_duration = 4;
 
         </div>
     </div>
-
-    <!-- Message de feedback / erreur si champs vides -->
-    <div class="etb-quick-error-notice" id="etb-quick-error" style="display: none;"></div>
 
 <!-- 3. SECTION FLOTTE DE VÉHICULES (English UI & Custom Quote Ready) -->
     <div class="etb-quick-fleet-wrapper" id="etb-quick-fleet-section" style="display: none;">

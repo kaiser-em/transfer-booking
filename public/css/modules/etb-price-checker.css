@@ -77,11 +77,15 @@
    /* background:
         linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0) 48%),
         var(--etb-pc-glass-base) !important;*/
-    background: #0000001c !important;
-    border-color: var(--etb-pc-glass-edge) !important;
-    -webkit-backdrop-filter: blur(2px) saturate(135%) !important;
-    backdrop-filter: blur(2px) saturate(135%) !important;
-    box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
+    background: #00000000 !important;
+    border-color: transparent !important;
+     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    /*border-color: var(--etb-pc-glass-edge) !important;
+    -webkit-backdrop-filter: blur(2px) saturate(135%) !important;*/
+
+   /* backdrop-filter: blur(2px) saturate(135%) !important;*/
+    /*box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;*/
 }
 
 /* Sécurité : aucune pilule de basculement de thème dans le Price Checker */
@@ -462,7 +466,8 @@
     max-width: none !important;
     border-radius: 16px !important;
     background: var(--etb-pc-card-bg) !important;
-    border: 1px solid var(--etb-pc-card-edge) !important;
+    /*border: 1px solid var(--etb-pc-card-edge) !important;*/
+    border: 1px solid rgb(255 255 255 / 55%) !important;
     -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
     backdrop-filter: blur(8px) saturate(135%) !important;
 }
@@ -494,8 +499,8 @@
 /* Pastille « type de véhicule » posée sur l'image, fond flouté */
 .etb-price-checker .etb-quick-card-hero .etb-quick-car-type {
     position: absolute !important;
-    top: 10px !important;
-    left: 10px !important;
+    top: 5px !important;
+    left: 5px !important;
     z-index: 6 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -2523,4 +2528,32 @@
     color: #fffbfbb8 !important;
     font-weight: 600 !important;
     padding-left: 5px !important;
+}
+
+.etb-quick-error-notice {
+    background: rgb(201 0 0 / 55%) !important;
+    color: #ffb6b1 !important;
+    backdrop-filter: blur(10px);
+}
+
+/* L'alerte rouge est ancrée sous la barre de verre : elle reste au même endroit
+   que le panneau d'aide soit ouvert ou fermé. Position absolue = aucun décalage
+   de mise en page ; comme la barre est en z-index 100 (panneau : 10), l'alerte
+   flotte au-dessus du panneau et ne masque que le haut de son padding. */
+#etb-quick-widget-app.etb-price-checker .etb-quick-glass-bar > .etb-quick-error-notice {
+    position: absolute !important;
+    top: calc(100% + 10px) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: max-content !important;
+    max-width: calc(100% - 24px) !important;
+    margin: 0 !important;
+    z-index: 5 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32) !important;
+}
+
+.etb-price-checker div#etb-pc-hint.is-open {
+    backdrop-filter: blur(2px) saturate(2);
 }
