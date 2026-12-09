@@ -35,6 +35,10 @@
 
         if (!fleetSection) return;
 
+        // Price Checker : verrouillé exclusivement en Dark Mode (aucun basculement possible).
+        quickRoot.setAttribute('data-etb-theme', 'dark');
+        quickRoot.querySelectorAll('.etb-theme-toggle-btn').forEach(function (btn) { btn.remove(); });
+
         /* La flotte s'affiche DANS la zone dépliée du widget, à la place des instructions.
            On déplace la section dans le panneau une seule fois : tous les ID, sélecteurs et
            écouteurs posés par les autres modules restent valides (les nœuds sont conservés). */
@@ -589,6 +593,7 @@
         if (fpCal && fpCal.calendarContainer) {
             const calEl = fpCal.calendarContainer;
             calEl.classList.add('etb-pc-calendar');
+            calEl.setAttribute('data-etb-theme', 'dark');
             fpCal.config.position = 'below';
 
             const positionPcCalendar = function () {

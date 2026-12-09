@@ -18,6 +18,43 @@
    -------------------------------------------------------------------------- */
 
 #etb-quick-widget-app.etb-price-checker {
+    /* Verrouillage complet des tokens Dark Mode sur le Price Checker */
+    --etb-bg-app: transparent;
+    --etb-bg-card: #000000;
+    --etb-bg-card-hover: #141b2b;
+    --etb-bg-hover: #1a2336;
+    --etb-bg-input: #000000;
+    --etb-bg-glass: #000000;
+    --etb-bg-elevated: #1a2336;
+    --etb-bg-surface: #141b2b;
+    --etb-border-main: #262626;
+    --etb-border-input: #3F3F46;
+    --etb-border-light: rgba(255, 255, 255, 0.15);
+    --etb-text-primary: #ffffff;
+    --etb-text-secondary: #cdcdcd;
+    --etb-text-muted: #64748b;
+    --etb-accent-gold: #fbac18;
+    --etb-accent-gold-hover: #e39402;
+    --etb-brand-ink: #fbac18;
+    --etb-brand-soft: rgba(251, 172, 24, 0.12);
+    --etb-success: #4ade80;
+    --etb-success-bg: rgba(74, 222, 128, 0.12);
+    --etb-warning: #fbbf24;
+    --etb-warning-bg: rgba(251, 191, 36, 0.12);
+    --etb-danger: #f87171;
+    --etb-danger-bg: rgba(248, 113, 113, 0.12);
+    --etb-danger-border: rgba(248, 113, 113, 0.4);
+    --etb-info: #60a5fa;
+    --etb-info-bg: rgba(96, 165, 250, 0.12);
+    --etb-widget-bg: #18181B;
+    --etb-widget-border: rgba(255, 255, 255, 0.09);
+    --etb-widget-highlight: rgba(255, 255, 255, 0.05);
+    --etb-widget-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), 0 2px 10px rgba(0, 0, 0, 0.35);
+    --etb-scroll-track: rgba(255, 255, 255, 0.04);
+    --etb-scroll-thumb: #2c3650;
+    --etb-scroll-thumb-hover: #fbac18;
+    --etb-shadow-base: 0 10px 30px rgba(0, 0, 0, 0.4);
+
     --etb-pc-glass-base: rgba(14, 15, 20, 0.22);
     --etb-pc-glass-sheen: rgba(255, 255, 255, 0.09);
     --etb-pc-glass-highlight: rgba(255, 255, 255, 0.18);
@@ -46,6 +83,47 @@
     box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
 }
 
+/* Sécurité : aucune pilule de basculement de thème dans le Price Checker */
+#etb-quick-widget-app.etb-price-checker .etb-theme-toggle-btn {
+    display: none !important;
+}
+
+/* Verrouillage Dark Mode sur les éléments pouvant hériter d'un sélecteur [data-etb-theme="light"] parent */
+#etb-quick-widget-app.etb-price-checker .etb-quick-title-thinking {
+    background-image: linear-gradient(90deg, #6b7280 0%, #f3f4f6 22%, #fbac18 32%, #fbac18 64%, #9ca3af 80%, #6b7280 100%) !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-img-box,
+#etb-quick-widget-app.etb-price-checker .etb-quick-img-box .etb-img-hover {
+    background-color: transparent !important;
+}
+
+#etb-quick-widget-app.etb-price-checker button.etb-quick-clear-btn {
+    color: var(--etb-text-secondary, #cdcdcd) !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-bar-bullet-pickup {
+    background: #22c55e !important;
+}
+
+#etb-quick-widget-app.etb-price-checker .etb-quick-quote-badge {
+    background: rgba(251, 172, 24, 0.14) !important;
+    color: #fbac18 !important;
+}
+
+#etb-quick-widget-app.etb-price-checker #etb-quick-upon-request-notice {
+    background: rgba(251, 172, 24, 0.12) !important;
+    border-color: #fbac18 !important;
+    color: #fbac18 !important;
+    font-weight: normal;
+}
+
+@media (max-width: 768px) {
+    #etb-quick-widget-app.etb-price-checker .etb-quick-title-wrapper {
+        padding: 0 10px !important;
+    }
+}
+
 /* La largeur de la carte vient TOUJOURS de la colonne hôte, jamais de son
    contenu : passer de « One way » à « Hourly » retire le champ Drop-off, et la
    carte ne doit pas se replier pour autant. `align-self: stretch` couvre les
@@ -56,36 +134,6 @@
     max-width: 1150px !important;
     align-self: stretch !important;
     box-sizing: border-box !important;
-}
-
-[data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
-#etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
-    --etb-pc-glass-base: rgba(255, 255, 255, 0.18);
-    --etb-pc-glass-sheen: rgba(255, 255, 255, 0.34);
-    --etb-pc-glass-highlight: rgba(255, 255, 255, 0.65);
-    --etb-pc-glass-bar: rgba(255, 255, 255, 0.22);
-    --etb-pc-bar-sheen: rgba(255, 255, 255, 0.32);
-    --etb-pc-glass-edge: rgba(13, 13, 13, 0.11);
-    --etb-pc-glass-panel: var(--etb-pc-glass-bar);
-    --etb-pc-panel-sheen: rgba(255, 255, 255, 0.16);
-    --etb-pc-seam-split: rgba(13, 13, 13, 0.08);
-    --etb-pc-capsule-bg: rgba(255, 255, 255, 0.24);
-    --etb-pc-capsule-edge: rgba(13, 13, 13, 0.11);
-    --etb-pc-capsule-highlight: rgba(255, 255, 255, 0.65);
-    --etb-pc-card-bg: rgba(255, 255, 255, 0.26);
-    --etb-pc-card-edge: rgba(13, 13, 13, 0.10);
-    --etb-pc-card-hero-fade: rgba(255, 255, 255, 0.22);
-    --etb-pc-dropdown-bg: rgba(255, 255, 255, 0.68);
-    --etb-pc-dropdown-edge: rgba(13, 13, 13, 0.10);
-    --etb-pc-dropdown-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 16px 36px rgba(13, 13, 13, 0.12);
-
-   /*background:
-        linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0.03) 48%),
-        var(--etb-pc-glass-base) !important;*/
-
-    background: #d9d9d917 !important;
-    border-color: var(--etb-pc-glass-edge) !important;
-    box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
 }
 
 .etb-price-checker .etb-quick-mode-capsule {
@@ -338,7 +386,7 @@
 /* La hauteur n'est plus figée : ce sont les cartes qui la donnent */
 .etb-price-checker .etb-pc-hint.is-fleet-open .etb-pc-hint-inner {
     overflow: visible !important;
-    padding: 24px 14px 24px !important;
+    padding: 30px 14px 24px !important;
 }
 
 .etb-price-checker .etb-pc-hint.is-fleet-open .etb-quick-fleet-wrapper {
@@ -469,13 +517,6 @@
     box-shadow: none !important;
 }
 
-[data-etb-theme="light"] .etb-price-checker .etb-quick-card-hero .etb-quick-car-type,
-.etb-price-checker[data-etb-theme="light"] .etb-quick-card-hero .etb-quick-car-type {
-    background: rgb(251 251 251 / 12%) !important;
-    border-color: rgba(13, 13, 13, 0.08) !important;
-    color: var(--etb-text-primary, #343333) !important;
-    backdrop-filter: blur(6px) !important;
-}
 /* Corps resserré : le nom passe juste sous l'image, sans marge morte */
 .etb-price-checker .etb-quick-card-body {
     padding: 11px 13px 12px 13px !important;
@@ -638,8 +679,8 @@
     padding: 6px 12px !important;
     border: none !important;
     border-radius: 999px !important;
-    background: rgba(13, 13, 13, 0.05) !important;
-    color: var(--etb-text-secondary, #5d5d5d) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
     font-size: 11.5px !important;
     font-weight: 700 !important;
     letter-spacing: 0.02em !important;
@@ -648,18 +689,6 @@
 }
 
 .etb-price-checker .etb-pc-change-vehicle:hover {
-    background: rgba(13, 13, 13, 0.09) !important;
-    color: var(--etb-text-primary, #343333) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-change-vehicle,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-change-vehicle {
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: rgba(255, 255, 255, 0.72) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-change-vehicle:hover,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-change-vehicle:hover {
     background: rgba(255, 255, 255, 0.14) !important;
     color: #ffffff !important;
 }
@@ -724,8 +753,8 @@
     height: 88px !important;
     border-radius: 14px !important;
     padding: 6px 10px !important;
-    background: rgba(255, 255, 255, 0.22) !important;
-    border: 1px solid rgba(13, 13, 13, 0.08) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
     box-sizing: border-box !important;
 }
 
@@ -733,12 +762,6 @@
     width: 100% !important;
     height: 100% !important;
     object-fit: contain !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col-img,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col-img {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-col1 {
@@ -815,7 +838,7 @@
     .etb-price-checker .etb-pc-selection .etb-bar-col2 {
         border-left: none !important;
         padding-left: 0 !important;
-        border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
         padding-top: 10px !important;
         width: 100% !important;
     }
@@ -949,16 +972,9 @@
     align-items: stretch !important;
     gap: 16px !important;
     padding: 20px 22px 18px !important;
-    border: 1px solid rgba(13, 13, 13, 0.10) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 20px !important;
-    background: rgba(255, 255, 255, 0.22) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-confirm-bar.is-visible,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-confirm-bar.is-visible {
     background: rgba(255, 255, 255, 0.05) !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
 }
 
@@ -1013,12 +1029,7 @@
     flex: 1 1 auto !important;
     gap: 5px !important;
     padding-left: 22px !important;
-    border-left: 1px solid rgba(13, 13, 13, 0.08) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-route-info,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-route-info {
-    border-left-color: rgba(255, 255, 255, 0.1) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-route-info .etb-route-line {
@@ -1028,14 +1039,9 @@
 
 .etb-price-checker .etb-pc-selection .etb-bar-col2 {
     padding-left: 22px !important;
-    border-left: 1px solid rgba(13, 13, 13, 0.08) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
     text-align: right !important;
     align-items: flex-end !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col2,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col2 {
-    border-left-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-bar-price > span {
@@ -1058,12 +1064,7 @@
     gap: 12px !important;
     padding-top: 16px !important;
     margin-left: 0 !important;
-    border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-actions-row,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-actions-row {
-    border-top-color: rgba(255, 255, 255, 0.1) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-quick-contact-duo {
@@ -1077,28 +1078,14 @@
     padding: 10px 16px !important;
     font-size: 12.5px !important;
     font-weight: 700 !important;
-    border-color: rgba(13, 13, 13, 0.14) !important;
-    color: var(--etb-text-primary, #343333) !important;
-    background: rgba(255, 255, 255, 0.26) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.06) !important;
     transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
 }
 
 /* L'icône mail hérite de la couleur du texte (sinon elle reste à la couleur par défaut) */
 .etb-price-checker .etb-pc-selection .etb-quick-email-btn .dashicons {
-    color: var(--etb-text-primary, #343333) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn,
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn {
-    border-color: rgba(255, 255, 255, 0.16) !important;
-    color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.06) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn .dashicons,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn .dashicons {
     color: #ffffff !important;
 }
 
@@ -1203,7 +1190,7 @@
         align-items: flex-start !important;
         border-left: 0 !important;
         padding-left: 0 !important;
-        border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
         padding-top: 10px !important;
     }
 
@@ -1379,44 +1366,19 @@
 .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:hover,
 .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:focus-visible {
     border-color: #25d366 !important;
-    color: #128c4b !important;
-    background: rgba(37, 211, 102, 0.12) !important;
+    color: #4ade80 !important;
+    background: rgba(37, 211, 102, 0.16) !important;
 }
 
 .etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover,
 .etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible {
     border-color: #ea4335 !important;
-    color: #c5221f !important;
-    background: rgba(234, 67, 53, 0.1) !important;
-}
-
-.etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover .dashicons,
-.etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible .dashicons {
-    color: #c5221f !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:hover,
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-whatsapp-btn:focus-visible,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn:hover,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-whatsapp-btn:focus-visible {
-    border-color: #25d366 !important;
-    color: #4ade80 !important;
-    background: rgba(37, 211, 102, 0.16) !important;
-}
-
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover,
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn:hover,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn:focus-visible {
-    border-color: #ea4335 !important;
     color: #f87171 !important;
     background: rgba(234, 67, 53, 0.16) !important;
 }
 
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover .dashicons,
-[data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible .dashicons,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn:hover .dashicons,
-.etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-quick-email-btn:focus-visible .dashicons {
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn:hover .dashicons,
+.etb-price-checker .etb-pc-selection .etb-quick-email-btn:focus-visible .dashicons {
     color: #f87171 !important;
 }
 
@@ -1576,14 +1538,9 @@
         text-align: left !important;
         border-left: 0 !important;
         padding-left: 0 !important;
-        border-top: 1px solid rgba(13, 13, 13, 0.08) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
         padding-top: 10px !important;
         margin-top: auto;
-    }
-
-    [data-etb-theme="dark"] .etb-price-checker .etb-pc-selection .etb-bar-col2,
-    .etb-price-checker[data-etb-theme="dark"] .etb-pc-selection .etb-bar-col2 {
-        border-top-color: rgba(255, 255, 255, 0.1) !important;
     }
 
     .etb-price-checker .etb-pc-selection .etb-bar-price > span {
@@ -1632,14 +1589,6 @@
         --etb-pc-acc-field-bg: rgba(255, 255, 255, 0.06);
         --etb-pc-acc-field-edge: rgba(255, 255, 255, 0.1);
         --etb-pc-acc-chev-bg: rgba(255, 255, 255, 0.05);
-    }
-
-    [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
-    #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
-        --etb-pc-acc-split: rgba(13, 13, 13, 0.08);
-        --etb-pc-acc-field-bg: rgba(255, 255, 255, 0.30);
-        --etb-pc-acc-field-edge: rgba(13, 13, 13, 0.10);
-        --etb-pc-acc-chev-bg: rgba(13, 13, 13, 0.05);
     }
 
     /* La barre devient la coque de la barre minimale : champs empilés, sans gouttière. */
@@ -1889,13 +1838,6 @@
         box-shadow: 0 0 0 3px rgba(251, 172, 24, 0.12) !important;
     }
 
-    [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-input-wrap input:focus,
-    [data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body #etb-quick-time:focus,
-    #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] .etb-pc-acc-body .etb-quick-input-wrap input:focus,
-    #etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] .etb-pc-acc-body #etb-quick-time:focus {
-        background: rgba(255, 255, 255, 0.52) !important;
-    }
-
     #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-clear-btn.is-visible {
         top: 50% !important;
         right: 12px !important;
@@ -1956,7 +1898,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   11. SÉLECTEUR D'HEURE — VERRE HAUT DE GAMME (DARK & LIGHT) + LARGEUR COHÉRENTE
+   11. SÉLECTEUR D'HEURE — VERRE HAUT DE GAMME (DARK MODE UNIQUEMENT) + LARGEUR COHÉRENTE
    Uniquement sur la variante price checker : Transfer / Checkout / Payment
    ne sont pas touchés.
    -------------------------------------------------------------------------- */
@@ -1987,36 +1929,6 @@
     --etb-pc-tp-alert-bg: rgba(239, 68, 68, 0.16);
     --etb-pc-tp-alert-edge: rgba(248, 113, 113, 0.45);
     --etb-pc-tp-alert-color: #fca5a5;
-}
-
-[data-etb-theme="light"] #etb-quick-widget-app.etb-price-checker,
-#etb-quick-widget-app.etb-price-checker[data-etb-theme="light"] {
-    --etb-pc-tp-bg:
-        linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 55%, rgba(255, 255, 255, 0.76) 100%),
-        rgba(255, 255, 255, 0.70);
-    --etb-pc-tp-edge: rgba(255, 255, 255, 0.88);
-    --etb-pc-tp-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.96),
-        inset 0 -1px 0 rgba(13, 13, 13, 0.04),
-        0 0 0 1px rgba(13, 13, 13, 0.08),
-        0 20px 44px -12px rgba(13, 13, 13, 0.16),
-        0 4px 14px rgba(13, 13, 13, 0.06);
-    --etb-pc-tp-capsule-bg: rgba(13, 13, 13, 0.045);
-    --etb-pc-tp-capsule-edge: rgba(13, 13, 13, 0.075);
-    --etb-pc-tp-capsule-shadow: inset 0 1px 2px rgba(13, 13, 13, 0.06);
-    --etb-pc-tp-ampm-color: #5d5d5d;
-    --etb-pc-tp-ampm-hover-bg: rgba(13, 13, 13, 0.06);
-    --etb-pc-tp-ampm-hover-color: #0d0d0d;
-    --etb-pc-tp-head-color: rgba(13, 13, 13, 0.52);
-    --etb-pc-tp-head-line: rgba(13, 13, 13, 0.08);
-    --etb-pc-tp-opt-bg: rgba(13, 13, 13, 0.03);
-    --etb-pc-tp-opt-color: #1f1f24;
-    --etb-pc-tp-opt-hover-bg: rgba(13, 13, 13, 0.085);
-    --etb-pc-tp-opt-hover-edge: rgba(13, 13, 13, 0.12);
-    --etb-pc-tp-opt-hover-color: #0d0d0d;
-    --etb-pc-tp-alert-bg: rgba(220, 38, 38, 0.10);
-    --etb-pc-tp-alert-edge: rgba(220, 38, 38, 0.35);
-    --etb-pc-tp-alert-color: #b91c1c;
 }
 
 #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup {
@@ -2246,7 +2158,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   12. CALENDRIER FLATPICKR (.etb-pc-calendar) — MÊME EFFET VERRE (DARK & LIGHT)
+   12. CALENDRIER FLATPICKR (.etb-pc-calendar) — MÊME EFFET VERRE (DARK MODE UNIQUEMENT)
    Balisé par 16-price-checker.js uniquement sur la variante price checker.
    -------------------------------------------------------------------------- */
 
@@ -2288,33 +2200,6 @@
     color: var(--etb-pc-cal-text) !important;
     font-family: var(--etb-font-family, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
     transform-origin: top center !important;
-}
-
-[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar {
-    --etb-pc-cal-bg:
-        linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 55%, rgba(255, 255, 255, 0.76) 100%),
-        rgba(255, 255, 255, 0.72);
-    --etb-pc-cal-edge: rgba(255, 255, 255, 0.88);
-    --etb-pc-cal-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.96),
-        inset 0 -1px 0 rgba(13, 13, 13, 0.04),
-        0 0 0 1px rgba(13, 13, 13, 0.08),
-        0 20px 44px -12px rgba(13, 13, 13, 0.16),
-        0 4px 14px rgba(13, 13, 13, 0.06);
-    --etb-pc-cal-text: #1f1f24;
-    --etb-pc-cal-muted: rgba(13, 13, 13, 0.50);
-    --etb-pc-cal-line: rgba(13, 13, 13, 0.08);
-    --etb-pc-cal-hover-bg: rgba(13, 13, 13, 0.07);
-    --etb-pc-cal-cell-bg: rgba(13, 13, 13, 0.03);
-    --etb-pc-cal-cell-hover: rgba(13, 13, 13, 0.085);
-    --etb-pc-cal-cell-hover-edge: rgba(13, 13, 13, 0.12);
-    --etb-pc-cal-other-month: rgba(13, 13, 13, 0.34);
-    --etb-pc-cal-disabled: rgba(13, 13, 13, 0.22);
-    --etb-pc-cal-today-color: #b45309;
-    --etb-pc-cal-today-ring: rgba(217, 119, 6, 0.65);
-    --etb-pc-cal-select-bg: #ffffff;
-    --etb-pc-cal-select-color: #1f1f24;
-    --etb-pc-cal-arrow: rgba(13, 13, 13, 0.68);
 }
 
 .flatpickr-calendar.etb-pc-calendar::before,
@@ -2536,10 +2421,7 @@
 
 .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected,
 .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:hover,
-.flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:focus,
-[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected,
-[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:hover,
-[data-etb-theme="light"] .flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:focus {
+.flatpickr-calendar.etb-pc-calendar span.flatpickr-day.selected:focus {
     background: linear-gradient(145deg, #ffca57 0%, #fbac18 100%) !important;
     border-color: rgba(255, 255, 255, 0.35) !important;
     color: #161207 !important;
@@ -2584,27 +2466,12 @@
 
 }
 
-[data-etb-theme="light"] .etb-price-checker .etb-quick-img-box .etb-img-static {
-    object-fit: contain !important;
-    object-position: center !important;
-    padding: 18px 22px 14px 22px !important;
-    background: none !important;
-}
-
 .etb-price-checker .etb-quick-label {
     color: #ffffff !important;
 }
 
 .etb-price-checker .etb-quick-mode-btn {
     color: #ffffff !important;
-}
-
-[data-etb-theme="light"] .etb-price-checker .etb-quick-car-item {
-    background: rgb(238 228 228 / 61%) !important; 
-}
-
-[data-etb-theme="light"] .etb-price-checker .etb-quick-img-box {
-    background-color: #ffffff00 !important;
 }
 
 .etb-price-checker .etb-quick-col input, .etb-quick-col select {
