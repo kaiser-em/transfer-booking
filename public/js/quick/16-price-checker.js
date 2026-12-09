@@ -485,10 +485,14 @@
                 if (ctx.flatpickrDate && typeof ctx.flatpickrDate.close === 'function') {
                     ctx.flatpickrDate.close();
                 }
-                const popup = quickRoot.querySelector('#etb-quick-time-popup');
-                if (popup) {
-                    popup.classList.remove('is-open');
-                    popup.style.setProperty('display', 'none', 'important');
+                if (typeof ctx.closeTimePopup === 'function') {
+                    ctx.closeTimePopup('accordion collapsed');
+                } else {
+                    const popup = quickRoot.querySelector('#etb-quick-time-popup');
+                    if (popup) {
+                        popup.classList.remove('is-open');
+                        popup.style.setProperty('display', 'none', 'important');
+                    }
                 }
                 const durationSelectWrap = quickRoot.querySelector('#etb-duration-custom-select');
                 if (durationSelectWrap) {

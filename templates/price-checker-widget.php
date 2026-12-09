@@ -195,7 +195,7 @@ $etb_tf_duration = 4;
                         <span>PM</span>
                     </button>
                 </div>
-                <div class="etb-time-alert">Choose AM or PM </div>
+                <div class="etb-time-alert"><?php echo esc_html( ETB_I18n::t( 'Choose AM or PM' ) ); ?></div>
                 <div class="etb-time-col etb-time-hours">
                     <span class="etb-time-head"><?php echo esc_html( ETB_I18n::t( 'Hour' ) ); ?></span>
                     <div class="etb-time-scroll">

@@ -188,7 +188,7 @@ $etb_tf_dropoff_lng = $etb_tf_is_edit ? ( $etb_tf_quote['dropoff_lng'] ?? '' ) :
                         <span>PM</span>
                     </button>
                 </div>
-                <div class="etb-time-alert">Choose AM or PM </div>
+                <div class="etb-time-alert"><?php echo esc_html( ETB_I18n::t( 'Choose AM or PM' ) ); ?></div>
                 <div class="etb-time-col etb-time-hours">
                     <span class="etb-time-head"><?php echo esc_html( ETB_I18n::t( 'Hour' ) ); ?></span>
                     <div class="etb-time-scroll">

@@ -354,6 +354,8 @@ class ETB_I18n {
             'Please enter the passenger first and last name.' => 'Veuillez saisir le prénom et le nom du passager.',
             'Please select a date.' => 'Veuillez sélectionner une date.',
             'Please select a pickup time.' => 'Veuillez sélectionner une heure de départ.',
+            'Please select both hour and minute.' => 'Veuillez sélectionner l\'heure et les minutes.',
+            'Choose AM or PM' => 'Choisissez AM ou PM',
             'Please select a vehicle above before adding this trip.' => 'Veuillez sélectionner un véhicule ci-dessus avant d\'ajouter ce trajet.',
             'Please select a vehicle or add at least one trip to your booking.' => 'Veuillez sélectionner un véhicule ou ajouter au moins un trajet à votre réservation.',
             'Please select exact addresses from the suggested list to calculate the route.' => 'Veuillez sélectionner des adresses exactes dans la liste de suggestions pour calculer l\'itinéraire.',

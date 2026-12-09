@@ -84,22 +84,30 @@
                 const dateVal    = dateInput ? dateInput.value.trim() : '';
                 const timeVal    = timeInput ? timeInput.value.trim() : '';
 
-               if (!pickupVal) return showError(etbT('Please enter a pickup location.'));
+                if (!pickupVal) return showError(etbT('Please enter a pickup location.'));
                 if (ctx.currentMode === 'transfer' && !dropoffVal) return showError(etbT('Please enter a drop-off location.'));
                 if (!dateVal) return showError(etbT('Please select a date.'));
-                if (!timeVal || timeVal === '-- : --') return showError(etbT('Please select a pickup time.'));
-                if (isDateTimeInPast(dateVal, timeVal)) {
-                    return showError(etbT('The pickup time cannot be in the past. Please select a future time.'));
-                }
 
                 // Bloquer si le sélecteur d'heure est ouvert mais incomplet : l'heure ET la minute sont requises
                 const timePopupEl = quickRoot.querySelector('#etb-quick-time-popup');
                 if (timePopupEl && timePopupEl.classList.contains('is-open')) {
+                    const hasAmpm   = !!timePopupEl.querySelector('.etb-ampm-btn.active');
                     const hasHour   = !!timePopupEl.querySelector('.etb-hour-opt.active');
                     const hasMinute = !!timePopupEl.querySelector('.etb-minute-opt.active');
-                    if (!hasHour || !hasMinute) {
+                    if (!hasAmpm || !hasHour || !hasMinute) {
                         return showError(etbT('Please select both hour and minute.'));
                     }
+                }
+
+                if (!timeVal || timeVal === '-- : --') {
+                    if (ctx.timeDismissedIncomplete) {
+                        ctx.timeDismissedIncomplete = false;
+                        return showError(etbT('Please select both hour and minute.'));
+                    }
+                    return showError(etbT('Please select a pickup time.'));
+                }
+                if (isDateTimeInPast(dateVal, timeVal)) {
+                    return showError(etbT('The pickup time cannot be in the past. Please select a future time.'));
                 }
 
                 // ─────────────────────────────────────────────────────────────
