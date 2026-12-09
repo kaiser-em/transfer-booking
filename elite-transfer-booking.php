@@ -3,7 +3,7 @@
  * Plugin Name: Elite Transfer Booking
  * Plugin URI: 
  * Description: Transferts privés : widget de réservation, checkout et paiement (Stripe / dispatch).
- * Version:     1.4.5
+ * Version:     1.4.8
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author:      Reich C
@@ -21,7 +21,7 @@ if ( defined( 'ETB_VERSION' ) ) {
     } );
 } else {
 
-define( 'ETB_VERSION', '1.4.5' );
+define( 'ETB_VERSION', '1.4.8' );
 define( 'ETB_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ETB_URL', plugin_dir_url( __FILE__ ) );
 define( 'ETB_TRANSIENT_PREFIX', 'etb_v1_' );

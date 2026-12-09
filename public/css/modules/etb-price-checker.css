@@ -41,7 +41,7 @@
         linear-gradient(158deg, var(--etb-pc-glass-sheen) 0%, rgba(255, 255, 255, 0) 48%),
         var(--etb-pc-glass-base) !important;
     border-color: var(--etb-pc-glass-edge) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(2px) saturate(135%) !important;
     backdrop-filter: blur(8px) saturate(135%) !important;
     box-shadow: inset 0 1px 0 var(--etb-pc-glass-highlight) !important;
 }
@@ -91,8 +91,8 @@
 .etb-price-checker .etb-quick-mode-capsule {
     background: var(--etb-pc-capsule-bg) !important;
     border-color: var(--etb-pc-capsule-edge) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
-    backdrop-filter: blur(8px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(135%) !important;
+    backdrop-filter: blur(4px) saturate(135%) !important;
     box-shadow: inset 0 1px 0 var(--etb-pc-capsule-highlight) !important;
 }
 
@@ -212,9 +212,9 @@
    /* background:
         linear-gradient(180deg, var(--etb-pc-panel-sheen) 0%, rgba(255, 255, 255, 0) 45%),
         var(--etb-pc-glass-panel) !important;*/
-        background: #5b5e6230 !important;
-    -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
-    backdrop-filter: blur(6px) saturate(135%) !important;
+        background: #a1a1a100 !important;
+    -webkit-backdrop-filter: blur(0px) saturate(135%) !important;
+    backdrop-filter: blur(0px) saturate(135%) !important;
     box-shadow: none !important;
     position: relative !important;
     transition: border-color 0.25s ease !important;
@@ -292,7 +292,7 @@
     font-weight: 700 !important;
     letter-spacing: 0.01em !important;
     line-height: 1.25 !important;
-    color: var(--etb-text-primary, #ffffff) !important;
+    color:  #ffffff !important;
 }
 
 .etb-price-checker .etb-pc-hint-copy p {
@@ -300,7 +300,7 @@
     font-size: 15px !important;
     font-weight: 400 !important;
     line-height: 1.5 !important;
-    color: var(--etb-text-secondary, #cdcdcd) !important;
+    color:  #cdcdcd !important;
 }
 
 @media (max-width: 768px) {
@@ -1870,10 +1870,10 @@
         width: 100% !important;
         height: auto !important;
         max-height: none !important;
-        padding: 12px 38px 12px 14px !important;
-        border: 1px solid var(--etb-pc-acc-field-edge) !important;
-        border-radius: 12px !important;
-        background: var(--etb-pc-acc-field-bg) !important;
+        /* padding: 12px 38px 12px 14px !important; */
+        /* border: 1px solid var(--etb-pc-acc-field-edge) !important; */
+        /* border-radius: 12px !important; */
+        /* background: var(--etb-pc-acc-field-bg) !important; */
         color: var(--etb-text-primary, #ffffff) !important;
         font-size: 16px !important;
         font-weight: 600 !important;
@@ -1902,10 +1902,10 @@
     }
 
     #etb-quick-widget-app.etb-price-checker .etb-pc-acc-body .etb-quick-date-display {
-        padding: 12px 14px !important;
+        /*padding: 12px 14px !important;
         border: 1px solid var(--etb-pc-acc-field-edge) !important;
         border-radius: 12px !important;
-        background: var(--etb-pc-acc-field-bg) !important;
+        background: var(--etb-pc-acc-field-bg) !important;*/
         font-size: 16px !important;
         box-sizing: border-box !important;
     }
@@ -2087,7 +2087,7 @@
 
 #etb-quick-widget-app.etb-price-checker .etb-quick-ampm-capsule.bg-red {
     border-color: rgba(239, 68, 68, 0.7) !important;
-    background: var(--etb-pc-tp-alert-bg) !important;
+    background: rgb(251 35 35 / 61%) !important;
     box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.16) !important;
 }
 
@@ -2177,9 +2177,9 @@
     bottom: 14px !important;
     padding: 7px 12px !important;
     border-radius: 10px !important;
-    background: var(--etb-pc-tp-alert-bg) !important;
+    background: rgb(251 35 35 / 61%) !important;
     border: 1px solid var(--etb-pc-tp-alert-edge) !important;
-    color: var(--etb-pc-tp-alert-color) !important;
+    color: #ffdbdb !important;
     font-size: 11.5px !important;
     font-weight: 600 !important;
     -webkit-backdrop-filter: blur(12px) !important;
@@ -2196,6 +2196,8 @@
         margin-left: auto !important;
         margin-right: auto !important;
         padding: 15px !important;
+        background: #000000d6 !important;
+        backdrop-filter: blur(150px) saturate(139%) !important
     }
 
     #etb-quick-widget-app.etb-price-checker .etb-quick-time-picker-popup.etb-time-popup--alert-visible {
@@ -2612,7 +2614,8 @@
 .etb-price-checker .etb-quick-date-display, 
 .etb-price-checker .etb-quick-date-display,
 .etb-price-checker #etb-quick-time,
-.etb-price-checker .etb-custom-select-trigger span{
+.etb-price-checker .etb-custom-select-trigger span,
+.etb-price-checker #etb-quick-time::placeholder {
      color: #ffffff !important;
 }
 
@@ -2622,4 +2625,26 @@
 
 .etb-price-checker .etb-quick-km-pill.is-visible{
     background: #ffffff70 !important;
+}
+
+.etb-quick-mode-btn.active {
+    color: #000000 !important;
+}
+
+
+@media (max-width: 480px){
+    #etb-quick-widget-app.etb-price-checker{
+        background: none !important;
+        backdrop-filter: none !important;
+        border: none !important;
+        padding: 20px 0 !important;
+        border-top: 0px solid transparent !important;
+    }
+
+}
+
+@media (max-width: 990px){
+    .etb-price-checker .etb-quick-submit-btn.etb-loading-glow::before{
+        border-radius: 14px !important;
+    }
 }
