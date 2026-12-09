@@ -168,12 +168,12 @@ $etb_tf_duration = 4;
             <span class="etb-quick-label"><?php echo esc_html( ETB_I18n::t( 'Start Time *' ) ); ?></span>
             <div class="etb-pc-acc-body">
                 <div class="etb-pc-acc-body-inner">
-            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Select time' ) ); ?>" readonly style="cursor: pointer; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--etb-text-primary, #0d0d0d); text-align: center; width: 100%; padding: 4px 0;">
+            <input type="text" name="etb_quick_time" id="etb-quick-time" value="<?php echo esc_attr( $etb_tf_time ); ?>" placeholder="<?php echo esc_attr( ETB_I18n::t( 'Select time' ) ); ?>" readonly role="combobox" aria-haspopup="dialog" aria-controls="etb-quick-time-popup" aria-expanded="false" style="cursor: pointer; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--etb-text-primary, #0d0d0d); text-align: center; width: 100%; padding: 4px 0;">
                 </div>
             </div>
             
             <!-- Menu déroulant 12h complet : AM/PM en haut, puis HOUR et MINUTE -->
-            <div class="etb-quick-time-picker-popup" id="etb-quick-time-popup" style="display: none;">
+            <div class="etb-quick-time-picker-popup" id="etb-quick-time-popup" role="dialog" aria-label="<?php echo esc_attr( ETB_I18n::t( 'Select time' ) ); ?>" style="display: none;">
                 <div class="etb-quick-ampm-capsule">
                     <button type="button" class="etb-ampm-btn" data-val="AM">
                         <svg class="etb-ampm-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">

@@ -88,15 +88,10 @@
                 if (ctx.currentMode === 'transfer' && !dropoffVal) return showError(etbT('Please enter a drop-off location.'));
                 if (!dateVal) return showError(etbT('Please select a date.'));
 
-                // Bloquer si le sélecteur d'heure est ouvert mais incomplet : l'heure ET la minute sont requises
-                const timePopupEl = quickRoot.querySelector('#etb-quick-time-popup');
-                if (timePopupEl && timePopupEl.classList.contains('is-open')) {
-                    const hasAmpm   = !!timePopupEl.querySelector('.etb-ampm-btn.active');
-                    const hasHour   = !!timePopupEl.querySelector('.etb-hour-opt.active');
-                    const hasMinute = !!timePopupEl.querySelector('.etb-minute-opt.active');
-                    if (!hasAmpm || !hasHour || !hasMinute) {
-                        return showError(etbT('Please select both hour and minute.'));
-                    }
+                // Bloquer si le sélecteur d'heure est ouvert mais incomplet : AM/PM, heure ET minute requises
+                if (typeof ctx.timePickerHasIncompleteSelection === 'function' && ctx.timePickerHasIncompleteSelection()) {
+                    ctx.timeDismissedIncomplete = false;
+                    return showError(etbT('Please select both hour and minute.'));
                 }
 
                 if (!timeVal || timeVal === '-- : --') {

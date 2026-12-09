@@ -492,6 +492,8 @@
                     if (popup) {
                         popup.classList.remove('is-open');
                         popup.style.setProperty('display', 'none', 'important');
+                        const timeField = quickRoot.querySelector('#etb-quick-time');
+                        if (timeField) timeField.setAttribute('aria-expanded', 'false');
                     }
                 }
                 const durationSelectWrap = quickRoot.querySelector('#etb-duration-custom-select');

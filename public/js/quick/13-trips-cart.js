@@ -64,7 +64,16 @@
                     if (!pickupVal) return showError(etbT('Please enter a pickup location.'));
                     if (ctx.currentMode === 'transfer' && !dropoffVal) return showError(etbT('Please enter a drop-off location.'));
                     if (!dateVal) return showError(etbT('Please select a date.'));
-                    if (!timeVal || timeVal === '-- : --') return showError(etbT('Please select a pickup time.'));
+                    if (typeof ctx.timePickerHasIncompleteSelection === 'function' && ctx.timePickerHasIncompleteSelection()) {
+                        return showError(etbT('Please select both hour and minute.'));
+                    }
+                    if (!timeVal || timeVal === '-- : --') {
+                        if (ctx.timeDismissedIncomplete) {
+                            ctx.timeDismissedIncomplete = false;
+                            return showError(etbT('Please select both hour and minute.'));
+                        }
+                        return showError(etbT('Please select a pickup time.'));
+                    }
 
                     ctx.cartTrips.push({
                         id: 'trip_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),

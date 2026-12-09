@@ -28,7 +28,14 @@
 
             // Dernière valeur complète validée avant l'ouverture en cours
             let committedTimeValue = timeInput.value ? timeInput.value.trim() : '';
+            // Valeur au moment de l'ouverture : sert à ne notifier qu'un vrai changement
             let openedCommittedValue = committedTimeValue;
+
+            // true dès que l'utilisateur clique AM/PM, une heure ou une minute pendant l'ouverture.
+            // Tant que false, la sélection affichée provient uniquement de la restauration de la
+            // valeur existante : la fermeture ne doit alors rien réécrire (ni bascule AM→PM
+            // automatique, ni effacement d'une heure passée restaurée).
+            let userInteracted = false;
 
             // Convertit une heure ("02:30 PM" ou "14:30") en { ampm, hour, minute } sur crans de 5 min
             const parseTime12h = (raw) => {
@@ -97,6 +104,10 @@
             // Vérifie que AM/PM, l'heure ET la minute sont sélectionnés (obligatoire avant validation)
             const isTimeFullySelected = () => hasAmpm() && hasHour() && hasMinute();
             const hasPartialSelection = () => (hasAmpm() || hasHour() || hasMinute()) && !isTimeFullySelected();
+
+            // Popup ouvert avec une sélection incomplète : partagé par tous les boutons de soumission
+            // (Show Prices, Book Trip, Add trip) pour un message d'erreur cohérent.
+            ctx.timePickerHasIncompleteSelection = () => timePopup.classList.contains('is-open') && !isTimeFullySelected();
 
             // Fonction de grisement des heures et minutes passées si la date est Aujourd'hui
             const refreshPastHoursRestrictions = () => {
@@ -283,6 +294,7 @@
                 const activeM    = timePopup.querySelector('.etb-minute-opt.active').dataset.val;
                 const activeAmpm = timePopup.querySelector('.etb-ampm-btn.active').dataset.val;
                 const formatted  = `${activeH}:${activeM} ${activeAmpm}`;
+                const changed    = formatted !== openedCommittedValue;
 
                 timeInput.value = formatted;
                 committedTimeValue = formatted;
@@ -293,7 +305,7 @@
                     timePopup.style.setProperty('display', 'none', 'important');
                     timeInput.setAttribute('aria-expanded', 'false');
                     hideTimeAlert();
-                    notifyTimeCommitted(reason || 'time selected');
+                    if (changed) notifyTimeCommitted(reason || 'time selected');
                 }
                 return true;
             };
@@ -302,15 +314,10 @@
                 ctx.timeDismissedIncomplete = false;
                 committedTimeValue = timeInput ? timeInput.value.trim() : '';
                 openedCommittedValue = committedTimeValue;
+                userInteracted = false;
 
                 syncPopupFromValue(committedTimeValue);
                 refreshPastHoursRestrictions();
-
-                // Si la date est aujourd'hui et que l'heure précédemment choisie est désormais passée,
-                // on ne la restaure pas comme valeur valide en cas d'annulation.
-                if (committedTimeValue && !isTimeFullySelected()) {
-                    committedTimeValue = '';
-                }
 
                 hideTimeAlert();
                 timePopup.classList.add('is-open');
@@ -320,29 +327,22 @@
             };
 
             // Ferme proprement : si la sélection est complète, valide ; sinon, annule la saisie partielle
-            const closeTimePopup = (reason, outsideTarget) => {
+            const closeTimePopup = (reason) => {
                 if (!timePopup.classList.contains('is-open')) return;
 
-                if (isTimeFullySelected()) {
-                    const activeH    = timePopup.querySelector('.etb-hour-opt.active').dataset.val;
-                    const activeM    = timePopup.querySelector('.etb-minute-opt.active').dataset.val;
-                    const activeAmpm = timePopup.querySelector('.etb-ampm-btn.active').dataset.val;
-                    const formatted  = `${activeH}:${activeM} ${activeAmpm}`;
-
-                    timeInput.value = formatted;
-                    committedTimeValue = formatted;
-                    updateUrgentNoticeLive();
-
+                // Aucune interaction depuis l'ouverture : la sélection affichée vient de la
+                // restauration de la valeur existante. On ferme sans jamais réécrire cette
+                // valeur (évite la bascule AM→PM automatique et l'effacement d'une heure passée).
+                if (!userInteracted) {
                     timePopup.classList.remove('is-open');
                     timePopup.style.setProperty('display', 'none', 'important');
                     timeInput.setAttribute('aria-expanded', 'false');
                     hideTimeAlert();
-
-                    if (formatted !== openedCommittedValue) {
-                        notifyTimeCommitted(reason || 'time updated');
-                    }
                     return;
                 }
+
+                // Validation centralisée (fermeture + notification si la valeur a changé)
+                if (commit12hTime(true, reason || 'time updated')) return;
 
                 // Sélection vide ou incomplète : fermer sans jamais écrire d'heure partielle / fictive
                 const wasPartial = hasPartialSelection();
@@ -354,7 +354,7 @@
                 timeInput.value = committedTimeValue;
                 syncPopupFromValue(committedTimeValue);
 
-                if (wasPartial && outsideTarget && ctx.getPriceBtn && ctx.getPriceBtn.contains(outsideTarget)) {
+                if (wasPartial) {
                     ctx.timeDismissedIncomplete = true;
                     window.setTimeout(() => { ctx.timeDismissedIncomplete = false; }, 500);
                 }
@@ -393,6 +393,7 @@
 
             // 1. Bascule AM / PM avec rafraîchissement immédiat des heures disponibles
             const selectAmpm = (val) => {
+                userInteracted = true;
                 timePopup.querySelectorAll('.etb-ampm-btn').forEach(b => b.classList.remove('active'));
                 const target = timePopup.querySelector('.etb-ampm-btn[data-val="' + val + '"]');
                 if (target) target.classList.add('active');
@@ -441,6 +442,7 @@
                 opt.addEventListener('click', function (e) {
                     e.stopPropagation();
                     if (this.classList.contains('etb-time-opt--past')) return;
+                    userInteracted = true;
                     if (!hasAmpm()) {
                         showAmpmAlert();
                         return;
@@ -484,6 +486,7 @@
                 opt.addEventListener('click', function (e) {
                     e.stopPropagation();
                     if (this.classList.contains('etb-time-opt--past')) return;
+                    userInteracted = true;
                     if (!hasAmpm()) {
                         showAmpmAlert();
                         return;
@@ -524,7 +527,7 @@
             document.addEventListener('pointerdown', function (e) {
                 if (!timePopup.classList.contains('is-open')) return;
                 if (!timeCol.contains(e.target)) {
-                    closeTimePopup('click outside time popup', e.target);
+                    closeTimePopup('click outside time popup');
                 }
             });
         }
