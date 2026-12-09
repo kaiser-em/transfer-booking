@@ -472,6 +472,10 @@ span#etb-quick-date-text {
 
 /* Notice d'erreur */
 .etb-quick-error-notice {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px 14px !important;
     background: rgb(245 140 140) !important;
     border: 1px solid rgba(217, 126, 126, 0.48) !important;
     color: #830c05 !important;
@@ -481,6 +485,24 @@ span#etb-quick-date-text {
     margin-top: 15px !important;
     text-align: center !important;
     font-weight: 500 !important;
+}
+
+.etb-quick-error-action {
+    appearance: none !important;
+    background: #830c05 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 7px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+    transition: opacity 0.15s ease !important;
+}
+
+.etb-quick-error-action:hover {
+    opacity: 0.9 !important;
 }
 
 /* 3. Section Flotte de Véhicules (Style Eden Cab Sombre VIP) */

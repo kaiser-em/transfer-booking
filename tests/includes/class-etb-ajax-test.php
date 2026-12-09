@@ -57,6 +57,7 @@ class ETB_Ajax_Test extends WP_UnitTestCase {
 
 		$this->assertTrue( $result['died'], 'Handler should terminate on invalid nonce.' );
 		$this->assertStringNotContainsString( '"success":true', $result['output'] );
+		$this->assertStringContainsString( '"code":"invalid_nonce"', $result['output'] );
 	}
 
 	public function test_quick_pricing_rejects_incomplete_coordinates() {
@@ -92,6 +93,20 @@ class ETB_Ajax_Test extends WP_UnitTestCase {
 
 		$this->assertTrue( $result['died'] );
 		$this->assertStringNotContainsString( '"success":true', $result['output'] );
+		$this->assertStringContainsString( '"code":"invalid_nonce"', $result['output'] );
+	}
+
+	public function test_refresh_nonce_returns_valid_nonce() {
+		$_POST = array( 'action' => 'etb_refresh_nonce' );
+
+		$result  = $this->invoke( 'handle_refresh_nonce' );
+		$decoded = json_decode( $result['output'], true );
+
+		$this->assertTrue( $result['died'] );
+		$this->assertIsArray( $decoded );
+		$this->assertTrue( $decoded['success'] );
+		$this->assertNotEmpty( $decoded['data']['nonce'] );
+		$this->assertNotFalse( wp_verify_nonce( $decoded['data']['nonce'], 'etb_booking_nonce' ) );
 	}
 
 	public function test_resync_booking_rejects_missing_nonce() {

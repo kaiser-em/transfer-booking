@@ -145,6 +145,7 @@
             card.addEventListener('click', function () {
                 // Empêcher la sélection si aucun prix n'a encore été calculé
                 if (!this.dataset.calculatedPrice) return;
+                if (typeof ctx.clearError === 'function') ctx.clearError();
 
                 const isCarQuote = (this.dataset.isQuote === '1' || ctx.isQuoteMode);
                 const isUponRequestCar = this.dataset.isUponRequest === '1'; // <-- NOUVEAU

@@ -10,10 +10,10 @@
     'use strict';
 
     etbApp.quick.register('book-now', function (ctx) {
-        const { etbT } = etbApp.utils;
+        const { etbT, ajaxPost } = etbApp.utils;
         const {
             quickRoot, durationSelect, dateInput, timeInput, bookNowBtn, saveCartToStorage,
-            pickupLatEl, pickupLngEl, dropoffLatEl, dropoffLngEl, showError, renderTripsCart
+            pickupLatEl, pickupLngEl, dropoffLatEl, dropoffLngEl, showError, clearError, renderTripsCart
         } = ctx;
 
        // 4bis. Clic sur "Add this Trip" / "Add another trip"
@@ -106,11 +106,12 @@
 
         // 5. Clic sur "Book this Trip" : Génération du Quote Token sécurisé et redirection
         if (bookNowBtn) {
-                      bookNowBtn.addEventListener('click', function (e) {
+            bookNowBtn.addEventListener('click', function (e) {
                 e.preventDefault();
 
                 // 🔒 Anti-double-submission : bloque tout reclic pendant l'envoi
                 if (ctx.isSubmittingQuote) return;
+                if (typeof clearError === 'function') clearError();
 
                 // Si aucun trajet n'est au panier et aucune voiture n'est sélectionnée : erreur
                 if (ctx.cartTrips.length === 0 && !ctx.selectedCar) {
@@ -118,7 +119,9 @@
                     return;
                 }
 
-                                // Ajout automatique du véhicule sélectionné — Modification #13.
+                const prevCartLength = ctx.cartTrips.length;
+
+                // Ajout automatique du véhicule sélectionné — Modification #13.
                 //
                 // AVANT : seul le cas "panier vide" était géré. Si le panier contenait
                 // déjà des trajets et que l'utilisateur cliquait directement sur
@@ -147,6 +150,14 @@
                         if (dInputEl) dInputEl.focus();
                         return;
                     }
+                    if (!dateVal) {
+                        showError(etbT('Please select a date.'));
+                        return;
+                    }
+                    if (!timeVal || timeVal === '-- : --') {
+                        showError(etbT('Please select a pickup time.'));
+                        return;
+                    }
 
                     ctx.cartTrips.push({
                         id: 'trip_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
@@ -165,57 +176,92 @@
                         vehicle_img: ctx.selectedCar.img || '',
                         price: ctx.selectedCar.price,
                         isQuote: ctx.selectedCar.isQuote,
-                        isUponRequest: ctx.selectedCar.isUponRequest || false, // <-- AJOUTER CETTE LIGNE
+                        isUponRequest: ctx.selectedCar.isUponRequest || false,
                         maxPax: ctx.selectedCar.maxPax || '1',
                         maxBag: ctx.selectedCar.maxBag || '0'
                     });
 
                     // Persiste le panier mis à jour avant l'envoi AJAX
                     saveCartToStorage();
-
                 }
 
                 // État de chargement discret sur le bouton (Sans détruire les balises internes)
                 ctx.isSubmittingQuote = true;
                 bookNowBtn.disabled = true;
-                const activeLabelEl = bookNowBtn.querySelector('#etb-quick-book-btn-label');
+                const activeLabelEl    = bookNowBtn.querySelector('#etb-quick-book-btn-label');
+                const previousBtnLabel = activeLabelEl ? activeLabelEl.textContent : '';
                 if (activeLabelEl) {
                     activeLabelEl.textContent = etbT('Checkout...');
                 }
 
-                // Préparation de la requête AJAX vers notre générateur de devis
-                const formData = new FormData();
-                formData.append('action', 'etb_create_quote');
-                formData.append('nonce', etbAjax.nonce);
-                // Contexte d'édition : permet de conserver la réservation à modifier
-                // quand le client revient du checkout vers la sélection du véhicule.
-                if (etbAjax.edit_ref && etbAjax.edit_nonce) {
-                    formData.append('edit_ref', etbAjax.edit_ref);
-                    formData.append('edit_nonce', etbAjax.edit_nonce);
-                }
-
-                // Envoi de l'ensemble des trajets du panier en JSON
-                formData.append('trips', JSON.stringify(ctx.cartTrips));
-
                 // Données de secours du premier trajet pour rétrocompatibilité
                 const firstTrip = ctx.cartTrips[0];
-                formData.append('mode', firstTrip.mode);
-                formData.append('pickup', firstTrip.pickup);
-                formData.append('dropoff', firstTrip.dropoff);
-                formData.append('duration', firstTrip.duration);
-                formData.append('date', firstTrip.date);
-                formData.append('time', firstTrip.time);
-                formData.append('vehicle_id', firstTrip.vehicle_id);
-                formData.append('price', firstTrip.price);
-                fetch(etbAjax.ajax_url, {
-                    method: 'POST',
-                    body: formData
-                })
-                .then(function (response) {
-                    return response.json();
-                })
+                // Charge utile allégée (sans URLs d'image) pour limiter les faux positifs WAF/ModSecurity
+                const payloadTrips = ctx.cartTrips.map(function (t) {
+                    return {
+                        mode:          t.mode,
+                        pickup:        t.pickup,
+                        dropoff:       t.dropoff,
+                        pickup_lat:    t.pickup_lat,
+                        pickup_lng:    t.pickup_lng,
+                        dropoff_lat:   t.dropoff_lat,
+                        dropoff_lng:   t.dropoff_lng,
+                        duration:      t.duration,
+                        date:          t.date,
+                        time:          t.time,
+                        vehicle_id:    t.vehicle_id,
+                        price:         t.price,
+                        isQuote:       !!t.isQuote,
+                        isUponRequest: !!t.isUponRequest
+                    };
+                });
+
+                const buildQuoteFormData = function (nonce) {
+                    const formData = new FormData();
+                    formData.append('action', 'etb_create_quote');
+                    formData.append('nonce', nonce);
+                    // Contexte d'édition : permet de conserver la réservation à modifier
+                    // quand le client revient du checkout vers la sélection du véhicule.
+                    if (typeof etbAjax !== 'undefined' && etbAjax.edit_ref && etbAjax.edit_nonce) {
+                        formData.append('edit_ref', etbAjax.edit_ref);
+                        formData.append('edit_nonce', etbAjax.edit_nonce);
+                    }
+
+                    formData.append('trips', JSON.stringify(payloadTrips));
+                    formData.append('mode', firstTrip.mode);
+                    formData.append('pickup', firstTrip.pickup);
+                    formData.append('dropoff', firstTrip.dropoff);
+                    formData.append('pickup_lat', firstTrip.pickup_lat || '');
+                    formData.append('pickup_lng', firstTrip.pickup_lng || '');
+                    formData.append('dropoff_lat', firstTrip.dropoff_lat || '');
+                    formData.append('dropoff_lng', firstTrip.dropoff_lng || '');
+                    formData.append('duration', firstTrip.duration);
+                    formData.append('date', firstTrip.date);
+                    formData.append('time', firstTrip.time);
+                    formData.append('vehicle_id', firstTrip.vehicle_id);
+                    formData.append('price', firstTrip.price);
+                    formData.append('isUponRequest', firstTrip.isUponRequest ? '1' : '0');
+                    return formData;
+                };
+
+                const restoreButtonAndCart = function () {
+                    ctx.isSubmittingQuote = false;
+                    bookNowBtn.disabled = false;
+                    // Annule l'ajout optimiste au panier en cas d'échec pour éviter les doublons au clic suivant
+                    if (ctx.cartTrips.length > prevCartLength) {
+                        ctx.cartTrips.length = prevCartLength;
+                        saveCartToStorage();
+                    }
+                    if (ctx.isMultiBookingEnabled && ctx.cartTrips.length > 0 && typeof renderTripsCart === 'function') {
+                        renderTripsCart();
+                    } else if (activeLabelEl && previousBtnLabel) {
+                        activeLabelEl.textContent = previousBtnLabel;
+                    }
+                };
+
+                ajaxPost('etb_create_quote', buildQuoteFormData, { timeoutMs: 25000 })
                 .then(function (res) {
-                    if (res.success && res.data.redirect_url) {
+                    if (res && res.success && res.data && res.data.redirect_url) {
                         // Sauvegarde du trajet de secours dans etb_checkout_data (si Quote Token expiré)
                         try {
                             const existingCd = JSON.parse(sessionStorage.getItem('etb_checkout_data') || '{}') || {};
@@ -232,7 +278,7 @@
                                 is_urgent:       typeof ctx.checkIsUrgent === 'function' ? !!ctx.checkIsUrgent() : false
                             });
                             sessionStorage.setItem('etb_checkout_data', JSON.stringify(mergedCd));
-                        } catch (e) {}
+                        } catch (err) {}
 
                         // 🧹 Multi-Trip DÉSACTIVÉ : on vide le panier avant la redirection
                         // pour que le BFCache (retour arrière) ne restaure rien du tout.
@@ -242,18 +288,16 @@
                         // Redirection immédiate vers le Checkout
                         window.location.href = res.data.redirect_url;
                     } else {
-                        ctx.isSubmittingQuote = false;
-                        bookNowBtn.disabled = false;
-                        if (activeLabelEl) renderTripsCart();
-                        showError(res.data.message || 'Could not initialize quote. Please try again.');
+                        restoreButtonAndCart();
+                        const serverMsg = (res && res.data && res.data.message) ? res.data.message : 'Could not initialize quote. Please try again.';
+                        showError(etbT(serverMsg));
                     }
                 })
-                 .catch(function (err) {
+                .catch(function (err) {
                     console.error('Quote generation error:', err);
-                    ctx.isSubmittingQuote = false;
-                    bookNowBtn.disabled = false;
-                    if (activeLabelEl) renderTripsCart();
-                    showError(etbT('Communication error. Please try again.'));
+                    restoreButtonAndCart();
+                    const msgKey = (err && err.messageKey) ? err.messageKey : 'Could not initialize quote. Please try again.';
+                    showError(etbT(msgKey), { reload: !!(err && err.suggestReload) });
                 });
             });
         }

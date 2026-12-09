@@ -276,6 +276,9 @@ class ETB_I18n {
             'Communication error during wallet processing.' => 'Erreur de communication pendant le traitement du portefeuille.',
             'Communication error. Please try again.' => 'Erreur de communication. Veuillez réessayer.',
             'Confirming mission...' => 'Confirmation de la mission...',
+            'Connection error. Please check your internet connection and try again.' => 'Erreur de connexion. Veuillez vérifier votre connexion Internet et réessayer.',
+            'Connection lost. Please check your internet connection and try again.' => 'Connexion perdue. Veuillez vérifier votre connexion Internet et réessayer.',
+            'Could not initialize quote. Please try again.' => 'Impossible d\'initialiser le devis. Veuillez réessayer.',
             'Country or Region *' => 'Pays ou région *',
             'Custom Itinerary / Long Distance:' => 'Itinéraire sur mesure / longue distance :',
             'DROP-OFF / SERVICE' => 'ARRIVÉE / SERVICE',
@@ -424,6 +427,16 @@ class ETB_I18n {
             '✓ Selected' => '✓ Sélectionné',
             '🔴 Request Availability 🔴' => '🔴 Demande de disponibilité 🔴',
             '🚨 URGENT (< 24H) - Transfer Inquiry' => '🚨 URGENT (< 24H) - Demande de transfert',
+            'Reload page' => 'Recharger la page',
+            'The booking service is temporarily unavailable. Please reload the page and try again.' => 'Le service de réservation est temporairement indisponible. Veuillez recharger la page et réessayer.',
+            'The server encountered a temporary error. Please try again in a few moments.' => 'Le serveur a rencontré une erreur temporaire. Veuillez réessayer dans quelques instants.',
+            'The server is taking too long to respond. Please try again.' => 'Le serveur met trop de temps à répondre. Veuillez réessayer.',
+            'The server returned an empty response. Please try again.' => 'Le serveur a renvoyé une réponse vide. Veuillez réessayer.',
+            'Too many requests. Please wait a moment.' => 'Trop de demandes. Veuillez patienter un instant.',
+            'Unable to calculate price. Please try again.' => 'Impossible de calculer le prix. Veuillez réessayer.',
+            'Unexpected server response. Please reload the page and try again.' => 'Réponse inattendue du serveur. Veuillez recharger la page et réessayer.',
+            'Your session has expired. Please reload the page and try again.' => 'Votre session a expiré. Veuillez recharger la page et réessayer.',
+            'Your session was interrupted or blocked by security. Please reload the page and try again.' => 'Votre session a été interrompue ou bloquée par une règle de sécurité. Veuillez recharger la page et réessayer.',
 
         );
     }

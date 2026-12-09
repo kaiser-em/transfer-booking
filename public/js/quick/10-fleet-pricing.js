@@ -10,7 +10,7 @@
     'use strict';
 
     etbApp.quick.register('fleet-pricing', function (ctx) {
-        const { escapeHtml, etbT, etbMoney, renderKymarkPrice } = etbApp.utils;
+        const { escapeHtml, etbT, etbMoney, renderKymarkPrice, ajaxPost } = etbApp.utils;
         const {
             quickRoot, durationSelect, getPriceBtn, fleetSection, hourlyFormComplete, carCards,
             bookingBar, selectedTotEl, quoteNoticeEl, bookBtnLabel, urgentNoticeEl,
@@ -464,23 +464,24 @@
                 getPriceBtn.classList.add('etb-loading-glow');
             }
 
-            const formData = new FormData();
-            formData.append('action', 'etb_quick_pricing');
-            formData.append('nonce', etbAjax.nonce);
-            formData.append('from_lat', fromLat);
-            formData.append('from_lng', fromLng);
-            formData.append('to_lat', toLat);
-            formData.append('to_lng', toLng);
-            // Date/heure de prise en charge : nécessaire pour appliquer les
-            // règles de majoration Kymark (surge) au bon moment.
-            formData.append('pickup_date', document.querySelector('#etb-quick-date')?.value || '');
-            formData.append('pickup_time', document.querySelector('#etb-quick-time')?.value || '');
+            const buildLivePricingFormData = (nonce) => {
+                const formData = new FormData();
+                formData.append('action', 'etb_quick_pricing');
+                formData.append('nonce', nonce);
+                formData.append('from_lat', fromLat);
+                formData.append('from_lng', fromLng);
+                formData.append('to_lat', toLat);
+                formData.append('to_lng', toLng);
+                // Date/heure de prise en charge : nécessaire pour appliquer les
+                // règles de majoration Kymark (surge) au bon moment.
+                formData.append('pickup_date', quickRoot.querySelector('#etb-quick-date')?.value || '');
+                formData.append('pickup_time', quickRoot.querySelector('#etb-quick-time')?.value || '');
+                return formData;
+            };
 
-            fetch(etbAjax.ajax_url, {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
+            if (typeof ctx.clearError === 'function') ctx.clearError();
+
+            ajaxPost('etb_quick_pricing', buildLivePricingFormData, { timeoutMs: 20000 })
             .then(res => {
                 if (getPriceBtn) getPriceBtn.classList.remove('etb-loading-glow');
 
@@ -493,6 +494,14 @@
                         priceBox.style.filter = 'none';
                     }
                 });
+
+                if (res && !res.success && res.data && res.data.code === 'rate_limited') {
+                    if (typeof ctx.showError === 'function') {
+                        ctx.showError(etbT(res.data.message || 'Too many requests. Please wait a moment.'));
+                    }
+                    updateFleetHeading();
+                    return;
+                }
 
                 // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
                 if (res.success && res.data.dispatcher === 'kymark') {
@@ -659,18 +668,21 @@
                     updateFleetHeading();
                 }
             })
-            .catch(() => {
+            .catch(err => {
+                console.error('Live pricing error:', err);
                 if (getPriceBtn) getPriceBtn.classList.remove('etb-loading-glow');
                 carCards.forEach(c => {
                     c.style.pointerEvents = 'auto';
                     const priceBox = c.querySelector('.etb-quick-price-display');
                     if (priceBox) {
-                        priceBox.classList.add('is-upon-request');
                         priceBox.style.opacity = '1';
                         priceBox.style.filter = 'none';
                     }
                 });
-                ctx.triggerCustomQuoteMode();
+                if (typeof ctx.showError === 'function') {
+                    const msgKey = (err && err.messageKey) ? err.messageKey : 'Unable to calculate price. Please try again.';
+                    ctx.showError(etbT(msgKey), { reload: !!(err && err.suggestReload) });
+                }
                 updateFleetHeading();
             });
         };

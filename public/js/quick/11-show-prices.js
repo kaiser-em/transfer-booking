@@ -10,7 +10,7 @@
     'use strict';
 
     etbApp.quick.register('show-prices', function (ctx) {
-        const { etbT, renderKymarkPrice } = etbApp.utils;
+        const { etbT, renderKymarkPrice, ajaxPost } = etbApp.utils;
         const {
             quickRoot, pickupInput, dropoffInput, dateInput, timeInput, getPriceBtn, errorNotice,
             carCards, quoteNoticeEl, whatsappBtn, updateFleetHeading, isDateTimeInPast, currency,
@@ -137,31 +137,31 @@
                 getPriceBtn.classList.add('etb-loading-glow'); // Active le faisceau lumineux tournant
                 getPriceBtn.innerHTML = '<span>' + etbT('Calculating...') + '</span>';
 
-                const formData = new FormData();
-                formData.append('action', 'etb_quick_pricing');
-                formData.append('nonce', etbAjax.nonce);
-                formData.append('from_lat', fromLat);
-                formData.append('from_lng', fromLng);
-                formData.append('to_lat', toLat);
-                formData.append('to_lng', toLng);
-            // Date/heure de prise en charge : nécessaire pour appliquer les
-            // règles de majoration Kymark (surge) au bon moment.
-            formData.append('pickup_date', document.querySelector('#etb-quick-date')?.value || '');
-            formData.append('pickup_time', document.querySelector('#etb-quick-time')?.value || '');
+                const buildPricingFormData = function (nonce) {
+                    const formData = new FormData();
+                    formData.append('action', 'etb_quick_pricing');
+                    formData.append('nonce', nonce);
+                    formData.append('from_lat', fromLat);
+                    formData.append('from_lng', fromLng);
+                    formData.append('to_lat', toLat);
+                    formData.append('to_lng', toLng);
+                    // Date/heure de prise en charge : nécessaire pour appliquer les
+                    // règles de majoration Kymark (surge) au bon moment.
+                    formData.append('pickup_date', (dateInput && dateInput.value) || '');
+                    formData.append('pickup_time', (timeInput && timeInput.value) || '');
+                    return formData;
+                };
 
-                fetch(etbAjax.ajax_url, {
-                    method: 'POST',
-                    body: formData
-                })
-                .then(response => response.json())
+                ajaxPost('etb_quick_pricing', buildPricingFormData, { timeoutMs: 20000 })
                 .then(res => {
                     getPriceBtn.disabled = false;
                     getPriceBtn.classList.remove('etb-loading-glow'); // Éteint le faisceau
                     getPriceBtn.innerHTML = originalBtnText;
 
                     // ═══ BRANCHE KYMARK : tarifs depuis les zones/routes de l'API Kymark ═══
-                    if (!res.success) {
-                        showError(res.data?.message || etbT('Erreur lors du calcul du prix. Veuillez réessayer.'));
+                    if (!res || !res.success) {
+                        const errMsg = (res && res.data && res.data.message) ? res.data.message : etbT('Unable to calculate price. Please try again.');
+                        showError(errMsg);
                         updateFleetHeading();
                         return;
                     }
@@ -439,19 +439,47 @@
                     getPriceBtn.disabled = false;
                     getPriceBtn.classList.remove('etb-loading-glow'); // Éteint le faisceau
                     getPriceBtn.innerHTML = originalBtnText;
-                    triggerCustomQuoteMode();
+                    const msgKey = (err && err.messageKey) ? err.messageKey : 'Unable to calculate price. Please try again.';
+                    showError(etbT(msgKey), { reload: !!(err && err.suggestReload) });
                     updateFleetHeading();
                 });
             });
         }
 
-        const showError = (msg) => {
+        const clearError = () => {
             if (errorNotice) {
-                errorNotice.textContent = '⚠ ' + msg;
-                errorNotice.style.display = 'block';
-                // Remonte automatiquement et en douceur la fenêtre vers le message d'erreur
-                errorNotice.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                errorNotice.style.display = 'none';
+                errorNotice.innerHTML = '';
             }
+        };
+        ctx.clearError = clearError;
+
+        const showError = (msg, opts) => {
+            if (!errorNotice) return;
+            errorNotice.innerHTML = '';
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'etb-quick-error-text';
+            textSpan.textContent = '⚠ ' + msg;
+            errorNotice.appendChild(textSpan);
+
+            if (opts && opts.reload) {
+                const reloadBtn = document.createElement('button');
+                reloadBtn.type = 'button';
+                reloadBtn.className = 'etb-quick-error-action';
+                reloadBtn.textContent = etbT('Reload page');
+                reloadBtn.addEventListener('click', function () {
+                    if (!ctx.isPriceChecker && typeof ctx.saveFormState === 'function') {
+                        ctx.saveFormState();
+                    }
+                    window.location.reload();
+                });
+                errorNotice.appendChild(reloadBtn);
+            }
+
+            errorNotice.style.display = 'flex';
+            // Remonte automatiquement et en douceur la fenêtre vers le message d'erreur
+            errorNotice.scrollIntoView({ behavior: 'smooth', block: 'center' });
         };
         ctx.showError = showError;
     });

@@ -19,6 +19,10 @@ class ETB_Ajax {
         add_action( 'wp_ajax_etb_create_quote', array( $this, 'handle_create_quote' ) );
         add_action( 'wp_ajax_nopriv_etb_create_quote', array( $this, 'handle_create_quote' ) );
 
+        // Route AJAX légère pour renouveler le nonce public (pages mises en cache / sessions expirées)
+        add_action( 'wp_ajax_etb_refresh_nonce', array( $this, 'handle_refresh_nonce' ) );
+        add_action( 'wp_ajax_nopriv_etb_refresh_nonce', array( $this, 'handle_refresh_nonce' ) );
+
         // Route AJAX pour initialiser le paiement ou l'empreinte bancaire Stripe
         add_action( 'wp_ajax_etb_create_payment_intent', array( $this, 'handle_create_payment_intent' ) );
         add_action( 'wp_ajax_nopriv_etb_create_payment_intent', array( $this, 'handle_create_payment_intent' ) );
@@ -671,14 +675,66 @@ class ETB_Ajax {
     }
 
     /**
+     * Vérifie le nonce public et retourne une erreur JSON structurée (HTTP 403)
+     * au lieu d'un simple « -1 » texte brut pour permettre la reprise côté client.
+     */
+    private function verify_booking_nonce_json() {
+        if ( function_exists( 'nocache_headers' ) ) {
+            nocache_headers();
+        }
+
+        if ( ! check_ajax_referer( 'etb_booking_nonce', 'nonce', false ) ) {
+            wp_send_json_error(
+                array(
+                    'code'    => 'invalid_nonce',
+                    'message' => 'Your session has expired. Please reload the page and try again.',
+                ),
+                403
+            );
+        }
+    }
+
+    /**
+     * Renouvelle le nonce public pour les widgets Transfer et Price Checker
+     * lorsque la page a été mise en cache ou laissée ouverte longtemps.
+     */
+    public function handle_refresh_nonce() {
+        if ( function_exists( 'nocache_headers' ) ) {
+            nocache_headers();
+        }
+
+        if ( ! ETB_Security::check_rate_limit( 'refresh_nonce', 30, 60 ) ) {
+            wp_send_json_error(
+                array(
+                    'code'    => 'rate_limited',
+                    'message' => 'Too many requests. Please wait a moment.',
+                ),
+                429
+            );
+        }
+
+        wp_send_json_success(
+            array(
+                'nonce' => wp_create_nonce( 'etb_booking_nonce' ),
+            )
+        );
+    }
+
+    /**
      * Traitement AJAX : Calcul du prix de transfert via l'API LimoExpress
      */
     public function handle_quick_pricing() {
-        check_ajax_referer( 'etb_booking_nonce', 'nonce' );
+        $this->verify_booking_nonce_json();
 
         // Protection Anti-Abus : Max 80 estimations de prix par tranche de 10 minutes par IP
         if ( ! ETB_Security::check_rate_limit( 'quick_pricing', 80, 600 ) ) {
-            wp_send_json_error( array( 'message' => 'Trop de demandes de calcul de tarif. Veuillez patienter quelques instants avant de réessayer.' ) );
+            wp_send_json_error(
+                array(
+                    'code'    => 'rate_limited',
+                    'message' => 'Trop de demandes de calcul de tarif. Veuillez patienter quelques instants avant de réessayer.',
+                ),
+                429
+            );
         }
         
                 $from_lat = floatval( $_POST['from_lat'] ?? 0 );
@@ -2353,11 +2409,17 @@ class ETB_Ajax {
     }
 
     public function handle_create_quote() {
-        check_ajax_referer( 'etb_booking_nonce', 'nonce' );
+        $this->verify_booking_nonce_json();
 
         // 1. Rate Limiting Anti-Abus (Max 20 devis / 10 minutes par IP)
         if ( ! ETB_Security::check_rate_limit( 'create_quote', 20, 600 ) ) {
-            wp_send_json_error( array( 'message' => 'Too many requests. Please wait a moment.' ) );
+            wp_send_json_error(
+                array(
+                    'code'    => 'rate_limited',
+                    'message' => 'Too many requests. Please wait a moment.',
+                ),
+                429
+            );
         }
 
         // 2. Traitement du panier multi-trajets si présent
@@ -2495,6 +2557,8 @@ class ETB_Ajax {
                         'pickup_lng'   => sanitize_text_field( wp_unslash( $_POST['pickup_lng'] ?? '' ) ),
                         'dropoff_lat'  => sanitize_text_field( wp_unslash( $_POST['dropoff_lat'] ?? '' ) ),
                         'dropoff_lng'  => sanitize_text_field( wp_unslash( $_POST['dropoff_lng'] ?? '' ) ),
+                        'date'         => $date,
+                        'time'         => $time,
                     ) );
                 }
 
@@ -2592,7 +2656,7 @@ class ETB_Ajax {
 
         // 6. Construction de l'URL de redirection propre
         $gen_settings = get_option( 'etb_general_settings', array() );
-        $checkout_url = ! empty( $gen_settings['checkout_page_url'] ) ? esc_url( $gen_settings['checkout_page_url'] ) : home_url( '/checkout/' );
+        $checkout_url = ! empty( $gen_settings['checkout_page_url'] ) ? esc_url_raw( $gen_settings['checkout_page_url'] ) : home_url( '/checkout/' );
         $redirect_args = array( 'ref' => $token );
 
         // Contexte d'édition : si le client modifie une réservation existante, on transporte
